@@ -398,28 +398,28 @@ export const CAT = {
 /** Who is around, and where, in each part of the campaign */
 export const ROSTER: Record<Phase, { id: string; map: MapId; home: { x: number; y: number }; spots: string[] }[]> = {
   rama1: [
-    { id: "ann", map: "ER_MAIN", home: { x: 8, y: 4 }, spots: ["bed1", "bed2", "bed3", "kettle", "notice"] },
-    { id: "bob", map: "ER_MAIN", home: { x: 3, y: 7 }, spots: ["desk", "kettle", "waiting", "shelf"] },
-    { id: "somchai", map: "ER_MAIN", home: { x: 11, y: 8 }, spots: ["window", "notice", "rug"] },
+    { id: "ann", map: "ER_MAIN", home: { x: 15, y: 5 }, spots: ["bed1", "bed2", "bed3", "station", "obs", "notice"] },
+    { id: "bob", map: "ER_MAIN", home: { x: 3, y: 4 }, spots: ["desk", "kettle", "waiting", "shelf"] },
+    { id: "somchai", map: "ER_MAIN", home: { x: 14, y: 11 }, spots: ["window", "notice", "rug"] },
   ],
   korat: [
-    { id: "jai", map: "ER_MAIN", home: { x: 7, y: 4 }, spots: ["bed1", "bed2", "bed3", "kettle"] },
-    { id: "ek", map: "ER_MAIN", home: { x: 3, y: 7 }, spots: ["desk", "notice", "shelf", "bed2"] },
-    { id: "beam", map: "ER_MAIN", home: { x: 12, y: 8 }, spots: ["waiting", "desk", "rug"] },
+    { id: "jai", map: "ER_MAIN", home: { x: 17, y: 5 }, spots: ["bed1", "bed2", "bed3", "station", "obs"] },
+    { id: "ek", map: "ER_MAIN", home: { x: 3, y: 4 }, spots: ["desk", "notice", "shelf", "bed2"] },
+    { id: "beam", map: "ER_MAIN", home: { x: 6, y: 10 }, spots: ["waiting", "desk", "rug"] },
     { id: "suk", map: "AMBULANCE_BAY", home: { x: 11, y: 8 }, spots: ["ambulance", "bench", "pond"] },
   ],
   lovely: [
-    { id: "kit", map: "ER_MAIN", home: { x: 5, y: 8 }, spots: ["desk", "window", "rug"] },
-    { id: "nam", map: "ER_MAIN", home: { x: 3, y: 7 }, spots: ["desk", "shelf", "bed1"] },
-    { id: "mali", map: "ER_MAIN", home: { x: 12, y: 8 }, spots: ["waiting", "notice", "rug"] },
-    { id: "kai", map: "ER_MAIN", home: { x: 8, y: 4 }, spots: ["bed1", "bed2", "bed3", "kettle"] },
+    { id: "kit", map: "ER_MAIN", home: { x: 5, y: 5 }, spots: ["desk", "window", "rug"] },
+    { id: "nam", map: "ER_MAIN", home: { x: 3, y: 4 }, spots: ["desk", "shelf", "bed1"] },
+    { id: "mali", map: "ER_MAIN", home: { x: 6, y: 10 }, spots: ["waiting", "notice", "rug"] },
+    { id: "kai", map: "ER_MAIN", home: { x: 15, y: 5 }, spots: ["bed1", "bed2", "bed3", "station", "obs"] },
     { id: "beam", map: "AMBULANCE_BAY", home: { x: 7, y: 5 }, spots: ["bench", "pond", "path"] },
   ],
   rama2: [
-    { id: "ann", map: "ER_MAIN", home: { x: 8, y: 4 }, spots: ["bed1", "bed2", "bed3", "kettle", "notice"] },
-    { id: "bob", map: "ER_MAIN", home: { x: 3, y: 7 }, spots: ["desk", "kettle", "waiting"] },
-    { id: "somchai", map: "ER_MAIN", home: { x: 11, y: 8 }, spots: ["window", "notice"] },
-    { id: "pim", map: "ER_MAIN", home: { x: 5, y: 8 }, spots: ["desk", "bed2", "shelf"] },
+    { id: "ann", map: "ER_MAIN", home: { x: 15, y: 5 }, spots: ["bed1", "bed2", "bed3", "station", "obs", "notice"] },
+    { id: "bob", map: "ER_MAIN", home: { x: 3, y: 4 }, spots: ["desk", "kettle", "waiting"] },
+    { id: "somchai", map: "ER_MAIN", home: { x: 14, y: 11 }, spots: ["window", "notice"] },
+    { id: "pim", map: "ER_MAIN", home: { x: 5, y: 5 }, spots: ["desk", "bed2", "shelf"] },
     { id: "wan", map: "AMBULANCE_BAY", home: { x: 6, y: 5 }, spots: ["bench", "pond", "tree", "path"] },
   ],
 };

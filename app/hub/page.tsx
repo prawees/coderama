@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useRef, useMemo, useCallback } from "react";
+import { esiFor, BED_NAME } from "@/lib/triage";
 import { useRouter } from "next/navigation";
 import { useERStore, getEra, useHydrated, rankFloorForDay, storyRank, RANK_THRESHOLDS } from "@/lib/erStore";
 import { shiftInChapter } from "@/lib/chapters";
@@ -60,6 +61,8 @@ export default function HubPage() {
     currentDay, incrementDay, inventory, removeFromInventory, setStoryFlag, addKarma, addXp, forcePromote, storyFlags,
     hospitalUpgrades, shiftStats
   } = useERStore();
+  // Every new patient is triaged on arrival, which decides their room
+  const admit = (c: Parameters<typeof addCase>[0]) => addCase({ ...c, esi: esiFor(c.caseDataId) });
   
   const hydrated = useHydrated();
   const [isQuestsOpen, setIsQuestsOpen] = useState(false);
@@ -261,7 +264,7 @@ export default function HubPage() {
         setIsCinematic(false);
         
         if (caseToInject) {
-           addCase({
+           admit({
              id: `case_${Date.now()}`,
              caseDataId: caseToInject,
              skinTone: PATIENT_SKIN[caseToInject],
@@ -331,7 +334,7 @@ export default function HubPage() {
             audio.playPager();
             addLog("สอบเลื่อนขั้น: mass casualty กำลังมา!");
             
-            addCase({
+            admit({
               id: `boss_asthma_${Date.now()}`,
               caseDataId: "case_05_asthma",
               skinTone: "#e0ac69", shirtColor: "#f87171",
@@ -339,7 +342,7 @@ export default function HubPage() {
             });
             setTimeout(() => {
               audio.playPager();
-              addCase({
+              admit({
                 id: `boss_trauma_${Date.now()}`,
                 caseDataId: "case_06_trauma",
                 skinTone: "#c68642", shirtColor: "#1f6feb",
@@ -389,7 +392,7 @@ export default function HubPage() {
             const alias = state.patientLog[selectedCase] ? reviewName(selectedCase, currentDay * 7 + (state.shiftStats.spawned ?? []).length) : undefined;
             setPagerMessage(who ? `${alias ?? who.name.th} ${who.age.th}\n${alias ? 'เคสทบทวน ' : ''}${who.pager.th}` : 'มีคนไข้ใหม่ค่ะหมอ');
 
-            addCase({
+            admit({
               id: `case_${Date.now()}`,
               caseDataId: selectedCase,
               alias,
@@ -839,7 +842,7 @@ export default function HubPage() {
                     disabled={!c}
                     className={`cozy-btn py-1.5 px-1 flex flex-col items-center leading-none ${c ? 'cozy-btn-berry animate-[cozyWiggle_1.2s_ease-in-out_infinite]' : 'opacity-70'}`}
                   >
-                    <span className="flex items-center gap-1 text-[16px]"><PixelIcon name="bed" size={16} />{bedIdx + 1}</span>
+                    <span className="flex items-center gap-1 text-[15px]"><PixelIcon name="bed" size={15} />{BED_NAME[bedIdx]}{c?.esi ? <span className="text-[13px] opacity-90">ESI {c.esi}</span> : null}</span>
                     <span className="text-[15px] mt-1 max-w-full truncate px-0.5">{c ? (c.alias ?? patientFor(c.caseDataId)?.name.th ?? 'คนไข้') : tr('free', 'ว่าง')}</span>
                   </button>
                 );

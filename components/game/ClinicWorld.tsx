@@ -286,7 +286,9 @@ function createEngine(
   const fx = new PIXI.Container();
   const tint = new PIXI.Graphics();
   tint.blendMode = "multiply";
-  root.addChild(glassLayer, beamLayer, actors, fx, tint);
+  // Room names sit on the floor: above the ground, below everyone, and not tied to the sunbeams that come and go
+  const labelLayer = new PIXI.Container();
+  root.addChild(glassLayer, labelLayer, beamLayer, actors, fx, tint);
 
   const keys: Partial<Record<Dir, boolean>> = {};
   let player: Actor;
@@ -364,7 +366,7 @@ function createEngine(
     solid = solidGrid(map);
 
     // clear
-    for (const layer of [glassLayer, beamLayer, actors, fx]) layer.removeChildren().forEach((c) => c.destroy());
+    for (const layer of [glassLayer, labelLayer, beamLayer, actors, fx]) layer.removeChildren().forEach((c) => c.destroy());
     if (ground) { root.removeChild(ground); ground.destroy(); }
     npcActors.clear();
     bedSprites.length = 0;
@@ -406,6 +408,24 @@ function createEngine(
       }
     }
 
+    // room names on the floor, like the colour-coded plan
+    for (const l of map.labels ?? []) {
+      const t = new PIXI.Text({
+        text: l.text,
+        style: { fontFamily: "Itim, Tahoma, sans-serif", fontSize: 7, fill: 0xfff8ea, align: "center" },
+        resolution: 4 * (window.devicePixelRatio || 1),
+      });
+      t.anchor.set(0.5);
+      const bg = new PIXI.Graphics();
+      const w = Math.ceil(t.width) + 6, h = 10;
+      bg.roundRect(-w / 2, -h / 2, w, h, 3).fill({ color: 0x3a2a2f, alpha: 0.62 });
+      const c = new PIXI.Container();
+      c.addChild(bg, t);
+      c.x = Math.round(l.x * TILE);
+      c.y = Math.round(l.y * TILE);
+      labelLayer.addChild(c);
+    }
+
     // standing props
     for (const p of map.props) {
       if (p.flat || isWallProp(p)) continue;
@@ -441,7 +461,7 @@ function createEngine(
     }
 
     // player
-    const start = spawn ?? (map.id === "ER_MAIN" ? { x: 7, y: 5 } : { x: 7, y: 3 });
+    const start = spawn ?? (map.id === "ER_MAIN" ? { x: 12, y: 11 } : { x: 7, y: 3 });
     player = makeActor("player", playerTextures(), start.x + 0.5, start.y + 0.5, 4.2);
     player.dir = map.id === "ER_MAIN" && spawn ? "up" : "down";
 
@@ -880,7 +900,20 @@ function createEngine(
       if (options[0]) { player.path = options[0].path!; pendingInteract = target; (player as any).__goal = goal; }
       return;
     }
-    const p = findPath(solid, from, { x: tx, y: ty });
+    // A tap on a wall or furniture walks to the nearest open floor beside it, so rooms behind walls are easy to reach
+    let dest = { x: tx, y: ty };
+    if (solid[ty]?.[tx] !== false) {
+      let best: { x: number; y: number } | null = null, bestD = Infinity;
+      for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {
+        const x = tx + dx, y = ty + dy;
+        if (solid[y]?.[x] !== false) continue;
+        const d = Math.hypot(dx, dy) * 10 + Math.hypot(x - from.x, y - from.y) * 0.01;
+        if (d < bestD) { bestD = d; best = { x, y }; }
+      }
+      if (!best) return;
+      dest = best;
+    }
+    const p = findPath(solid, from, dest);
     if (p) { player.path = p; pendingInteract = null; }
   }
 
@@ -1076,6 +1109,9 @@ function createEngine(
       }),
       tileToScreen: (x: number, y: number) => ({ x: root.x + (x + 0.5) * TILE * scale, y: root.y + (y + 0.5) * TILE * scale }),
       map: () => map?.id,
+      /** where an interactable (by id) is on screen, so tests do not hard-code tiles */
+      point: (id: string) => { const it = map?.interactables.find((i) => i.id === id); return it ? { x: root.x + (it.x + 0.5) * TILE * scale, y: root.y + (it.y + 0.5) * TILE * scale } : null; },
+      tileOf: (id: string) => { const it = map?.interactables.find((i) => i.id === id); return it ? { x: it.x, y: it.y } : null; },
       marker: () => (marker && marker.visible ? markTarget : null),
     };
   }

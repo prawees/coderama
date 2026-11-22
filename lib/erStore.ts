@@ -105,6 +105,8 @@ export interface ActiveCase {
   receivedAt: number;
   expiresAt: number;
   bedIndex?: number; // Added to spawn them in specific beds
+  /** triage level on arrival (lib/triage.ts): decides which room the patient goes to */
+  esi?: 1 | 2 | 3;
   skinTone?: string;
   shirtColor?: string;
   /** A review case: someone new with a condition already met, under their own name (lib/review.ts) */
@@ -389,12 +391,10 @@ export const useERStore = create<ERState>()(
         if (newCase.bedIndex !== undefined) {
           return { activeCases: [...state.activeCases, newCase] };
         }
-        // Find available bed among ER beds 0, 1, 2
+        // Triage decides the room: resus 1 for ESI 1, resus 2 for ESI 2, the exam rooms for the rest
         const occupiedBeds = new Set(state.activeCases.map(c => c.bedIndex));
-        const availableBeds = [0, 1, 2].filter(idx => !occupiedBeds.has(idx));
-        const chosenBed = availableBeds.length > 0
-          ? availableBeds[Math.floor(Math.random() * availableBeds.length)]
-          : Math.floor(Math.random() * 3);
+        const order = newCase.esi === 1 ? [0, 1, 2] : newCase.esi === 2 ? [1, 0, 2] : [2, 1, 0];
+        const chosenBed = order.find((idx) => !occupiedBeds.has(idx)) ?? order[0];
         const caseWithBed = { ...newCase, bedIndex: chosenBed };
         return { activeCases: [...state.activeCases, caseWithBed] };
       }),

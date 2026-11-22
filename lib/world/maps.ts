@@ -9,6 +9,7 @@ import type { Theme } from "@/lib/pixel/tiles";
  *   T wall top (solid)    F wall face (solid)    B bottom wall (solid)
  *   . ward floor tile     w wooden floor         D doorway (walkable, door trigger)
  *   g grass   f grass with flowers   p stepping-stone path   a asphalt   s asphalt with stripe
+ *   o observation floor (green)   y exam-room floor (yellow)   r resuscitation floor (red)
  */
 export type MapId = "ER_MAIN" | "AMBULANCE_BAY";
 export type Phase = "rama1" | "korat" | "lovely" | "rama2";
@@ -56,6 +57,8 @@ export interface WorldMap {
   doors: Door[];
   /** named places NPCs like to walk to */
   spots: Record<string, { x: number; y: number }>;
+  /** room names written on the floor, centred on (x, y) in tiles */
+  labels?: { text: string; x: number; y: number }[];
   outdoor: boolean;
 }
 
@@ -77,86 +80,120 @@ export const LOCATION_NAMES: Record<Phase, { en: string; th: string }> = {
   rama2: { en: "Rama Central Hospital", th: "โรงพยาบาลรามาเซ็นทรัล" },
 };
 
+/**
+ * The ER floor, laid out after the Ramathibodi emergency department: the residents' room top left, the observation
+ * unit top right, the exam rooms in the middle, the procedure room bottom left, and the two resuscitation rooms
+ * bottom right (ห้องกู้ชีพ 1 for ESI 1, ห้องกู้ชีพ 2 for ESI 2) beside the doors to the ambulance bay.
+ * Bed props with variant 0, 1 and 2 are the three beds patients are admitted to (see lib/triage.ts);
+ * other variants are furniture. Floors: o observation (green), y exam (yellow), r resus (red).
+ */
 function erMain(theme: Theme): WorldMap {
   const plant = theme === "lovely" ? "orchid" : theme === "korat" ? "palm" : "monstera";
   const chairColor = theme === "lovely" ? "#d8b48a" : "#5fae5a";
+  const obsBeds = [10, 12, 14, 16, 18, 20, 22];
   return {
     id: "ER_MAIN",
-    width: 15,
-    height: 11,
+    width: 24,
+    height: 16,
     outdoor: false,
     ground: [
-      "TTTTTTTTTTTTTTT",
-      "FFFFFFFFFFFFFFF",
-      "...............",
-      "...............",
-      "...............",
-      "...............",
-      "wwwwwwwwwwwwwww",
-      "wwwwwwwwwwwwwww",
-      "wwwwwwwwwwwwwww",
-      "wwwwwwwwwwwwwww",
-      "BBBBBBBDDBBBBBB",
+      "TTTTTTTTTTTTTTTTTTTTTTTT",
+      "FFFFFFFFFFFFFFFFFFFFFFFF",
+      "TwwwwwwwTooooooooooooooT",
+      "TwwwwwwwTooooooooooooooT",
+      "TwwwwwwwTooooooooooooooT",
+      "TwwwwwwwTooooooooooooooT",
+      "TwwwwwwwTooooooooooooooT",
+      "TTTTwTTTTTTToTTTTTToTTTT",
+      "TFFFwFFFFFFFoFFFFFFoFFFT",
+      "T........yyyyyyyyy.....T",
+      "T........yyyyyyyyy.....T",
+      "T......................T",
+      "TTTT.TTT..TTrTTTTTrTTTTT",
+      "T......T..TrrrrrTrrrrrrT",
+      "T......T..TrrrrrTrrrrrrT",
+      "BBBBBBBBDDBBBBBBBBBBBBBB",
     ],
     props: [
-      { kind: "window", x: 1, y: 1 },
       { kind: "painting", x: 3, y: 1, variant: 1 },
-      { kind: "window", x: 5, y: 1 },
-      { kind: "clock", x: 7, y: 1 },
-      { kind: "window", x: 9, y: 1 },
-      { kind: "notice", x: 11, y: 1 },
-      { kind: "window", x: 13, y: 1 },
-      { kind: "bed", x: 2, y: 2, h: 2, solid: true, variant: 0 },
-      { kind: "bed", x: 7, y: 2, h: 2, solid: true, variant: 1 },
-      { kind: "bed", x: 12, y: 2, h: 2, solid: true, variant: 2 },
-      { kind: "plant", x: 0, y: 2, solid: true, variant: "snake" },
-      { kind: "plant", x: 14, y: 2, solid: true, variant: plant },
-      { kind: "kettle", x: 0, y: 6, w: 2, solid: true },
-      { kind: "desk", x: 3, y: 6, solid: true, variant: "#7fd1a8" },
-      { kind: "desk", x: 4, y: 6, solid: true, variant: "#7fa7d9" },
-      { kind: "catbed", x: 0, y: 8, flat: true },
-      { kind: "bookshelf", x: 0, y: 9, solid: true },
-      { kind: "rug", x: 6, y: 7, w: 3, h: 2, flat: true },
-      { kind: "chair", x: 11, y: 6, solid: true, variant: chairColor },
-      { kind: "chair", x: 12, y: 6, solid: true, variant: chairColor },
-      { kind: "chair", x: 13, y: 6, solid: true, variant: chairColor },
-      { kind: "vending", x: 14, y: 7, solid: true },
-      { kind: "plant", x: 14, y: 9, solid: true, variant: plant },
-      { kind: "plant", x: 10, y: 9, solid: true, variant: "monstera" },
-      { kind: "doormat", x: 7, y: 9, w: 2, flat: true },
-      { kind: "postbox", x: 9, y: 9, solid: true },
+      { kind: "clock", x: 6, y: 1 },
+      { kind: "window", x: 11, y: 1 },
+      { kind: "window", x: 15, y: 1 },
+      { kind: "window", x: 19, y: 1 },
+      { kind: "notice", x: 10, y: 8 },
+      { kind: "painting", x: 16, y: 8, variant: 2 },
+      // residents' room
+      { kind: "kettle", x: 1, y: 2, w: 2, solid: true },
+      { kind: "desk", x: 4, y: 2, solid: true, variant: "#7fd1a8" },
+      { kind: "desk", x: 5, y: 2, solid: true, variant: "#7fa7d9" },
+      { kind: "bookshelf", x: 7, y: 2, solid: true },
+      { kind: "rug", x: 3, y: 4, w: 3, h: 2, flat: true },
+      { kind: "catbed", x: 6, y: 6, flat: true },
+      { kind: "plant", x: 1, y: 6, solid: true, variant: plant },
+      // observation unit: a row of beds for patients waiting on results
+      ...obsBeds.map((x) => ({ kind: "bed" as const, x, y: 2, h: 2, solid: true, variant: 9 })),
+      // exam rooms, waiting chairs and the nurse station along the corridor
+      { kind: "bed", x: 13, y: 9, h: 2, solid: true, variant: 2 },
+      { kind: "desk", x: 15, y: 9, solid: true, variant: "#f2dfc0" },
+      { kind: "chair", x: 2, y: 9, solid: true, variant: chairColor },
+      { kind: "chair", x: 3, y: 9, solid: true, variant: chairColor },
+      { kind: "chair", x: 4, y: 9, solid: true, variant: chairColor },
+      { kind: "postbox", x: 8, y: 9, solid: true },
+      { kind: "desk", x: 20, y: 9, solid: true, variant: "#7fd1a8" },
+      { kind: "desk", x: 21, y: 9, solid: true, variant: "#f2dfc0" },
+      { kind: "plant", x: 22, y: 9, solid: true, variant: "snake" },
+      // procedure room; the supply closet stands in the corridor where it is easy to reach
+      { kind: "vending", x: 6, y: 9, solid: true },
+      { kind: "plant", x: 1, y: 13, solid: true, variant: "snake" },
+      { kind: "bed", x: 3, y: 13, h: 2, solid: true, variant: 8 },
+      { kind: "desk", x: 5, y: 13, solid: true, variant: "#cfd6de" },
+      // resuscitation rooms: one admission bed each, and a spare bay in resus 1
+      { kind: "bed", x: 13, y: 13, h: 2, solid: true, variant: 1 },
+      { kind: "bed", x: 19, y: 13, h: 2, solid: true, variant: 0 },
+      { kind: "bed", x: 21, y: 13, h: 2, solid: true, variant: 7 },
+      { kind: "doormat", x: 8, y: 14, w: 2, flat: true },
     ],
     interactables: [
-      { id: "bed_1", kind: "bed", x: 2, y: 3 },
-      { id: "bed_2", kind: "bed", x: 7, y: 3 },
-      { id: "bed_3", kind: "bed", x: 12, y: 3 },
-      { id: "leaderboard", kind: "computer", x: 3, y: 6 },
-      { id: "consults", kind: "computer", x: 4, y: 6 },
-      { id: "kettle", kind: "kettle", x: 0, y: 6 },
-      { id: "kettle", kind: "kettle", x: 1, y: 6 },
-      { id: "notice", kind: "notice", x: 11, y: 1 },
-      { id: "bookshelf", kind: "bookshelf", x: 0, y: 9 },
-      { id: "vending", kind: "vending", x: 14, y: 7 },
-      { id: "catbed", kind: "catbed", x: 0, y: 8 },
-      { id: "window", kind: "window", x: 5, y: 1 },
-      { id: "window", kind: "window", x: 9, y: 1 },
-      { id: "postbox", kind: "postbox", x: 9, y: 9 },
+      { id: "bed_1", kind: "bed", x: 19, y: 14 },
+      { id: "bed_2", kind: "bed", x: 13, y: 14 },
+      { id: "bed_3", kind: "bed", x: 13, y: 10 },
+      { id: "leaderboard", kind: "computer", x: 4, y: 2 },
+      { id: "consults", kind: "computer", x: 5, y: 2 },
+      { id: "kettle", kind: "kettle", x: 1, y: 2 },
+      { id: "kettle", kind: "kettle", x: 2, y: 2 },
+      { id: "notice", kind: "notice", x: 10, y: 8 },
+      { id: "bookshelf", kind: "bookshelf", x: 7, y: 2 },
+      { id: "vending", kind: "vending", x: 6, y: 9 },
+      { id: "catbed", kind: "catbed", x: 6, y: 6 },
+      { id: "window", kind: "window", x: 11, y: 1 },
+      { id: "window", kind: "window", x: 19, y: 1 },
+      { id: "postbox", kind: "postbox", x: 8, y: 9 },
     ],
     doors: [
-      { x: 7, y: 10, target: "AMBULANCE_BAY", spawn: { x: 7, y: 2 } },
-      { x: 8, y: 10, target: "AMBULANCE_BAY", spawn: { x: 8, y: 2 } },
+      { x: 8, y: 15, target: "AMBULANCE_BAY", spawn: { x: 7, y: 2 } },
+      { x: 9, y: 15, target: "AMBULANCE_BAY", spawn: { x: 8, y: 2 } },
+    ],
+    labels: [
+      { text: "ห้องพักแพทย์", x: 4, y: 6.6 },
+      { text: "หน่วยรอดูอาการ", x: 16, y: 5.6 },
+      { text: "ห้องตรวจ", x: 11, y: 10.6 },
+      { text: "ห้องหัตถการ", x: 4, y: 12.6 },
+      { text: "ห้องกู้ชีพ 2", x: 13.5, y: 12.6 },
+      { text: "ห้องกู้ชีพ 1", x: 20, y: 12.6 },
     ],
     spots: {
-      kettle: { x: 1, y: 7 },
-      desk: { x: 3, y: 7 },
-      bed1: { x: 3, y: 4 },
-      bed2: { x: 8, y: 4 },
-      bed3: { x: 11, y: 4 },
-      window: { x: 5, y: 2 },
-      notice: { x: 11, y: 2 },
-      waiting: { x: 12, y: 7 },
-      rug: { x: 7, y: 8 },
-      shelf: { x: 1, y: 9 },
+      kettle: { x: 1, y: 3 },
+      desk: { x: 4, y: 3 },
+      bed1: { x: 18, y: 13 },
+      bed2: { x: 12, y: 13 },
+      bed3: { x: 12, y: 10 },
+      window: { x: 11, y: 2 },
+      notice: { x: 10, y: 9 },
+      waiting: { x: 3, y: 10 },
+      rug: { x: 4, y: 5 },
+      shelf: { x: 6, y: 3 },
+      obs: { x: 15, y: 5 },
+      station: { x: 20, y: 10 },
     },
   };
 }
@@ -213,8 +250,8 @@ function courtyard(theme: Theme): WorldMap {
       { id: "ambulance", kind: "ambulance", x: 12, y: 9 },
     ],
     doors: [
-      { x: 7, y: 1, target: "ER_MAIN", spawn: { x: 7, y: 9 } },
-      { x: 8, y: 1, target: "ER_MAIN", spawn: { x: 8, y: 9 } },
+      { x: 7, y: 1, target: "ER_MAIN", spawn: { x: 8, y: 14 } },
+      { x: 8, y: 1, target: "ER_MAIN", spawn: { x: 9, y: 14 } },
     ],
     spots: {
       bench: { x: 3, y: 7 },

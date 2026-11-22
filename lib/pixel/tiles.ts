@@ -49,8 +49,12 @@ const T = 16;
 
 /* ---------------- ground ---------------- */
 
-export function floorTile(theme: Theme, x: number, y: number): PixelGrid {
-  const p = THEMES[theme];
+/** Zone colours for the ER floor, like the colour-coded floor plan: observation, exam rooms, resuscitation */
+export const ZONE_TINT = { o: "#a8e090", y: "#ffe27a", r: "#ff9a9a" } as const;
+
+export function floorTile(theme: Theme, x: number, y: number, tint?: string): PixelGrid {
+  const base = THEMES[theme];
+  const p = tint ? { ...base, floorA: mix(base.floorA, tint, 0.68), floorB: mix(base.floorB, tint, 0.6), grout: mix(base.grout, tint, 0.45) } : base;
   const g = new PixelGrid(T, T);
   if (theme === "lovely") {
     // marble slabs with soft veins

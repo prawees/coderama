@@ -14,6 +14,7 @@ export function groundTile(map: WorldMap, theme: Theme, x: number, y: number): P
     case "F": return T.wallFaceTile(theme, x);
     case ".": return T.floorTile(theme, x, y);
     case "w": return T.woodTile(theme, x, y);
+    case "o": case "y": case "r": return T.floorTile(theme, x, y, T.ZONE_TINT[ch]);
     case "g": return T.grassTile(x, y);
     case "f": return T.grassTile(x, y, true);
     case "p": return T.pathTile(x, y);

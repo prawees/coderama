@@ -115,8 +115,8 @@ const local = (p) => p.evaluate((k) => JSON.parse(localStorage.getItem(k)).state
   await d.getByTestId('start-shift').waitFor();
   // Walk over to the computer on the desk, then tap it
   for (let i = 0; i < 12 && !(await d.getByTestId('leaderboard').count()); i++) {
-    const [tx, ty] = i < 2 ? [5, 5] : [3, 6];
-    const at = await d.evaluate(([x, y]) => window.__codeRamaWorld.tileToScreen(x, y), [tx, ty]);
+    // walk to the floor in front of the computer first, then tap the computer itself
+    const at = await d.evaluate((i) => { const w = window.__codeRamaWorld; const t = w.tileOf('leaderboard'); return i < 2 ? w.tileToScreen(t.x, t.y + 1) : w.point('leaderboard'); }, i);
     if (at.x > 10 && at.x < 380) await d.mouse.click(at.x, at.y);
     await d.waitForTimeout(1500);
     for (let k = 0; k < 4 && (await d.getByTestId('dialogue').count()); k++) { await d.getByTestId('dialogue').click({ force: true }); await d.waitForTimeout(300); }

@@ -52,7 +52,8 @@ const canvasPoint = (p, pt) => p.evaluate((pt) => {
   const r = document.querySelector('canvas').getBoundingClientRect();
   const x = r.left + pt.x, y = r.top + pt.y;
   const on = x > r.left + 8 && x < r.right - 8 && y > r.top + 8 && y < r.bottom - 8;
-  return { x, y, on, clear: on && document.elementFromPoint(x, y)?.tagName === 'CANVAS', edge: { l: r.left + 24, r: r.right - 24, t: r.top + 90, b: r.bottom - 24 } };
+  // the top rows of the canvas sit under the HUD, so edge taps aim below it
+  return { x, y, on, clear: on && document.elementFromPoint(x, y)?.tagName === 'CANVAS', edge: { l: r.left + 24, r: r.right - 24, t: r.top + 170, b: r.bottom - 24 } };
 }, pt);
 // null once a walk has opened another page (the shop), which is the world going away under us
 const playerTile = (p) => p.evaluate(() => window.__codeRamaWorld?.actors().find((a) => a.id === 'player')?.tile ?? null);
@@ -61,9 +62,14 @@ const playerTile = (p) => p.evaluate(() => window.__codeRamaWorld?.actors().find
 async function walkToward(p, pt) {
   const from = await playerTile(p);
   if (!from) return false;
-  for (const dy of [0, -64, 64, -128, 128, -192, 192]) {
-    const x = Math.min(pt.edge.r, Math.max(pt.edge.l, pt.x));
-    const y = Math.min(pt.edge.b, Math.max(pt.edge.t, pt.y + dy));
+  // Points part of the way along the line from the player to the target, then nudged sideways
+  const me = await p.evaluate(() => window.__codeRamaWorld?.actors().find((a) => a.id === 'player') ?? null);
+  if (!me) return true; // another page opened on the way, which is the walk's job done
+  const cands = [];
+  for (const f of [0.9, 0.6, 0.35]) for (const off of [0, -60, 60, -120, 120]) cands.push([me.x + (pt.x - me.x) * f + off * 0.5, me.y + (pt.y - me.y) * f + off]);
+  for (const [cx, cy] of cands) {
+    const x = Math.min(pt.edge.r, Math.max(pt.edge.l, cx));
+    const y = Math.min(pt.edge.b, Math.max(pt.edge.t, cy));
     // A floor tap must not land on someone else, or it starts the wrong conversation
     const blocked = await p.evaluate(([x, y]) => document.elementFromPoint(x, y)?.tagName !== 'CANVAS'
       || !window.__codeRamaWorld || window.__codeRamaWorld.actors().some((a) => a.id !== 'player' && Math.hypot(a.x - x, a.y - y) < 50), [x, y]);
@@ -80,8 +86,14 @@ async function walkToward(p, pt) {
 async function tapWorld(p, where, done) {
   for (let i = 0; i < 40; i++) {
     if (await done()) return true;
+    // A tap on the way can open another page (the supply closet): come back to the clinic
+    if (!/\/hub\/?$/.test(new URL(p.url()).pathname) && !(await done())) {
+      await p.goBack(); await p.waitForFunction(() => window.__codeRamaWorld && window.__codeRamaWorld.actors().length > 1); await clearStory(p); continue;
+    }
     // Walking past a prop can open something else: close it and carry on
     if (await p.getByTestId('dialogue').count()) { await clearStory(p); continue; }
+    const closer = p.locator('button[aria-label=close]');
+    if (await closer.count() && !(await done())) { await closer.first().click({ force: true }).catch(() => {}); await p.waitForTimeout(300); continue; }
     const w = await where();
     if (!w) return false;
     const pt = await canvasPoint(p, w);
@@ -105,7 +117,7 @@ async function tapWorld(p, where, done) {
 
 /** Tap someone in the world until they answer. They wander, and the HUD can cover them for a moment. */
 const tapActor = (p, id) => tapWorld(p,
-  () => p.evaluate((id) => window.__codeRamaWorld.actors().find((x) => x.id === id), id),
+  () => p.evaluate((id) => window.__codeRamaWorld?.actors().find((x) => x.id === id) ?? null, id),
   async () => (await p.getByTestId('dialogue-speaker').innerText({ timeout: 300 }).catch(() => '')).includes(NAME[id]));
 
 /** Tap someone and wait until the whole line has typed out, so the menu is showing */
@@ -158,7 +170,7 @@ async function goal(p) {
     check(!!m, 'day 2 is a gift request');
     const giftName = m[1];
     await p.screenshot({ path: `${OUT}/0_before_walk.png` });
-    const reached = await tapWorld(p, () => p.evaluate(() => window.__codeRamaWorld?.tileToScreen(14, 7)), async () => p.url().includes('/hub/shop'));
+    const reached = await tapWorld(p, () => p.evaluate(() => window.__codeRamaWorld?.point('vending')), async () => p.url().includes('/hub/shop'));
     check(reached, 'walked to the supply closet and it opened');
     const giftId = GIFT_ID[giftName];
     check(!others[giftId], `the bag holds four other kinds, not ${giftId}`);
@@ -305,7 +317,7 @@ async function goal(p) {
     const guide = await p.getByTestId('guide').innerText().catch(() => '');
     check(/stethoscope/.test(guide), 'the guide points to the supply room', guide.replace(/\n/g, ' / ').slice(0, 120));
 
-    const reached = await tapWorld(p, () => p.evaluate(() => window.__codeRamaWorld?.tileToScreen(14, 7)), async () => p.url().includes('/hub/shop'));
+    const reached = await tapWorld(p, () => p.evaluate(() => window.__codeRamaWorld?.point('vending')), async () => p.url().includes('/hub/shop'));
     check(reached, 'walked to the supply room');
     await p.getByTestId('steth-banner').click({ force: true }); // it bobs, so it is never 'stable'
     await p.getByTestId('steth-studio').waitFor();
@@ -354,7 +366,7 @@ async function goal(p) {
     if (await p.getByTestId('share-close').count()) await p.getByTestId('share-close').click();
     await p.waitForTimeout(500);
 
-    const pc = await tapWorld(p, () => p.evaluate(() => window.__codeRamaWorld?.tileToScreen(4, 6)), async () => (await p.getByTestId('doctor-pc').count()) > 0);
+    const pc = await tapWorld(p, () => p.evaluate(() => window.__codeRamaWorld?.point('consults')), async () => (await p.getByTestId('doctor-pc').count()) > 0);
     check(pc, 'the doctors\' room computer opens the guideline PC');
     if (pc) {
       const links = await p.getByTestId('guideline-link').evaluateAll((as) => as.map((a) => ({ href: a.href, target: a.target })));
@@ -366,7 +378,7 @@ async function goal(p) {
     }
 
     // The fortune tree is out in the ambulance bay
-    const out = await tapWorld(p, () => p.evaluate(() => window.__codeRamaWorld?.tileToScreen(7, 10)), async () => (await p.evaluate(() => window.__codeRamaWorld?.map())) === 'AMBULANCE_BAY');
+    const out = await tapWorld(p, () => p.evaluate(() => window.__codeRamaWorld?.tileToScreen(8, 15)), async () => (await p.evaluate(() => window.__codeRamaWorld?.map())) === 'AMBULANCE_BAY');
     check(out, 'walked out to the ambulance bay');
     await p.waitForTimeout(800);
     const tree = await tapWorld(p, () => p.evaluate(() => window.__codeRamaWorld?.tileToScreen(2, 5)), async () => (await p.getByTestId('fortune').count()) > 0);
