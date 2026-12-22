@@ -1,0 +1,16 @@
+<!doctype html><meta charset="utf-8"><title>Can the cat read?</title>
+<style>body{font:15px/1.5 system-ui;margin:24px auto;max-width:760px;padding:0 16px}td,th{padding:4px 14px 4px 0;text-align:right}td:first-child,th:first-child{text-align:left}td:last-child{text-align:left;color:#777;font-size:13px}</style>
+<h1>Can the cat read?</h1><p id="s">Run <code>python3 check.py</code> first, then reload.</p><table id="t"><tr><th>handwriting</th><th>right</th><th>wrong drug</th><th>gave up</th><th></th></tr></table>
+<script>window.WM = {};</script><script src="../../public/arcade/data/drugs.js"></script><script src="../../public/arcade/data/reader-weights.js"></script><script src="../../public/arcade/js/reader.js"></script><script src="data/check.js"></script>
+<script>
+// the same call the game makes, on words from writers and fonts that were kept out of training
+(async () => {
+  if (!window.CHECK) return; const N = WM.DRUGS.map(d => d.name), t0 = performance.now(); let n = 0; window.RESULT = [];
+  for (const [name, L] of Object.entries(CHECK.sets)) {
+    const list = name.startsWith('drugs') ? N.concat(CHECK.extra) : N, slips = []; let a = 0, b = 0;
+    for (const [w, ink] of L) { const o = WM.read(ink, list); if (o.ok && o.best === w) a++; else if (o.ok) { b++; if (w && slips.length < 4) slips.push(w + '→' + o.best); } if (++n % 20 === 0) { s.textContent = `${n} words, ${((performance.now() - t0) / n).toFixed(0)} ms each`; await new Promise(r => setTimeout(r)); } }
+    const pc = x => Math.round(100 * x / L.length) + '%', row = [`${name} (${L.length})`, pc(a), pc(b), pc(L.length - a - b), slips.join(', ')]; RESULT.push(row); const tr = t.insertRow(); row.forEach(x => tr.insertCell().textContent = x);
+  }
+  s.textContent = `Done. ${n} words, ${((performance.now() - t0) / n).toFixed(0)} ms each on this machine.`; document.title = 'done';
+})();
+</script>
