@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>เวรเหมียว</title>
+<meta name="claude:search" content="เวรเหมียว is a pixel-art arcade of three short Thai medical games with cats, forked from Code Rama. โยนเคส: fling patient cats to the right hospital department. ลายมือหมอ: write drug names against the clock and see what the pharmacist reads. แมวเฉพาะทาง: eight quick microgames that tell you which specialty cat you are.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1a1c2c">
+<meta name="description" content="เกมสั้นสามเกมสำหรับคนเรียนหมอ มีแมว ไม่มีข้อสอบ">
+<link rel="stylesheet" href="fonts/font.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="stage" aria-label="เวรเหมียว เกมสั้นสำหรับคนเรียนหมอ"></main>
+<div id="live" class="sr" aria-live="polite"></div>
+<div id="sheet" class="sheet" role="dialog" aria-modal="true" aria-label="อวดผล" hidden>
+  <div>
+    <img alt="">
+    <p></p>
+    <div class="row"><button class="send" hidden>ส่งรูป</button><button class="copy alt">คัดลอก</button><button class="save alt" hidden>บันทึก</button></div>
+    <div class="row"><button class="x">ปิด</button></div>
+    <claude-share></claude-share>
+  </div>
+</div>
+<claude-header class="corner"></claude-header>
+<noscript>เกมนี้ต้องเปิด JavaScript ก่อนนะ</noscript>
+<script src="art/staff.js"></script>
+<script src="js/art.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/ui.js"></script>
+<script src="data/cases.js"></script>
+<script src="data/drugs.js"></script>
+<script src="data/reader-weights.js"></script>
+<script src="js/reader.js"></script>
+<script src="js/yon.js"></script>
+<script src="js/laimue.js"></script>
+<script src="data/specialties.js"></script>
+<script src="js/micro.js"></script>
+<script src="js/chapo.js"></script>
+<script src="js/hub.js"></script>
+<script>
+// claude.ai reloads the page when a new version is published: hand the save over, in case this browser keeps no storage
+const hot = window.claude && window.claude.hot; let on = false;
+const start = d => { if (d && d.save) WM.save.merge(d.save); if (!on) { on = true; WM.boot(); } };
+if (hot && hot.snapshot) hot.snapshot(() => ({ save: WM.save.all() }));
+if (hot && hot.ready) { hot.ready(start); setTimeout(start, 1500); } else start(hot && hot.data);
+</script>
+</body>
+</html>

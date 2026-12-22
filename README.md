@@ -13,6 +13,18 @@ Combining classic RPG progression with high-fidelity medical decision-making, pl
 
 ---
 
+## 🐱 Only have a minute? เวรเหมียว
+
+Three short games with cats, spun off from Code Rama's art and humour. Nothing to install: open [`public/arcade/index.html`](public/arcade/index.html) in a browser, or visit `/arcade/index.html` while the app is running.
+
+- **โยนเคส**: fling the patient cat to the right department. The wrong one slaps it back.
+- **ลายมือหมอ**: write drug names before the pharmacist grabs the pad, then watch a cat try to read them.
+- **แมวเฉพาะทาง**: eight tiny games decide which specialty cat you are.
+
+Adding a case, a drug or a joke is one line in a text file. See [`public/arcade/README.md`](public/arcade/README.md).
+
+---
+
 ## 📖 The 30-Day Story Campaign
 
 The narrative spans **30 in-game days** featuring branching dialogue, ethical dilemmas, relationship progression, and career milestone exams:

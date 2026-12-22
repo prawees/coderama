@@ -1,0 +1,178 @@
+/* Engine: one low-res canvas scaled by whole device pixels where they fit, immediate-mode buttons, flick input, Thai text, juice. */
+(() => {
+const WM = window.WM, K = WM.K;
+const stage = document.getElementById('stage');
+const cv = document.createElement('canvas'), screen = cv.getContext('2d'); let g = screen;
+const ink = document.createElement('canvas'), ig = ink.getContext('2d');   // full-resolution layer, only for handwriting
+const big = document.createElement('canvas'), bc = big.getContext('2d'); let soft = false;   // stands in for cv when a whole number of screen pixels per game pixel is not possible
+cv.id = 'px'; big.id = 'big'; ink.id = 'ink'; stage.append(cv, big, ink);
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const G = WM.G = { W: 180, H: 320, S: 1, t: 0, get g() { return g; }, ig, cv, ink, scene: null, name: '', calm };
+/** run fn with every G.* drawing call redirected to another canvas (used for share cards) */
+G.onto = (ctx, w, h, fn) => { const k = [g, G.W, G.H]; g = ctx; g.imageSmoothingEnabled = false; G.W = w; G.H = h; try { fn(); } finally { [g, G.W, G.H] = k; } };
+
+/* palette sampled from public/assets/er_bg.jpg and tileset.jpg */
+G.C = { K, floor: '#c6d9f9', floor2: '#b4ccf3', line: '#9dbce9', shine: '#eef6fd', wall: '#faf1da', wall2: '#e9dcc0', teal: '#9cd9cd', trim: '#68a0d0', deep: '#1d3f63', wood: '#c08050', wood2: '#985840', sheet: '#f2f2fa', sheet2: '#d3dbec', bed: '#3b84ba', bed2: '#2c668f', red: '#d9475a', red2: '#a83248', green: '#3fae6a', green2: '#2b7f4b', gold: '#ffd24a', gold2: '#d99a1f', ink: '#1a1c2c', night: '#29366f', paper: '#fffdf4', dim: '#6d7694', pink: '#f7a1b8' };
+
+/* ---------- size ---------- */
+function resize() {
+  const dpr = window.devicePixelRatio || 1, vw = innerWidth, vh = innerHeight, cw = Math.min(vw, vh * .66);
+  // whole pixels wherever they fit twice. Below that (a 1366x768 laptop, say) rounding down would halve the game, so scale freely and smooth the edges
+  const f = Math.min(cw * dpr / 180, vh * dpr / 312) + 1e-6, s = f < 2 ? f : Math.floor(f); soft = f < 2;
+  G.S = s; G.W = Math.max(180, Math.floor(cw * dpr / s + .001)); G.H = Math.max(300, Math.floor(vh * dpr / s + .001)); G.css = s / dpr;
+  cv.width = G.W; cv.height = G.H; ink.width = Math.round(G.W * s); ink.height = Math.round(G.H * s); big.width = soft ? G.W * 4 : 1; big.height = soft ? G.H * 4 : 1; bc.imageSmoothingEnabled = false; big.hidden = !soft; cv.style.visibility = soft ? 'hidden' : '';
+  for (const c of [cv, big, ink]) { c.style.width = G.W * s / dpr + 'px'; c.style.height = G.H * s / dpr + 'px'; }
+  screen.imageSmoothingEnabled = false; G.scene && G.scene.resize && G.scene.resize();
+}
+addEventListener('resize', resize);
+
+/* ---------- input ---------- */
+const P = G.ptr = { x: 0, y: 0, down: false, id: null, tr: [] };
+let btns = [], hot = null, hotAt = 0;
+const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / G.css, (e.clientY - r.top) / G.css]; };
+const hit = (x, y) => { for (let i = btns.length - 1; i >= 0; i--) { const b = btns[i]; if (x >= b.x - 2 && x < b.x + b.w + 2 && y >= b.y - 2 && y < b.y + b.h + 2) return b; } };
+stage.addEventListener('pointerdown', e => {
+  if (P.id !== null) { if (G.scene && G.scene.extra) G.scene.extra(...pos(e)); return; } e.preventDefault(); WM.A.unlock(); P.id = e.pointerId; try { stage.setPointerCapture(e.pointerId); } catch (_) {}
+  const [x, y] = pos(e); P.x = x; P.y = y; P.down = true; P.tr = [[performance.now(), x, y]];
+  if (G.wipe) return; const b = hit(x, y); if (b) { hot = b.id; hotAt = G.t; WM.A.sfx.tap(); return; }
+  G.scene && G.scene.down && G.scene.down(x, y);
+});
+stage.addEventListener('pointermove', e => {
+  if (e.pointerId !== P.id) return;
+  for (const q of (e.getCoalescedEvents ? e.getCoalescedEvents() : []).concat(e)) { const [x, y] = pos(q); P.x = x; P.y = y; if (!hot && G.scene && G.scene.move) G.scene.move(x, y); }
+  P.tr.push([performance.now(), P.x, P.y]); if (P.tr.length > 12) P.tr.shift();
+});
+const up = e => {
+  if (e.pointerId !== P.id) return; P.id = null; P.down = false; const h = hot; hot = null;
+  if (h) { const b = hit(P.x, P.y); if (b && b.id === h && e.type !== 'pointercancel') { G.tapped = true; b.cb(); } return; }
+  const n = performance.now(), a = P.tr.find(q => n - q[0] < 110) || P.tr[0], dt = Math.max(16, n - a[0]) / 1000;
+  G.scene && G.scene.up && G.scene.up(P.x, P.y, (P.x - a[1]) / dt, (P.y - a[2]) / dt);
+};
+stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
+addEventListener('keydown', e => {
+  if (e.repeat || e.metaKey || e.ctrlKey || G.wipe || document.querySelector('.sheet:not([hidden])')) return; WM.A.unlock();
+  if ((e.key === 'Enter' || e.key === ' ') && btns.some(b => b.main)) { e.preventDefault(); WM.A.sfx.tap(); btns.filter(b => b.main).pop().cb(); return; }
+  if (e.key === 'Escape' && G.name !== 'hub') { WM.go('hub'); return; }
+  if (G.scene && G.scene.key && G.scene.key(e.key, e.code)) e.preventDefault();
+});
+
+/* ---------- text: 14px grid font; Thai has no spaces, so wrap on real words ---------- */
+const seg = window.Intl && Intl.Segmenter ? new Intl.Segmenter('th', { granularity: 'word' }) : null, wc = new Map(), mc = new Map();
+const font = (b, s) => (b ? 'bold ' : '') + 14 * (s || 1) + "px 'Rama Pixel', monospace";
+G.tw = (s, b, k = 1) => { const id = (b ? 1 : 0) + '|' + s; if (!mc.has(id)) { g.font = font(b, 1); mc.set(id, Math.round(g.measureText(s).width)); } return mc.get(id) * k; };
+function words(s) {
+  const raw = seg ? [...seg.segment(s)].map(q => q.segment) : s.match(/[เแโใไ]?[\u0e01-\u0e2e][\u0e31\u0e34-\u0e3a\u0e47-\u0e4e]*[ะาำ]?|\s+|[^\s\u0e00-\u0e7f]+|./g) || [], out = [];
+  for (const w of raw) { if (out.length && /^[ๆฯ!?.,:;)\]”"'%…\/+\-]+$/.test(w)) out[out.length - 1] += w; else if (out.length && /[(“\/\-+]$/.test(out[out.length - 1])) out[out.length - 1] += w; else out.push(w); }
+  return out;
+}
+/* compounds the browser's segmenter would happily cut in half */
+const GLUE = 'น้ำเกลือ เยื่อบุโพรงมดลูก ตอบสนอง อายุมาก อ่อนแรง บัตรคิว ทุกอย่าง ขวาร้ายซ้ายดี ตื่นมา ผ่าเฝือก แสงแฟลช ปวดกระบอกตา ฝังชิป โทรตาม แฟนบอกเลิก ท้องมานใหม่ สองชั่วโมง ข้างนึง ข้อมือ เหรียญสิบ หลอดอาหาร มะเร็งเยื่อบุ ลายมือ เภสัช ใบสั่งยา แมวส้ม'.split(' ');
+/* words that should not end a line, and words that should not start one */
+const LEAN = new Set('ไม่ จะ อย่า ห้าม ที่ ใช้ ต้อง ให้ ว่า และ กับ หรือ แต่ ถ้า ของ ใน จาก โดน ยัง ก็ การ ความ ผู้ เป็น คือ ใบ ตัว'.split(' ')), TRAIL = /^(ไหม|นะ|ค่ะ|คะ|ครับ|จ้ะ|เลย|แล้ว|ก่อน|ด้วย|อยู่|ได้|ไง|ขึ้น|ออก|กัน|เอง|มาก|ดี|อีก)/;
+function glued(para) { const T = words(para), cut = new Set(); let p = 0; for (const t of T) { p += t.length; cut.add(p); } for (const q of GLUE) for (let i = para.indexOf(q); i >= 0; i = para.indexOf(q, i + 1)) for (let j = i + 1; j < i + q.length; j++) cut.delete(j); const out = []; let a = 0; for (const c of [...cut].sort((x, y) => x - y)) { out.push(para.slice(a, c)); a = c; } return out; }
+/** wrap to width: fewest lines, then prefer breaking at spaces (Thai phrase breaks), then even lengths */
+G.wrap = (s, w, b, k = 1) => {
+  w = Math.floor(w / k); const id = s + '|' + w + (b ? 'b' : ''); if (wc.has(id)) return wc.get(id); const out = [];
+  for (const para of String(s).split('\n')) {
+    const T = glued(para), n = T.length, best = [[{ c: 0, p: -1 }]], line = (i, j) => T.slice(i, j).join('').trim(), sp = i => i >= n || /^\s+$/.test(T[i]) || /\s$/.test(T[i - 1]); let L = 0;
+    if (!n) { out.push(''); continue; }
+    while (!(best[L] && best[L][n]) && L < 12) { const P = best[L], N = []; L++; for (let i = 0; i < n; i++) { if (!P[i]) continue; for (let j = i + 1; j <= n; j++) { const q = G.tw(line(i, j), b); if (q > w && j > i + 1) break; const c = P[i].c + Math.pow(Math.max(0, w - q) / w, 2) + (sp(j) ? 0 : LEAN.has(T[j - 1]) || TRAIL.test(T[j]) ? .7 : .3); if (!N[j] || c < N[j].c) N[j] = { c, p: i }; } } best[L] = N; }
+    const cut = []; for (let j = n, l = L; l > 0; l--) { const i = best[l][j].p; cut.unshift(line(i, j)); j = i; } out.push(...cut);
+  }
+  wc.set(id, out); return out;
+};
+/** txt('สวัสดี', x, y, {c, al:'c'|'r', b:bold, s:scale, o:outline, sh:shadow}) - y is the baseline */
+G.txt = (s, x, y, o = {}) => {
+  s = String(s); const k = o.s || 1, w = G.tw(s, o.b, k); x = Math.round(x - (o.al === 'c' ? w / 2 : o.al === 'r' ? w : 0)); y = Math.round(y);
+  const c = o.g || g; c.font = font(o.b, k); c.textBaseline = 'alphabetic'; c.textAlign = 'left';
+  if (o.sh) { c.fillStyle = o.sh; c.fillText(s, x + (o.o ? 0 : k), y + k * (o.o ? 2 : 1)); if (o.o) for (const d of [-1, 1]) c.fillText(s, x + d, y + 2); }
+  if (o.o) { c.fillStyle = o.o; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) if (i || j) c.fillText(s, x + i, y + j); }
+  c.fillStyle = o.c || '#fff'; c.fillText(s, x, y); return w;
+};
+/** multi-line; returns height used. lh = line height */
+G.para = (s, x, y, w, o = {}) => { const L = G.wrap(s, w, o.b, o.s), lh = (o.lh || 18) * (o.s || 1); L.forEach((l, i) => G.txt(l, x, y + i * lh, o)); return L.length * lh; };
+
+/* ---------- shapes ---------- */
+G.rect = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+/** pixel-rounded box with the Code Rama bevel */
+G.box = (x, y, w, h, c, o = {}) => {
+  x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h); const e = o.e === undefined ? K : o.e;
+  if (o.drop) { g.fillStyle = 'rgba(20,18,31,.28)'; g.fillRect(x + 1, y + 2, w, h); }
+  if (e) { g.fillStyle = e; g.fillRect(x + 2, y, w - 4, h); g.fillRect(x, y + 2, w, h - 4); g.fillRect(x + 1, y + 1, w - 2, h - 2); }
+  g.fillStyle = c; g.fillRect(x + 2, y + 1, w - 4, h - 2); g.fillRect(x + 1, y + 2, w - 2, h - 4);
+  if (o.hi) { g.fillStyle = o.hi; g.fillRect(x + 2, y + 1, w - 4, 1); g.fillRect(x + 1, y + 2, 1, h - 5); }
+  if (o.lo) { g.fillStyle = o.lo; g.fillRect(x + 2, y + h - 3, w - 4, 2); g.fillRect(x + w - 2, y + 3, 1, h - 5); }
+};
+const SK = { gold: ['#ffcf4a', '#fff0b3', '#d6931c', K], red: ['#e4536a', '#ff96a4', '#a83248', '#fff'], blue: ['#4a8fd6', '#8cc0f0', '#2f63a3', '#fff'], green: ['#46b574', '#8de0ab', '#2b7f4b', '#fff'], white: ['#ffffff', '#ffffff', '#c3cde2', K], dark: ['#3a4a86', '#6477bd', '#232d57', '#fff'], line: ['#24c265', '#86efad', '#128744', '#fff'] };
+/** button: draws itself and registers its hit area for this frame. main:true also answers Enter/Space */
+G.btn = (id, x, y, w, h, label, cb, o = {}) => {
+  x = Math.round(x); y = Math.round(y); const d = hot === id && hit(P.x, P.y) && hit(P.x, P.y).id === id ? 2 : 0, [c, hi, lo, tc] = SK[o.skin || 'gold'];
+  G.rect(x + 2, y + 3, w - 4, h, K); G.rect(x, y + 5, w, h - 4, K);
+  const bob = o.pulse && !calm ? Math.round(Math.abs(Math.sin(G.t * 3.2)) * -1.2) : 0; G.box(x, y + d + bob, w, h, c, { hi, lo });
+  if (o.icon) o.icon(x, y + d + bob); if (label) G.txt(label, x + w / 2 + (o.dx || 0), y + d + bob + h / 2 + 4 + (o.dy || 0), { al: 'c', b: o.b !== false, c: tc, s: o.s });
+  btns.push({ id, x, y, w, h: h + 3, cb, main: o.main });
+};
+/** invisible hit area */
+G.zone = (id, x, y, w, h, cb) => btns.push({ id, x, y, w, h, cb });
+G.held = id => hot === id;
+G.btnAt = id => btns.find(b => b.id === id);
+G.img = (c, x, y, o = {}) => {
+  const k = o.s || 1, w = c.width, h = c.height;
+  if (!o.r && !o.flip && !o.sx && !o.sy && !o.a) { g.drawImage(c, Math.round(x), Math.round(y), w * k, h * k); return; }
+  g.save(); if (o.a !== undefined) g.globalAlpha = o.a; g.translate(Math.round(x + w * k / 2), Math.round(y + h * k)); g.scale((o.flip ? -1 : 1) * (o.sx || 1), o.sy || 1);
+  if (o.r) { g.translate(0, -h * k * .5); g.rotate(o.r); g.translate(0, h * k * .5); } g.drawImage(c, -Math.floor(w * k / 2), -h * k, w * k, h * k); g.restore();
+};
+const staff = new Image(); staff.src = WM.STAFF_SRC; G.staff = staff;
+/** staff(frame, x, y, {s, flip}) x,y = top-left */
+G.person = (f, x, y, o = {}) => { const k = o.s || 1; g.save(); g.translate(Math.round(x), Math.round(y)); if (o.flip) { g.translate(24 * k, 0); g.scale(-1, 1); } g.drawImage(staff, f * 24, 0, 24, 49, 0, 0, 24 * k, 49 * k); g.restore(); };
+/** speech bubble with a tail; returns its height. (x,y) = top-left, tail points at tx on the bottom (or 'up') */
+G.bubble = (s, x, y, w, o = {}) => { const L = G.wrap(s, w - 14, o.b), lh = o.lh || 17, h = L.length * lh + 9; G.box(x, y, w, h, o.bg || '#fff', { lo: o.lo || '#d6def0', drop: true }); L.forEach((l, i) => G.txt(l, o.al === 'l' ? x + 7 : x + w / 2, y + 16 + i * lh, { c: o.c || K, al: o.al === 'l' ? '' : 'c', b: o.b })); if (o.tx !== undefined) { const t = Math.round(o.tx), up = o.up, by = Math.round(up ? y : y + h); for (let i = 0; i < 5; i++) { const yy = up ? by - i : by - 1 + i; G.rect(t - 4 + i, yy, 9 - 2 * i, 1, K); if (i < 4) G.rect(t - 3 + i, yy, 7 - 2 * i, 1, up ? (o.bg || '#fff') : (i ? o.bg || '#fff' : o.lo || '#d6def0')); } } return h; };
+
+/* ---------- juice ---------- */
+let parts = [], shake = 0, stop = 0, flash = null;
+G.burst = (x, y, cols, n = 14, sp = 90) => { if (calm) n = Math.min(n, 5); for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = sp * (.35 + Math.random() * .8); parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - sp * .5, l: .45 + Math.random() * .4, c: cols[i % cols.length], z: 1 + (Math.random() * 2 | 0), gr: 260 }); } };
+G.pop = (s, x, y, o = {}) => parts.push(Object.assign({ x, y, vx: 0, vy: -26, l: .85, txt: s, gr: 0 }, o));
+G.puff = (x, y, n = 6) => { for (let i = 0; i < n; i++) parts.push({ x: x + (Math.random() - .5) * 18, y, vx: (Math.random() - .5) * 50, vy: -Math.random() * 18, l: .3 + Math.random() * .25, c: '#fff', z: 2 + (Math.random() * 2 | 0), gr: -20 }); };
+G.kick = m => { shake = Math.max(shake, calm ? 0 : m); };
+G.freeze = s => { stop = calm ? 0 : s; };
+G.flash = (c, l = .12) => { if (!calm) flash = { c, l, m: l }; };
+G.clear = () => { parts = []; shake = 0; stop = 0; flash = null; };
+G.buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (_) {} };
+G.ease = { out: t => 1 - Math.pow(1 - t, 3), in: t => t * t * t, back: t => 1 + 2.7 * Math.pow(t - 1, 3) + 1.7 * Math.pow(t - 1, 2), io: t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, bounce: t => { const n = 7.5625, d = 2.75; return t < 1 / d ? n * t * t : t < 2 / d ? n * (t -= 1.5 / d) * t + .75 : t < 2.5 / d ? n * (t -= 2.25 / d) * t + .9375 : n * (t -= 2.625 / d) * t + .984375; } };
+G.cl = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
+
+/* ---------- randomness, days, saving ---------- */
+WM.rng = s => { s = (s ^ 0x9e3779b9) >>> 0; const r = () => { s = s + 0x6d2b79f5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; r.pick = a => a[Math.floor(r() * a.length)]; r.mix = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }; return r; };
+/** shift number: day 1 = 23 Dec 2026, turns over at midnight Bangkok time, the same for everyone */
+WM.day = () => Math.floor((Date.now() + 7 * 36e5) / 864e5) - Math.floor(Date.UTC(2026, 11, 23) / 864e5) + 1;
+let mem = {}; try { mem = JSON.parse(localStorage.getItem('wenmeow') || '{}') || {}; } catch (_) {}
+WM.save = { get: (k, d) => k in mem ? mem[k] : d, set: (k, v) => { mem[k] = v; try { localStorage.setItem('wenmeow', JSON.stringify(mem)); } catch (_) {} }, all: () => mem, merge: o => { for (const k in o) if (!(k in mem)) mem[k] = o[k]; } };
+
+/* ---------- scenes, with a hospital-curtain wipe ---------- */
+WM.scenes = {};
+WM.go = (name, arg, instant) => {
+  const sw = () => { G.clear(); if (G.scene && G.scene.exit) G.scene.exit(); ig.clearRect(0, 0, ink.width, ink.height); ink.classList.remove('on'); G.name = name; btns = []; hot = null; G.scene = WM.scenes[name](arg); document.title = G.scene.title || 'เวรเหมียว'; const h = '#' + (name === 'hub' ? '' : name); if (location.hash !== h && !arg && !(name === 'hub' && !location.hash)) { try { history.replaceState(null, '', h === '#' ? location.pathname + location.search : h); } catch (_) {} } };
+  if (instant || calm) { sw(); return; } if (G.wipe) return; ink.classList.remove('on'); WM.A.sfx.curtain(); G.wipe = { t: 0, sw, done: false };
+};
+function curtain(k) { const w = Math.ceil(G.W / 2 * k); for (const side of [0, 1]) { const x0 = side ? G.W - w : 0; G.rect(x0, 0, w, G.H, '#e9eefb'); for (let i = 0; i < w; i += 10) { const x = side ? x0 + i : w - i - 10; G.rect(x, 0, 3, G.H, '#cbd6ee'); G.rect(x + 3, 0, 2, G.H, '#fff'); } G.rect(side ? x0 : w - 1, 0, 1, G.H, K); } G.rect(0, 0, G.W, 3, '#8d99b8'); }
+
+let last = 0;
+function frame(n) {
+  requestAnimationFrame(frame); let dt = Math.min(.05, (n - last) / 1000 || 0); last = n;
+  if (stop > 0) { stop -= dt; dt = 0; } G.dt = dt; G.t += dt; G.tapped = false;
+  if (G.wipe) { G.wipe.t += Math.min(.05, dt || .016); if (G.wipe.t > .24 && !G.wipe.done) { G.wipe.done = true; G.wipe.sw(); } if (G.wipe.t > .5) G.wipe = null; }
+  if (!G.scene) return; if (!G.wipe || G.wipe.done) G.scene.update && G.scene.update(dt); btns = [];
+  shake *= Math.pow(.0009, dt); if (shake < .4) shake = 0; g.setTransform(1, 0, 0, 1, 0, 0);
+  if (shake) g.translate(Math.round((Math.random() - .5) * shake * 2), Math.round((Math.random() - .5) * shake * 2));
+  G.scene.draw(g);
+  parts = parts.filter(p => (p.l -= dt) > 0); for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.gr * dt; if (p.txt) G.txt(p.txt, p.x, p.y, { al: 'c', b: true, c: p.c || '#fff', o: K, s: p.s }); else G.rect(p.x, p.y, p.z, p.z, p.c); }
+  if (G.scene.over) G.scene.over(g);
+  if (flash) { flash.l -= dt; if (flash.l <= 0) flash = null; else { g.globalAlpha = flash.l / flash.m * .7; G.rect(-9, -9, G.W + 18, G.H + 18, flash.c); g.globalAlpha = 1; } }
+  g.setTransform(1, 0, 0, 1, 0, 0); if (G.wipe) curtain(G.wipe.done ? 1 - G.ease.io((G.wipe.t - .24) / .26) : G.ease.out(G.wipe.t / .24));
+  if (soft) bc.drawImage(cv, 0, 0, big.width, big.height);
+}
+/** small round-corner icon buttons shared by every game */
+G.homeBtn = () => { G.btn('home', 4, 4, 20, 18, '', () => WM.go('hub'), { skin: 'white', icon: (x, y) => { for (let i = 0; i < 4; i++) G.rect(x + 9 - i, y + 5 + i, 2 + i * 2, 1, K); G.rect(x + 6, y + 9, 8, 5, K); G.rect(x + 9, y + 11, 2, 3, '#fff'); } }); };
+G.muteBtn = () => { G.btn('mute', G.W - 24, 4, 20, 18, '', () => WM.A.toggle(), { skin: 'white', icon: (x, y) => { G.rect(x + 4, y + 7, 3, 4, K); G.rect(x + 7, y + 6, 1, 6, K); G.rect(x + 8, y + 5, 1, 8, K); if (WM.A.on) { G.rect(x + 11, y + 7, 1, 4, K); G.rect(x + 13, y + 6, 1, 6, K); G.rect(x + 15, y + 5, 1, 8, K); } else for (let i = 0; i < 5; i++) { G.rect(x + 11 + i, y + 7 + i, 1, 1, '#d9475a'); G.rect(x + 15 - i, y + 7 + i, 1, 1, '#d9475a'); } } }); };
+WM.boot = async () => { resize(); try { await Promise.all([document.fonts.load("14px 'Rama Pixel'", 'กA'), document.fonts.load("bold 14px 'Rama Pixel'", 'กA'), staff.decode ? staff.decode() : 0]); } catch (_) {} mc.clear(); wc.clear(); WM.route(true); document.body.classList.add('ready'); requestAnimationFrame(frame); };
+})();
