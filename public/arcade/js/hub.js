@@ -15,6 +15,8 @@ WM.NEWS = [
 /* and one for whoever is stuck here over the new year, Bangkok time */
 const eve = new Date(Date.now() + 7 * 36e5), NEWYEAR = eve.getUTCMonth() === 11 ? eve.getUTCDate() > 19 : eve.getUTCMonth() === 0 && eve.getUTCDate() < 5;
 if (NEWYEAR) WM.NEWS.push('ใครอยู่เวรปีใหม่ แมวอยู่เป็นเพื่อนนะคะ');
+/* and on the night itself, six in the evening to six in the morning, fireworks over the town */
+const PARTY = eve.getUTCMonth() === 11 ? eve.getUTCDate() === 31 && eve.getUTCHours() > 17 : eve.getUTCMonth() === 0 && eve.getUTCDate() === 1 && eve.getUTCHours() < 6;
 
 const GAMES = [
   { id: 'yon', th: 'โยนเคส', sub: ['เคสนี้แผนกไหน', 'แผนกไหนดี'], c: '#cf3d51', d: '#8f2436',
@@ -42,6 +44,11 @@ WM.scenes.hub = () => {
   const sky = (base, y1, q) => {
     const W = G.W, dark = (x, y) => x > q[0] - 2 && x < q[2] && y > q[1] - 2 && y < q[3]; ['#0f1537', '#131b45', '#182153', '#1e2a63'].forEach((c, i) => G.rect(-9, i ? base * i / 4 : -9, W + 18, base / 4 + 10, c)); for (let i = 0; i < 34; i++) { const x = (i * 71 + 13) % W, y = (i * 37 + 5) % Math.max(20, base - 26); if (Math.sin(G.t * 1.6 + i * 2.1) > -.7 && !dark(x, y)) G.rect(x, y, 1, 1, i % 4 ? '#7f92dc' : '#fff'); }
     const mx = Math.round(W * .36), my = 14; for (const [r, c] of [[10, 'rgba(255,240,190,.12)'], [7, '#ffe9a8']]) for (let y = -r; y <= r; y++) { const h = Math.floor(Math.sqrt(r * r - y * y)); G.rect(mx - h, my + y, h * 2 + 1, 1, c); } G.rect(mx - 4, my - 3, 3, 2, '#e8cd86'); G.rect(mx + 2, my + 2, 2, 2, '#e8cd86');
+    if (PARTY) for (let i = 0; i < 4; i++) {
+      const c = G.t / 3.2 + i / 4, z = WM.rng(Math.floor(c) * 13 + i * 5 + 1), f = c % 1, bx = W * (i % 2 ? .52 + z() * .42 : .06 + z() * .42), by = 12 + z() * base * .4, col = ['#ffcf4a', '#ff8f9c', '#8fe3c8', '#9fc2ff'][z() * 4 | 0], dot = (x, y, n) => { if (y < base && !dark(x, y)) G.rect(x, y, n, n, col); };
+      if (f < .3) { const y = base - (base - by) * G.ease.out(f / .3); dot(bx, y, 2); dot(bx, y + 4, 1); continue; }
+      const u = (f - .3) / .7, r = 36 * G.ease.out(u); for (let k = 0; k < 40; k++) if (u < .6 || (k + Math.floor(G.t * 9)) % 3) { const a = k / 16 * 6.283 + (k > 15 ? .2 : 0), q = k < 16 ? 1 : k < 32 ? .7 : .35; dot(bx + Math.cos(a) * r * q, by + Math.sin(a) * r * q + u * u * 10, u < .7 ? 2 : 1); }
+    }
     let x = -4; for (const b of blocks) { if (x > W) break; const y = base - b.h; G.rect(x, y, b.w, b.h + 4, b.c); if (b.seed % 3 === 0) G.rect(x + b.w / 2, y - 6, 1, 6, b.c); for (let j = 3; j < b.h; j += 5) for (let i = 3; i < b.w - 2; i += 4) if ((i * 7 + j * 5 + b.seed) % 11 < 4 && !dark(x + i, y + j)) G.rect(x + i, y + j, 2, 2, (i + j + b.seed) % 5 ? '#caa94f' : '#7fb7e8'); x += b.w + 2; }
     const px = W - 40, pc = '#10183e'; [[26, 0, 7], [20, 7, 6], [15, 13, 7], [11, 20, 7], [7, 27, 8], [5, 35, 8], [3, 43, 7], [1, 50, 8]].forEach(([w, y, h]) => G.rect(px - w / 2, base - y - h, w, h + 1, pc)); for (const d of [-19, 19]) [[7, 0, 9], [5, 9, 7], [3, 16, 6], [1, 22, 5]].forEach(([w, y, h]) => G.rect(px + d - w / 2, base - y - h, w, h + 1, pc));
     G.rect(-9, base, W + 18, y1 - base + 1, '#26336f'); for (let y = base + 10; y < y1 - 13; y += 14) G.rect(-9, y, W + 18, 1, '#223066'); G.rect(-9, base, W + 18, 2, '#3b4a8c'); G.rect(-9, y1 - 13, W + 18, 13, '#2f3d80'); G.rect(-9, y1 - 13, W + 18, 1, '#4b5cae');
