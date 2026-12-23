@@ -12,6 +12,7 @@ canvas { display: block; image-rendering: pixelated; -webkit-font-smoothing: ant
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .sheet[hidden] { display: none; }
 .sheet { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; padding: 10px 12px; background: rgba(13, 14, 26, .9); overflow: auto; -webkit-font-smoothing: antialiased; }
+.sheet:focus { outline: none; }
 .sheet > div { width: min(350px, 100%); display: grid; gap: 9px; justify-items: stretch; text-align: center; }
 /* as large as the screen allows, always 9:16. user-select: none stops iPhones from picking out the text in the picture instead of offering to save it */
 .sheet img { display: block; margin: auto; width: max(150px, min(100%, calc((100dvh - 238px) * .5625))); aspect-ratio: 9 / 16; image-rendering: pixelated; border: 4px solid var(--k); outline: 2px solid #41508c; -webkit-touch-callout: default; user-select: none; -webkit-user-select: none; }

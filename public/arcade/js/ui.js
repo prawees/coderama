@@ -48,7 +48,7 @@ const paw = WM.paw = (x, y, c, z = 1) => { G.rect(x + 3 * z, y + 5 * z, 6 * z, 4
 const sheet = document.getElementById('sheet'), $ = q => sheet.querySelector(q), ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1), touch = ios || matchMedia('(pointer: coarse)').matches; let back = null;
 const close = () => { sheet.hidden = true; $('img').removeAttribute('src'); if (back) back.focus && back.focus(); };
 sheet.addEventListener('click', e => { if (e.target === sheet) close(); }); addEventListener('keydown', e => { if (e.key === 'Escape' && !sheet.hidden) { e.stopImmediatePropagation(); close(); } }, true);
-$('.x').onclick = close; $('.how').textContent = touch ? 'กดค้างที่รูปเพื่อบันทึก' : 'เอาไปอวดได้เลย'; $('.url span').textContent = WM.SITE.name;
+sheet.tabIndex = -1; $('.x').onclick = close; $('.how').textContent = touch ? 'กดค้างที่รูปเพื่อบันทึก' : 'เอาไปอวดได้เลย'; $('.url span').textContent = WM.SITE.name;
 /* inside a claude.ai artifact files are saved through the host page, which may take its time to answer or never do */
 const host = window.claude && window.claude.use ? Promise.resolve(window.claude.use('downloads')).catch(() => null) : null; let turn = 0;
 /** run a drawing function on a new canvas, k real pixels per game pixel */
@@ -66,6 +66,6 @@ WM.share = async ({ draw, text, file, ink }) => {
   send.hidden = !can; send.onclick = async () => { try { await navigator.share({ files: [f], text }); } catch (e) { if (e.name !== 'AbortError') msg.textContent = 'ส่งตรง ๆ ไม่ได้ กดค้างที่รูปแทนนะ'; } };
   if (host) { save.hidden = true; host.then(d => { if (d && mine === turn) { save.hidden = false; save.onclick = () => d.save({ filename: f.name, data: blob }).then(() => { msg.textContent = 'บันทึกรูปแล้ว'; }, () => { msg.textContent = 'ยังไม่ได้บันทึก กดค้างที่รูปแทนก็ได้'; }); } }); }
   else { save.hidden = ios || (touch && can); save.onclick = () => { const l = document.createElement('a'), u = URL.createObjectURL(blob); l.href = u; l.download = f.name; l.click(); setTimeout(() => URL.revokeObjectURL(u), 9000); msg.textContent = 'บันทึกรูปแล้ว'; }; }
-  try { await im.decode(); } catch (_) {} back = document.activeElement; sheet.hidden = false; sheet.scrollTop = 0; $('.x').focus({ preventScroll: true });
+  try { await im.decode(); } catch (_) {} back = document.activeElement; sheet.hidden = false; sheet.scrollTop = 0; sheet.focus({ preventScroll: true });
 };
 })();
