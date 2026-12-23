@@ -1,13 +1,13 @@
-/* Engine: one low-res canvas scaled by whole device pixels where they fit, immediate-mode buttons, flick input, Thai text, juice. */
+/* Engine: one canvas in game pixels scaled by whole device pixels where they fit, immediate-mode buttons, flick input, Thai text, juice. */
 (() => {
 const WM = window.WM, K = WM.K;
 const stage = document.getElementById('stage');
 const cv = document.createElement('canvas'), screen = cv.getContext('2d'); let g = screen;
 const ink = document.createElement('canvas'), ig = ink.getContext('2d');   // full-resolution layer, only for handwriting
-const big = document.createElement('canvas'), bc = big.getContext('2d'); let soft = false;   // stands in for cv when a whole number of screen pixels per game pixel is not possible
-cv.id = 'px'; big.id = 'big'; ink.id = 'ink'; stage.append(cv, big, ink);
+let R = 1;   // canvas pixels per game pixel: art stays chunky, but text can be drawn at two thirds of its size and still be sharp
+cv.id = 'px'; ink.id = 'ink'; stage.append(cv, ink);
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const G = WM.G = { W: 180, H: 320, S: 1, t: 0, get g() { return g; }, ig, cv, ink, scene: null, name: '', calm };
+const G = WM.G = { W: 180, H: 320, S: 1, t: 0, sm: 2 / 3, get g() { return g; }, ig, cv, ink, scene: null, name: '', calm };
 /** run fn with every G.* drawing call redirected to another canvas (used for share cards) */
 G.onto = (ctx, w, h, fn) => { const k = [g, G.W, G.H]; g = ctx; g.imageSmoothingEnabled = false; G.W = w; G.H = h; try { fn(); } finally { [g, G.W, G.H] = k; } };
 
@@ -18,10 +18,10 @@ G.C = { K, floor: '#c6d9f9', floor2: '#b4ccf3', line: '#9dbce9', shine: '#eef6fd
 function resize() {
   const dpr = window.devicePixelRatio || 1, vw = innerWidth, vh = innerHeight, cw = Math.min(vw, vh * .66);
   // whole pixels wherever they fit twice. Below that (a 1366x768 laptop, say) rounding down would halve the game, so scale freely and smooth the edges
-  const f = Math.min(cw * dpr / 180, vh * dpr / 312) + 1e-6, s = f < 2 ? f : Math.floor(f); soft = f < 2;
+  const f = Math.min(cw * dpr / 180, vh * dpr / 312) + 1e-6, soft = f < 2, s = soft ? f : Math.floor(f);
   G.S = s; G.W = Math.max(180, Math.floor(cw * dpr / s + .001)); G.H = Math.max(300, Math.floor(vh * dpr / s + .001)); G.css = s / dpr;
-  cv.width = G.W; cv.height = G.H; ink.width = Math.round(G.W * s); ink.height = Math.round(G.H * s); big.width = soft ? G.W * 4 : 1; big.height = soft ? G.H * 4 : 1; bc.imageSmoothingEnabled = false; big.hidden = !soft; cv.style.visibility = soft ? 'hidden' : '';
-  for (const c of [cv, big, ink]) { c.style.width = G.W * s / dpr + 'px'; c.style.height = G.H * s / dpr + 'px'; }
+  R = soft ? 4 : s < 6 ? s : s % 4 ? 3 : 4; cv.width = G.W * R; cv.height = G.H * R; ink.width = Math.round(G.W * s); ink.height = Math.round(G.H * s); cv.classList.toggle('soft', soft);
+  for (const c of [cv, ink]) { c.style.width = G.W * s / dpr + 'px'; c.style.height = G.H * s / dpr + 'px'; }
   screen.imageSmoothingEnabled = false; G.scene && G.scene.resize && G.scene.resize();
 }
 addEventListener('resize', resize);
@@ -69,7 +69,7 @@ function words(s) {
 const GLUE = 'น้ำเกลือ เยื่อบุโพรงมดลูก ตอบสนอง อายุมาก อ่อนแรง บัตรคิว ทุกอย่าง ขวาร้ายซ้ายดี ตื่นมา ผ่าเฝือก แสงแฟลช ปวดกระบอกตา ฝังชิป โทรตาม แฟนบอกเลิก ท้องมานใหม่ สองชั่วโมง ข้างนึง ข้อมือ เหรียญสิบ หลอดอาหาร มะเร็งเยื่อบุ ลายมือ เภสัช ใบสั่งยา แมวส้ม'.split(' ');
 /* words that should not end a line, and words that should not start one */
 const LEAN = new Set('ไม่ จะ อย่า ห้าม ที่ ใช้ ต้อง ให้ ว่า และ กับ หรือ แต่ ถ้า ของ ใน จาก โดน ยัง ก็ การ ความ ผู้ เป็น คือ ใบ ตัว'.split(' ')), TRAIL = /^(ไหม|นะ|ค่ะ|คะ|ครับ|จ้ะ|เลย|แล้ว|ก่อน|ด้วย|อยู่|ได้|ไง|ขึ้น|ออก|กัน|เอง|มาก|ดี|อีก)/;
-function glued(para) { const T = words(para), cut = new Set(); let p = 0; for (const t of T) { p += t.length; cut.add(p); } for (const q of GLUE) for (let i = para.indexOf(q); i >= 0; i = para.indexOf(q, i + 1)) for (let j = i + 1; j < i + q.length; j++) cut.delete(j); const out = []; let a = 0; for (const c of [...cut].sort((x, y) => x - y)) { out.push(para.slice(a, c)); a = c; } return out; }
+function glued(para) { const T = words(para), cut = new Set(); let p = 0; for (const t of T) { p += t.length; cut.add(p); } para.replace(/\d[\d.,\/:]*(?=\s[\u0e00-\u0e7f%x])/g, (m, i) => { cut.delete(i + m.length); cut.delete(i + m.length + 1); return m; }); for (const q of GLUE) for (let i = para.indexOf(q); i >= 0; i = para.indexOf(q, i + 1)) for (let j = i + 1; j < i + q.length; j++) cut.delete(j); const out = []; let a = 0; for (const c of [...cut].sort((x, y) => x - y)) { out.push(para.slice(a, c)); a = c; } return out; }
 /** wrap to width: fewest lines, then prefer breaking at spaces (Thai phrase breaks), then even lengths */
 G.wrap = (s, w, b, k = 1) => {
   w = Math.floor(w / k); const id = s + '|' + w + (b ? 'b' : ''); if (wc.has(id)) return wc.get(id); const out = [];
@@ -116,17 +116,22 @@ G.btn = (id, x, y, w, h, label, cb, o = {}) => {
 G.zone = (id, x, y, w, h, cb) => btns.push({ id, x, y, w, h, cb });
 G.held = id => hot === id;
 G.btnAt = id => btns.find(b => b.id === id);
+const tmp = document.createElement('canvas'), tx = tmp.getContext('2d');
 G.img = (c, x, y, o = {}) => {
-  const k = o.s || 1, w = c.width, h = c.height;
-  if (!o.r && !o.flip && !o.sx && !o.sy && !o.a) { g.drawImage(c, Math.round(x), Math.round(y), w * k, h * k); return; }
-  g.save(); if (o.a !== undefined) g.globalAlpha = o.a; g.translate(Math.round(x + w * k / 2), Math.round(y + h * k)); g.scale((o.flip ? -1 : 1) * (o.sx || 1), o.sy || 1);
-  if (o.r) { g.translate(0, -h * k * .5); g.rotate(o.r); g.translate(0, h * k * .5); } g.drawImage(c, -Math.floor(w * k / 2), -h * k, w * k, h * k); g.restore();
+  const k = o.s || 1, w = c.width * k, h = c.height * k, sx = o.sx || 1, sy = o.sy || 1;
+  if (!o.r && !o.flip && !o.a && sx === 1 && sy === 1 && k % 1 === 0) { g.drawImage(c, Math.round(x), Math.round(y), w, h); return; }
+  // turned, squashed and flipped sprites are first drawn at game size, so their pixels stay as chunky as everyone else's
+  const n = Math.ceil(Math.hypot(w, h) * Math.max(1, sx, sy)) + 6, m = n >> 1, b = Math.round(m + h / 2); if (tmp.width < n) tmp.width = tmp.height = n; else tx.clearRect(0, 0, tmp.width, tmp.height);
+  tx.imageSmoothingEnabled = false; tx.save(); tx.translate(m, b); tx.scale((o.flip ? -1 : 1) * sx, sy); if (o.r) { tx.translate(0, -h * .5); tx.rotate(o.r); tx.translate(0, h * .5); } tx.drawImage(c, -Math.floor(w / 2), -h, w, h); tx.restore();
+  const a = g.globalAlpha; if (o.a !== undefined) g.globalAlpha = a * o.a; g.drawImage(tmp, 0, 0, n, n, Math.round(x + w / 2) - m, Math.round(y + h) - b, n, n); g.globalAlpha = a;
 };
+/** a filled circle made of whole pixels */
+G.disc = (x, y, r, c) => { for (let j = -r; j <= r; j++) { const w = Math.round(Math.sqrt(r * r - j * j)); if (w) G.rect(x - w, y + j, w * 2, 1, c); } };
 const staff = new Image(); staff.src = WM.STAFF_SRC; G.staff = staff;
 /** staff(frame, x, y, {s, flip}) x,y = top-left */
 G.person = (f, x, y, o = {}) => { const k = o.s || 1; g.save(); g.translate(Math.round(x), Math.round(y)); if (o.flip) { g.translate(24 * k, 0); g.scale(-1, 1); } g.drawImage(staff, f * 24, 0, 24, 49, 0, 0, 24 * k, 49 * k); g.restore(); };
 /** speech bubble with a tail; returns its height. (x,y) = top-left, tail points at tx on the bottom (or 'up') */
-G.bubble = (s, x, y, w, o = {}) => { const L = G.wrap(s, w - 14, o.b), lh = o.lh || 17, h = L.length * lh + 9; G.box(x, y, w, h, o.bg || '#fff', { lo: o.lo || '#d6def0', drop: true }); L.forEach((l, i) => G.txt(l, o.al === 'l' ? x + 7 : x + w / 2, y + 16 + i * lh, { c: o.c || K, al: o.al === 'l' ? '' : 'c', b: o.b })); if (o.tx !== undefined) { const t = Math.round(o.tx), up = o.up, by = Math.round(up ? y : y + h); for (let i = 0; i < 5; i++) { const yy = up ? by - i : by - 1 + i; G.rect(t - 4 + i, yy, 9 - 2 * i, 1, K); if (i < 4) G.rect(t - 3 + i, yy, 7 - 2 * i, 1, up ? (o.bg || '#fff') : (i ? o.bg || '#fff' : o.lo || '#d6def0')); } } return h; };
+G.bubble = (s, x, y, w, o = {}) => { const k = o.s || 1, L = G.wrap(s, w - (k < 1 ? 10 : 14), o.b, k), lh = o.lh || Math.round(17 * k) + (k < 1 ? 1 : 0), h = L.length * lh + (k < 1 ? 7 : 9), y1 = k < 1 ? 11 : 16; G.box(x, y, w, h, o.bg || '#fff', { lo: o.lo || '#d6def0', drop: true }); L.forEach((l, i) => G.txt(l, o.al === 'l' ? x + 7 : x + w / 2, y + y1 + i * lh, { c: o.c || K, al: o.al === 'l' ? '' : 'c', b: o.b, s: k })); if (o.tx !== undefined) { const t = Math.round(o.tx), up = o.up, by = Math.round(up ? y : y + h); for (let i = 0; i < 5; i++) { const yy = up ? by - i : by - 1 + i; G.rect(t - 4 + i, yy, 9 - 2 * i, 1, K); if (i < 4) G.rect(t - 3 + i, yy, 7 - 2 * i, 1, up ? (o.bg || '#fff') : (i ? o.bg || '#fff' : o.lo || '#d6def0')); } } return h; };
 
 /* ---------- juice ---------- */
 let parts = [], shake = 0, stop = 0, flash = null;
@@ -151,7 +156,7 @@ WM.save = { get: (k, d) => k in mem ? mem[k] : d, set: (k, v) => { mem[k] = v; t
 /* ---------- scenes, with a hospital-curtain wipe ---------- */
 WM.scenes = {};
 WM.go = (name, arg, instant) => {
-  const sw = () => { G.clear(); if (G.scene && G.scene.exit) G.scene.exit(); ig.clearRect(0, 0, ink.width, ink.height); ink.classList.remove('on'); G.name = name; btns = []; hot = null; G.scene = WM.scenes[name](arg); document.title = G.scene.title || 'เวรเหมียว'; const h = '#' + (name === 'hub' ? '' : name); if (location.hash !== h && !arg && !(name === 'hub' && !location.hash)) { try { history.replaceState(null, '', h === '#' ? location.pathname + location.search : h); } catch (_) {} } };
+  const sw = () => { G.clear(); if (G.scene && G.scene.exit) G.scene.exit(); ig.clearRect(0, 0, ink.width, ink.height); ink.classList.remove('on'); G.name = name; btns = []; hot = null; G.scene = WM.scenes[name](arg); document.title = G.scene.title || 'เวรแมว'; const h = '#' + (name === 'hub' ? '' : name); if (location.hash !== h && !arg && !(name === 'hub' && !location.hash)) { try { history.replaceState(null, '', h === '#' ? location.pathname + location.search : h); } catch (_) {} } };
   if (instant || calm) { sw(); return; } if (G.wipe) return; ink.classList.remove('on'); WM.A.sfx.curtain(); G.wipe = { t: 0, sw, done: false };
 };
 function curtain(k) { const w = Math.ceil(G.W / 2 * k); for (const side of [0, 1]) { const x0 = side ? G.W - w : 0; G.rect(x0, 0, w, G.H, '#e9eefb'); for (let i = 0; i < w; i += 10) { const x = side ? x0 + i : w - i - 10; G.rect(x, 0, 3, G.H, '#cbd6ee'); G.rect(x + 3, 0, 2, G.H, '#fff'); } G.rect(side ? x0 : w - 1, 0, 1, G.H, K); } G.rect(0, 0, G.W, 3, '#8d99b8'); }
@@ -162,14 +167,13 @@ function frame(n) {
   if (stop > 0) { stop -= dt; dt = 0; } G.dt = dt; G.t += dt; G.tapped = false;
   if (G.wipe) { G.wipe.t += Math.min(.05, dt || .016); if (G.wipe.t > .24 && !G.wipe.done) { G.wipe.done = true; G.wipe.sw(); } if (G.wipe.t > .5) G.wipe = null; }
   if (!G.scene) return; if (!G.wipe || G.wipe.done) G.scene.update && G.scene.update(dt); btns = [];
-  shake *= Math.pow(.0009, dt); if (shake < .4) shake = 0; g.setTransform(1, 0, 0, 1, 0, 0);
+  shake *= Math.pow(.0009, dt); if (shake < .4) shake = 0; g.setTransform(R, 0, 0, R, 0, 0);
   if (shake) g.translate(Math.round((Math.random() - .5) * shake * 2), Math.round((Math.random() - .5) * shake * 2));
   G.scene.draw(g);
   parts = parts.filter(p => (p.l -= dt) > 0); for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.gr * dt; if (p.txt) G.txt(p.txt, p.x, p.y, { al: 'c', b: true, c: p.c || '#fff', o: K, s: p.s }); else G.rect(p.x, p.y, p.z, p.z, p.c); }
   if (G.scene.over) G.scene.over(g);
   if (flash) { flash.l -= dt; if (flash.l <= 0) flash = null; else { g.globalAlpha = flash.l / flash.m * .7; G.rect(-9, -9, G.W + 18, G.H + 18, flash.c); g.globalAlpha = 1; } }
-  g.setTransform(1, 0, 0, 1, 0, 0); if (G.wipe) curtain(G.wipe.done ? 1 - G.ease.io((G.wipe.t - .24) / .26) : G.ease.out(G.wipe.t / .24));
-  if (soft) bc.drawImage(cv, 0, 0, big.width, big.height);
+  g.setTransform(R, 0, 0, R, 0, 0); if (G.wipe) curtain(G.wipe.done ? 1 - G.ease.io((G.wipe.t - .24) / .26) : G.ease.out(G.wipe.t / .24));
 }
 /** small round-corner icon buttons shared by every game */
 G.homeBtn = () => { G.btn('home', 4, 4, 20, 18, '', () => WM.go('hub'), { skin: 'white', icon: (x, y) => { for (let i = 0; i < 4; i++) G.rect(x + 9 - i, y + 5 + i, 2 + i * 2, 1, K); G.rect(x + 6, y + 9, 8, 5, K); G.rect(x + 9, y + 11, 2, 3, '#fff'); } }); };

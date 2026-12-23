@@ -1,10 +1,10 @@
-# เวรเหมียว · Code Rama Arcade
+# เวรแมว · Code Rama Arcade
 
 สามเกมสั้นสำหรับคนเรียนหมอ มีแมว ไม่มีข้อสอบ เล่นจบในรถไฟฟ้าสองสถานี
 
 Three short Thai medical games with cats, forked from Code Rama's art and sense of humour. Each round takes about a minute and ends with a picture worth posting.
 
-**Play it:** double-click `index.html`. That is the whole install. No build, no server, no account.
+**Play it:** [เวรแมว.prawees.com](https://xn--y3cdlc5ji.prawees.com/), or double-click `index.html`. That is the whole install. No build, no server, no account, no API key.
 Inside the main app it is served at `/arcade/index.html`.
 
 | | You do | It takes | What people post |
@@ -103,6 +103,7 @@ Training scripts and how to redo it: [`tools/reader`](../../tools/reader/README.
 ## Credits
 
 - Doctor and nurse sprites, dialog style and tone: Code Rama.
+- The เวรแมว wordmark: letter shapes start from Mali Bold (Cadson Demak, SIL Open Font License 1.1), redrawn as cats.
 - Rama Pixel: derived from Chakra Petch, SIL Open Font License 1.1, see `fonts/OFL.txt`. Rebuild with `tools/pixelfont/make_font.py`.
 - Reader training data: letters by real writers from EMNIST (NIST Special Database 19), in the per-writer edition published with TensorFlow Federated, and handwriting fonts from Google Fonts. None of that data ships with the game.
 

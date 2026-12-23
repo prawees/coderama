@@ -23,40 +23,49 @@ WM.next = () => { const s = 86400 - Math.floor((Date.now() + 7 * 36e5) / 1000) %
 /** consecutive days played */
 WM.streak = k => { const s = WM.save.get('st_' + k, { d: 0, n: 0 }), d = WM.day(); return s.d >= d - 1 ? s.n : 0; };
 WM.played = k => { const d = WM.day(), s = WM.save.get('st_' + k, { d: 0, n: 0 }); if (s.d !== d) WM.save.set('st_' + k, { d, n: s.d === d - 1 ? s.n + 1 : 1 }); };
-/** public address of a game, or '' when there is none worth sharing (opened from disk, or inside a preview frame) */
-WM.link = h => /^https?:$/.test(location.protocol) && !window.claude && !/claude/.test(location.hostname) ? location.origin + location.pathname.replace(/index\.html$/, '') + (h ? '#' + h : '') : '';
+/** where the game lives. `url` is the same address in the ASCII spelling, because many chat apps do not turn Thai letters into a link */
+WM.SITE = { name: 'เวรแมว.prawees.com', url: 'https://xn--y3cdlc5ji.prawees.com/' };
+/** link to one game: WM.link('yon') */
+WM.link = h => WM.SITE.url + (h ? '#' + h : '');
 WM.say = t => { const l = document.getElementById('live'); if (l && l.textContent !== t) l.textContent = t; };
 /** page dimmer behind panels */
 WM.dim = a => { G.g.globalAlpha = a; G.rect(-9, -9, G.W + 18, G.H + 18, '#12142a'); G.g.globalAlpha = 1; };
 
-/* ---------- share card: drawn at 180x320, enlarged 6x to a 1080x1920 story ---------- */
-/** the frame every card uses; games draw between y=62 and y=290 */
-WM.cardFrame = (title, sub, tint) => {
-  G.rect(0, 0, 180, 320, tint || '#29366f'); for (let y = -20; y < 340; y += 24) for (let x = -20; x < 200; x += 24) paw(x + ((y / 24 & 1) ? 12 : 0), y, 'rgba(255,255,255,.07)');
-  G.rect(0, 0, 180, 5, '#fff'); for (let x = 0; x < 180; x += 12) G.rect(x, 0, 6, 5, C.red);
-  G.txt(title, 90, 37, { al: 'c', b: true, s: 2, c: '#fff', o: K, sh: K }); if (sub) G.txt(sub, 90, 56, { al: 'c', c: '#ffe08a' });
-  G.rect(0, 296, 180, 24, '#1a1c2c'); G.txt('เวรเหมียว', 8, 312, { b: true, c: '#ffd24a' }); const u = WM.link().replace(/^https?:\/\//, '').replace(/\/$/, ''); G.txt(u && G.tw(u) < 104 ? u : 'จาก Code Rama', 172, 312, { al: 'r', c: '#b9c4e4' });
+/* ---------- share card: drawn as 180x320 game pixels, 6 real pixels each: a 1080x1920 PNG, the size of an Instagram story ----------
+   Instagram covers the top and bottom of a story with its own buttons, and crops a post to 4:5. Both leave y=48 to 272 alone,
+   so the name, the result and the address sit in there. Games draw between y=68 and y=249. The rest is decoration. */
+WM.cardFrame = (name, tint, crowd) => {
+  G.rect(0, 0, 180, 320, tint); for (let y = -20; y < 340; y += 24) for (let x = -20; x < 200; x += 24) paw(x + ((y / 24 & 1) ? 12 : 0), y, 'rgba(255,255,255,.07)');
+  for (let i = 0; i < 9; i++) { const c = i % 2 ? '#fff' : C.red, x = i * 20; G.rect(x, 0, 20, 24, c); G.rect(x + 1, 24, 18, 2, c); G.rect(x + 3, 26, 14, 1, c); G.rect(x, 0, 20, 3, i % 2 ? '#d5dcee' : C.red2); }
+  const w = G.tw(name, 1) + 22; G.box(90 - w / 2, 47, w, 19, C.gold, { hi: '#fff0b3', lo: '#d6931c', drop: true }); G.txt(name, 90, 60, { al: 'c', b: true, c: K });
+  WM.floor(0, 288, 180, 32); G.rect(0, 287, 180, 1, K); crowd.slice(0, 4).forEach((c, i) => G.img(WM.cat(Object.assign({ pose: 'head' }, c)), i * 45 - 1, 278));
+  G.box(8, 250, 164, 22, '#fff', { lo: '#c3cde2', drop: true }); const a = 'เวรแมว', n = G.tw(a, 1), x = 90 - G.tw(WM.SITE.name, 1) / 2; G.txt(a, x, 265, { b: true, c: C.red2 }); G.txt(WM.SITE.name.slice(a.length), x + n, 265, { b: true, c: K });
 };
 const K = C.K;
 const paw = WM.paw = (x, y, c, z = 1) => { G.rect(x + 3 * z, y + 5 * z, 6 * z, 4 * z, c); G.rect(x + 4 * z, y + 4 * z, 4 * z, z, c); for (const [a, b] of [[0, 3], [3, 0], [7, 0], [10, 3]]) G.rect(x + a * z, y + b * z, 2 * z, 3 * z, c); };
 
-const sheet = document.getElementById('sheet'), $ = q => sheet.querySelector(q); let url = '', back = null;
-const close = () => { sheet.hidden = true; if (url) URL.revokeObjectURL(url); url = ''; if (back) back.focus && back.focus(); };
+/* ---------- share page: hold the picture to save it ---------- */
+const sheet = document.getElementById('sheet'), $ = q => sheet.querySelector(q), ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1), touch = ios || matchMedia('(pointer: coarse)').matches; let back = null;
+const close = () => { sheet.hidden = true; $('img').removeAttribute('src'); if (back) back.focus && back.focus(); };
 sheet.addEventListener('click', e => { if (e.target === sheet) close(); }); addEventListener('keydown', e => { if (e.key === 'Escape' && !sheet.hidden) { e.stopImmediatePropagation(); close(); } }, true);
-$('.x').onclick = close;
+$('.x').onclick = close; $('.how').textContent = touch ? 'กดค้างที่รูปเพื่อบันทึก' : 'เอาไปอวดได้เลย'; $('.url span').textContent = WM.SITE.name;
 /* inside a claude.ai artifact files are saved through the host page, which may take its time to answer or never do */
 const host = window.claude && window.claude.use ? Promise.resolve(window.claude.use('downloads')).catch(() => null) : null; let turn = 0;
+/** run a drawing function on a new canvas, k real pixels per game pixel */
+WM.paint = (w, h, k, draw, ink) => { const c = document.createElement('canvas'); c.width = w * k; c.height = h * k; const x = c.getContext('2d'); x.setTransform(k, 0, 0, k, 0, 0); G.onto(x, w, h, draw); if (ink) ink(x); return c; };
 /** WM.share({draw, text, file, ink}): draw() paints a 180x320 card, ink(ctx) adds smooth lines at full size, text is what gets copied or sent along */
 WM.share = async ({ draw, text, file, ink }) => {
-  const a = document.createElement('canvas'); a.width = 180; a.height = 320; G.onto(a.getContext('2d'), 180, 320, draw);
-  const b = document.createElement('canvas'); b.width = 1080; b.height = 1920; const x = b.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(a, 0, 0, 1080, 1920); if (ink) { x.setTransform(6, 0, 0, 6, 0, 0); ink(x); x.setTransform(1, 0, 0, 1, 0, 0); }
-  const blob = await new Promise(r => b.toBlob(r, 'image/png')); if (!blob) return; url = URL.createObjectURL(blob);
-  const im = $('img'); im.src = url; im.alt = text; const msg = $('p'), send = $('.send'), copy = $('.copy'), save = $('.save'), f = new File([blob], (file || 'wenmeow') + '.png', { type: 'image/png' });
-  msg.textContent = 'กดค้างที่รูปเพื่อบันทึกก็ได้'; let can = false; try { can = !window.claude && !!navigator.canShare && navigator.canShare({ files: [f] }); } catch (_) {}
-  send.hidden = !can; send.onclick = async () => { try { await navigator.share({ files: [f], text }); } catch (e) { if (e.name !== 'AbortError') msg.textContent = 'เครื่องนี้ส่งรูปตรง ๆ ไม่ได้ กดค้างที่รูปแทนนะ'; } };
-  copy.onclick = async () => { try { await navigator.clipboard.writeText(text); msg.textContent = 'คัดลอกแล้ว ไปวางในกรุ๊ปรุ่นได้เลย'; WM.A.sfx.coin(); } catch (_) { msg.textContent = 'คัดลอกไม่ได้ ลองกดค้างที่รูปแทน'; } };
-  save.hidden = true; const mine = ++turn; if (host) host.then(d => { if (d && mine === turn) { save.hidden = false; save.onclick = () => d.save({ filename: f.name, data: blob }).then(() => { msg.textContent = 'บันทึกรูปแล้ว'; }, () => { msg.textContent = 'ยังไม่ได้บันทึก กดค้างที่รูปแทนก็ได้'; }); } });
-  else if (!can) { save.hidden = false; save.onclick = () => { const l = document.createElement('a'); l.href = url; l.download = f.name; l.click(); msg.textContent = 'บันทึกรูปแล้ว'; }; }
-  sheet.hidden = false; (can ? send : copy).focus({ preventScroll: true });
+  const b = WM.paint(180, 320, 6, draw, ink);
+  const blob = await new Promise(r => b.toBlob(r, 'image/png')); if (!blob) return;
+  /* a data: address, not blob:, so that browsers inside chat apps can save the picture too */
+  const im = $('img'); im.src = await new Promise(r => { const q = new FileReader(); q.onload = () => r(q.result); q.readAsDataURL(blob); }); im.alt = text;
+  const msg = $('p'), send = $('.send'), save = $('.save'), f = new File([blob], (file || 'wenmaew') + '.png', { type: 'image/png' }), mine = ++turn, link = WM.link(G.name === 'hub' ? '' : G.name);
+  const copy = (q, t, ok) => { $(q).onclick = async () => { try { await navigator.clipboard.writeText(t); msg.textContent = ok; WM.A.sfx.coin(); } catch (_) { msg.textContent = 'เครื่องนี้คัดลอกไม่ได้'; } }; };
+  msg.textContent = 'PNG 1080x1920 พอดีสตอรี่ IG'; copy('.copy', text, 'คัดลอกแล้ว ไปวางในกรุ๊ปรุ่นได้เลย'); copy('.url', link, 'คัดลอกลิงก์แล้ว แปะในสติกเกอร์ลิงก์ได้เลย');
+  let can = false; try { can = !window.claude && !!navigator.canShare && navigator.canShare({ files: [f] }); } catch (_) {}
+  send.hidden = !can; send.onclick = async () => { try { await navigator.share({ files: [f], text }); } catch (e) { if (e.name !== 'AbortError') msg.textContent = 'ส่งตรง ๆ ไม่ได้ กดค้างที่รูปแทนนะ'; } };
+  if (host) { save.hidden = true; host.then(d => { if (d && mine === turn) { save.hidden = false; save.onclick = () => d.save({ filename: f.name, data: blob }).then(() => { msg.textContent = 'บันทึกรูปแล้ว'; }, () => { msg.textContent = 'ยังไม่ได้บันทึก กดค้างที่รูปแทนก็ได้'; }); } }); }
+  else { save.hidden = ios || (touch && can); save.onclick = () => { const l = document.createElement('a'), u = URL.createObjectURL(blob); l.href = u; l.download = f.name; l.click(); setTimeout(() => URL.revokeObjectURL(u), 9000); msg.textContent = 'บันทึกรูปแล้ว'; }; }
+  try { await im.decode(); } catch (_) {} back = document.activeElement; sheet.hidden = false; sheet.scrollTop = 0; $('.x').focus({ preventScroll: true });
 };
 })();

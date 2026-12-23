@@ -1,21 +1,18 @@
-/* โยนเคส: fling each patient cat to the right department before they give up waiting.
-   Daily = 12 cases, the same for everyone. Long shift = endless, three swats and you are out. */
+/* โยนเคส: fling each patient cat to the right department before they give up waiting, or let the ER cat deal with it.
+   Daily = 12 cases, the same for everyone. Long shift = endless, three slaps and you are out. The hardest mode lives in js/hard.js. */
 (() => {
-const WM = window.WM, G = WM.G, C = G.C, K = C.K, E = G.ease, D = WM.DEPTS;
+const WM = window.WM, G = WM.G, C = G.C, K = C.K, E = G.ease, D = WM.DEPTS, PU = WM.punch;
 const GUEST = ['skin', 'ent', 'eye', 'psy'], HOME_SLOTS = { LT: 'ortho', RT: 'ob', RB: 'ped', LM: 'med', RM: 'surg', UP: 'er', DN: 'home' };
 const KEYS = { KeyQ: 'LT', KeyA: 'LM', KeyZ: 'LB', KeyE: 'RT', KeyD: 'RM', KeyC: 'RB', KeyW: 'UP', KeyX: 'DN', KeyS: 'DN', ArrowUp: 'UP', ArrowDown: 'DN', ArrowLeft: 'LM', ArrowRight: 'RM', Numpad7: 'LT', Numpad4: 'LM', Numpad1: 'LB', Numpad9: 'RT', Numpad6: 'RM', Numpad3: 'RB', Numpad8: 'UP', Numpad2: 'DN' };
 const HINT = { LT: 'Q', LM: 'A', LB: 'Z', RT: 'E', RM: 'D', RB: 'C', UP: 'W', DN: 'X' }, mouse = matchMedia('(hover: hover) and (pointer: fine)').matches;
-/** a big front paw, pads facing you */
-const paws = {}, pawOf = coat => paws[coat] || (paws[coat] = (() => { const c = WM.COATS[coat], p = new WM.Px(22, 22), f = c.pat === 'point' ? c.mark : c.belly || c.light; p.blob(11, 12, 8.6, 7.6, f).blob(5, 7, 3, 3, f).blob(11, 5, 3, 3, f).blob(17, 7, 3, 3, f).shade(f, c.dark, null, 2).outline(); p.blob(11, 14, 4, 3, '#f6a5b4'); for (const [x, y] of [[5, 7], [11, 5], [17, 7]]) p.rect(x - 1, y - 1, 2, 3, '#f6a5b4'); return p.canvas(); })());
-
 /* ---------- picking cases ---------- */
 /** the shift for a given day, the same for everyone. Replays the calendar from day 1 so each department always serves the case it has not used for longest */
 const daily = WM.yonDaily = day => {
   const last = {}; let shift;
   for (let d = 1; d <= Math.max(1, day); d++) {
     const r = WM.rng(d * 7919 + 13), guest = GUEST[(d - 1) % 4], corner = r.mix(['ortho', 'ob', 'ped', guest]);
-    const add = (to, easy) => { const L = WM.CASES[to].filter(c => (!easy || c.easy) && last[c.q] !== d), old = Math.min(...L.map(c => last[c.q] || 0)), c = r.pick(L.filter(c => (last[c.q] || 0) === old)); last[c.q] = d; return Object.assign({ to, coat: r.pick(WM.STREET) }, c); };
-    const list = [...corner.slice(0, 3).map(k => add(k, true)), ...r.mix(['med', 'surg', 'home', corner[3]]).map(k => add(k)), ...r.mix(['er', 'er', ...r.mix(['med', 'surg', 'ob', 'ped', 'ortho', guest, 'home']).slice(0, 3)]).map(k => add(k))];
+    const add = (to, easy) => { const E = WM.CASES[to].filter(c => c.easy && last[c.q] !== d), L = easy && E.length ? E : WM.CASES[to].filter(c => last[c.q] !== d), old = Math.min(...L.map(c => last[c.q] || 0)), c = r.pick(L.filter(c => (last[c.q] || 0) === old)); last[c.q] = d; return Object.assign({ to, coat: r.pick(WM.STREET) }, c); };
+    const list = [...corner.slice(0, 3).map(k => add(k, true)), ...r.mix(['med', 'surg', 'home']).map(k => add(k)), add('er', true), ...r.mix(['er', 'er', corner[3], ...r.mix(['med', 'surg', 'ob', 'ped', 'ortho', guest, 'home']).slice(0, 2)]).map(k => add(k))];
     shift = { guest, list };
   }
   return shift;
@@ -26,15 +23,15 @@ const rank = n => RANK.find(r => n >= r[0]);
 WM.scenes.yon = () => {
   const day = WM.day(), saved = WM.save.get('yon'), done = saved && saved.day === day ? saved : null, today = daily(day);
   let mode = 'daily', phase = done ? 'end' : 'intro', slots = {}, open = [], shut = {}, i = 0, marks = [], hate = {}, miss = [], used = 0, combo = 0, lives = 3, recent = [], rnd = Math.random;
-  let cs = null, pt = null, left = 0, full = 1, t = 0, since = G.t, target = null, wrong = null, drag = false, aim = null, card = null, arm = null, mood = {}, page = 0, res = done, teach = false, quip = 0, banner = null, wake = -1;
+  let cs = null, pt = null, left = 0, full = 1, t = 0, since = G.t, target = null, wrong = null, drag = false, aim = null, card = null, arm = null, self = null, mood = {}, page = 0, res = done, teach = false, quip = 0, banner = null, wake = -1;
   const look = (extra, pose) => WM.cat(Object.assign({ coat: cs.coat, eyes: 'open', mouth: 'flat' }, cs.look, extra, pose && { pose }));
 
   /* ---------- layout ---------- */
   const geo = () => {
     const W = G.W, H = G.H, y0 = 96, sw = Math.max(56, Math.min(74, Math.floor(W * .312))), rh = Math.floor((H - y0 - 2) / 3), sh = Math.min(76, rh - 4), mid = Math.round((y0 + 46 + H - 34) / 2) + 2, at = {};
     ['T', 'M', 'B'].forEach((r, j) => { at['L' + r] = { x: 2, y: y0 + j * rh, w: sw, h: sh }; at['R' + r] = { x: W - sw - 2, y: y0 + j * rh, w: sw, h: sh }; });
-    const lw = Math.min(78, W - 2 * sw - 10); at.UP = { x: (W - lw) / 2, y: y0, w: lw, h: 46 }; at.DN = { x: (W - lw) / 2, y: H - 34, w: lw, h: 34 };
-    for (const k in at) { const a = at[k]; a.cx = a.x + a.w / 2; a.cy = a.y + (k === 'UP' ? 30 : k === 'DN' ? 16 : a.h * .5); }
+    const lw = Math.min(78, W - 2 * sw - 10); at.UP = { x: (W - lw) / 2, y: y0, w: lw, h: 56 }; at.DN = { x: (W - lw) / 2, y: H - 34, w: lw, h: 34 };
+    for (const k in at) { const a = at[k]; a.cx = a.x + a.w / 2; a.cy = a.y + (k === 'UP' ? 30 : k === 'DN' ? 16 : a.h * .5); a.dir = k[0] === 'L' ? 1 : k[0] === 'R' ? -1 : 0; const e = a.dir > 0 ? a.x + a.w : a.x, c = a.y + a.h - 20; Object.assign(a, k === 'UP' ? { S: [a.x + a.w - 9, a.y + a.h - 18], P: [a.cx, a.y + a.h + 26], T: [a.cx + 2, a.y + a.h + 24] } : k === 'DN' ? { S: [a.x + a.w - 10, a.y + 10], P: [a.cx, a.y - 30], T: [a.cx + 2, a.y - 28] } : { S: [e - a.dir * 7, c], P: [e + a.dir * 24, c - 13], T: [e + a.dir * 30, c - 9] }); }
     return { at, mid, cx: W / 2, y0 };
   };
   const slotOf = d => Object.keys(slots).find(k => slots[k] === d);
@@ -43,35 +40,36 @@ WM.scenes.yon = () => {
   /* ---------- flow ---------- */
   const unlock = keys => { const fresh = keys.filter(k => !open.includes(k)); fresh.forEach(k => { shut[k] = 0; }); open = keys; if (fresh.length) WM.A.sfx.open(); return fresh; };
   const begin = m => {
-    mode = m; i = 0; marks = []; hate = {}; miss = []; used = 0; combo = 0; lives = 3; recent = []; open = []; shut = {}; mood = {}; res = null; card = null; arm = null; page = 0;
-    slots = Object.assign({ LB: today.guest }, HOME_SLOTS); teach = m === 'daily' && !WM.save.get('yonSeen'); rnd = Math.random;
+    mode = m; i = 0; marks = []; hate = {}; miss = []; used = 0; combo = 0; lives = 3; recent = []; open = []; shut = {}; mood = {}; res = null; card = null; arm = null; self = null; page = 0;
+    slots = Object.assign({ LB: today.guest }, HOME_SLOTS); teach = m === 'daily' && !WM.save.get('yonSeen') && 'toss'; rnd = Math.random;
     if (m === 'endless') { reshuffle(); unlock(['LT', 'RT', 'LB', 'RB', 'LM', 'RM', 'UP', 'DN']); } else unlock(['LT', 'RT', 'LB', 'RB']);
     WM.A.music('rush'); WM.A.rate = 1; next();
   };
   const reshuffle = () => { const r = WM.rng((Math.random() * 1e9) | 0), six = r.mix(['ortho', 'ob', 'ped', 'med', 'surg', ...GUEST]).slice(0, 6); slots = { UP: 'er', DN: 'home' };['LT', 'RT', 'LB', 'RB', 'LM', 'RM'].forEach((k, j) => { slots[k] = six[j]; shut[k] = 0; }); };
   const next = () => {
     if (mode === 'daily') {
-      if (i >= 12) return finish(); if (i === 3) { unlock(['LT', 'RT', 'LB', 'RB', 'LM', 'RM', 'DN']); banner = { s: 'เปิดครบทุกแผนก', t: G.t }; } if (i === 7) { unlock(['LT', 'RT', 'LB', 'RB', 'LM', 'RM', 'DN', 'UP']); banner = { s: 'เปิดห้องกู้ชีพ!', t: G.t, c: '#ff8f9c' }; }
-      cs = today.list[i]; full = [12, 10, 10, 9, 9, 9, 9, 8, 8, 8, 8, 8][i];
+      if (i >= 12) return finish(); if (i === 3) { unlock(['LT', 'RT', 'LB', 'RB', 'LM', 'RM', 'DN']); banner = { s: 'เปิดครบทุกแผนก', t: G.t }; } if (i === 6) { unlock(['LT', 'RT', 'LB', 'RB', 'LM', 'RM', 'DN', 'UP']); banner = { s: 'แมว ER ตื่นแล้ว!', t: G.t, c: '#ff8f9c' }; WM.A.sfx.meow(.8, 1.1); if (!WM.save.get('yonER')) teach = 'er'; }
+      cs = today.list[i]; full = [12, 10, 10, 9, 9, 9, 10, 8, 8, 8, 8, 8][i];
     } else {
       if (lives <= 0) return finish(); if (i && i % 10 === 0) { reshuffle(); WM.A.sfx.open(); banner = { s: 'สลับห้องตรวจ!', t: G.t }; }
       const ds = open.map(k => slots[k]); let c, n = 0; do { const d = ds[(Math.random() * ds.length) | 0], L = WM.CASES[d]; c = Object.assign({ to: d }, L[(Math.random() * L.length) | 0]); } while (recent.includes(c.q) && n++ < 40);
       recent.push(c.q); if (recent.length > 60) recent.shift(); cs = Object.assign(c, { coat: WM.STREET[(Math.random() * WM.STREET.length) | 0] }); full = Math.max(3.6, 8 - i * .11); WM.A.rate = Math.min(1.35, 1 + i * .008);
     }
-    left = full; phase = 'enter'; t = 0; card = null; target = null; drag = false; aim = null; const g = geo(); pt = { x: g.cx, y: g.mid, r: 0, k: 1, sx: 1, sy: 1 }; WM.say(cs.q);
+    left = full; phase = 'enter'; t = 0; card = null; self = null; target = null; drag = false; aim = null; const g = geo(); pt = { x: g.cx, y: g.mid, r: 0, k: 1, sx: 1, sy: 1 }; WM.say(cs.q);
   };
-  const toss = k => { if (!open.includes(k) || (phase !== 'play' && phase !== 'enter')) return; target = k; phase = 'fly'; t = 0; pt.x0 = pt.x; pt.y0 = pt.y; aim = null; drag = false; if (teach) { teach = false; WM.save.set('yonSeen', 1); } WM.A.sfx.whoosh(); };
+  const toss = k => { if (!open.includes(k) || (phase !== 'play' && phase !== 'enter')) return; target = k; phase = 'fly'; t = 0; pt.x0 = pt.x; pt.y0 = pt.y; aim = null; drag = false; if (teach) { WM.save.set(teach === 'er' ? 'yonER' : 'yonSeen', 1); teach = false; } pt.no = !right().includes(slots[k]); WM.A.sfx.whoosh(); };
   const right = () => [cs.to].concat(cs.ok || []);
   const land = () => {
     const d = slots[target], p = geo().at[target];
-    if (right().includes(d)) {
-      marks.push(1); combo++; mood[d] = { k: 'yes', t: G.t }; G.burst(p.cx, p.cy, [D[d].c, '#fff', C.gold], 16, 110); G.pop(cs.dx, G.cl(p.cx, 10 + G.tw(cs.dx, 1) / 2, G.W - 10 - G.tw(cs.dx, 1) / 2), p.cy - 14, { c: '#fff', l: 1.1 });
-      if (combo > 2) G.pop('x' + combo, G.W / 2, geo().mid - 26, { c: C.gold, s: 2, l: .6 }); WM.A.sfx.ok(combo); WM.A.sfx.stamp(); G.buzz(12); phase = 'gone'; t = 0; i++;
-    } else {
-      marks.push(0); combo = 0; lives--; hate[d] = (hate[d] || 0) + 1; miss.push(Object.assign({ sent: d }, cs)); mood[d] = { k: 'no', t: G.t }; wrong = d; arm = { d, k: target, t: 0 };
-      G.freeze(.07); G.kick(5); WM.A.sfx.swat(); G.buzz([30, 30, 40]); G.burst(p.cx, p.cy, ['#fff', C.gold], 12, 130); card = { d, a: D[d].no[quip++ % D[d].no.length] }; phase = 'back'; t = 0; pt.x0 = p.cx; pt.y0 = p.cy; setTimeout(() => WM.A.sfx.meow(.85 + Math.random() * .3, .9), 130);
-    }
+    if (!pt.no) {
+      marks.push(1); combo++; mood[d] = { k: 'yes', t: G.t }; i++; t = 0; const up = target === 'UP';
+      G.pop(cs.dx, G.cl(p.cx, 10 + G.tw(cs.dx, 1) / 2, G.W - 10 - G.tw(cs.dx, 1) / 2), up ? p.y + p.h + 22 : p.cy - 14, { c: '#fff', l: up ? 1.5 : 1.1 }); if (combo > 2) G.pop('x' + combo, G.W / 2, geo().mid - 26, { c: C.gold, s: 2, l: .6 });
+      if (up) { phase = 'self'; self = { t: 0, long: mode === 'daily' || marks.length < 12 }; WM.A.sfx.swat(); WM.A.sfx.ok(combo); G.buzz([15, 30, 15, 30, 15]); WM.say('เราจัดการเอง ' + cs.dx); return; }
+      G.burst(p.cx, p.cy, [D[d].c, '#fff', C.gold], 16, 110); WM.A.sfx.ok(combo); WM.A.sfx.stamp(); G.buzz(12); phase = 'gone';
+    } else { marks.push(0); combo = 0; lives--; hate[d] = (hate[d] || 0) + 1; miss.push(Object.assign({ sent: d }, cs)); mood[d] = { k: 'no', t: G.t }; wrong = d; arm = { d, k: target, t: 0, n: marks.length }; phase = 'smack'; t = 0; WM.A.sfx.boing(); }
   };
+  /* the paw connects */
+  const smack = () => { const d = arm.d, p = geo().at[arm.k]; arm.hit = true; arm.at = [pt.x - p.dir * 8, pt.y]; G.freeze(.09); G.kick(6); WM.A.sfx.swat(); G.buzz([30, 30, 40]); G.burst(arm.at[0], arm.at[1], ['#fff', C.gold], 12, 130); card = { d, a: D[d].no[quip++ % D[d].no.length] }; phase = 'back'; t = 0; pt.x0 = pt.x; pt.y0 = pt.y; setTimeout(() => WM.A.sfx.meow(.85 + Math.random() * .3, .9), 130); };
   const giveUp = () => { marks.push(2); combo = 0; lives--; miss.push(Object.assign({ sent: null }, cs)); card = { d: null, a: 'รอไม่ไหวแล้ว เดินไปเองก็ได้' }; wrong = null; phase = 'dizzy'; t = .35; WM.A.sfx.sad(); G.buzz(60); };
   const finish = () => {
     phase = 'end'; since = G.t; const ok = marks.filter(m => m === 1).length, worst = Object.keys(hate).sort((a, b) => hate[b] - hate[a])[0] || null;
@@ -80,20 +78,22 @@ WM.scenes.yon = () => {
     WM.say(`จบเวร ส่งถูก ${ok}`); (ok >= 7 ? WM.A.sfx.fanfare : WM.A.sfx.sad)(); if (ok >= 7) for (let q = 0; q < 3; q++) setTimeout(() => G.name === 'yon' && G.burst(G.W * (.25 + q * .25), 70, [C.gold, C.red, '#4a8fd6', '#46b574'], 18, 140), q * 160);
   };
 
-  const s = { title: 'โยนเคส | เวรเหมียว' };
+  const s = { title: 'โยนเคส | เวรแมว' };
   s.exit = () => {};
   s.update = dt => {
     t += dt; for (const k of open) shut[k] = Math.min(1, (shut[k] || 0) + dt * 3.4); const g = geo();
-    if (arm) { arm.t += dt; if (arm.t > .5) arm = null; }
+    if (arm) { arm.t += dt; if (arm.t > .72) arm = null; } if (self) self.t += dt;
     if (phase === 'enter' && t > .26) { phase = 'play'; t = 0; }
     if (phase === 'play' || phase === 'enter') {
       if (!(teach && !drag) && !(banner && G.t - banner.t < .9)) { left -= dt; used += dt; } if (left < 2.2 && left > 0 && Math.floor(left * 3) !== Math.floor((left + dt) * 3)) WM.A.sfx.tick();
       if (drag) { const dx = G.ptr.x - drag.x, dy = G.ptr.y - drag.y, d = Math.hypot(dx, dy), k = d ? Math.min(d, 46 + (d - 46) * .25) / d : 0; pt.x += (g.cx + dx * k - pt.x) * Math.min(1, dt * 26); pt.y += (g.mid + dy * k - pt.y) * Math.min(1, dt * 26); pt.r = G.cl((pt.x - g.cx) / 90, -.45, .45); const a = d > 12 ? aimAt(dx, dy) : null; if (a !== aim) { aim = a; if (a) WM.A.sfx.tick(); } }
       else { pt.x += (g.cx - pt.x) * Math.min(1, dt * 16); pt.y += (g.mid - pt.y) * Math.min(1, dt * 16); pt.r *= Math.pow(.001, dt); }
       if (left <= 0) giveUp();
-    } else if (phase === 'fly') { const p = g.at[target], q = Math.min(1, t / .17); pt.x = pt.x0 + (p.cx - pt.x0) * q; pt.y = pt.y0 + (p.cy - pt.y0) * q - Math.sin(q * 3.14) * 10; pt.r = (p.cx < g.cx ? -1 : 1) * q * 6.283; pt.k = 1 - q * .35; if (q >= 1) land(); }
+    } else if (phase === 'fly') { const p = g.at[target], q = Math.min(1, t / .17), [tx, ty] = pt.no ? p.P : [p.cx, p.cy]; pt.x = pt.x0 + (tx - pt.x0) * q; pt.y = pt.y0 + (ty - pt.y0) * q - Math.sin(q * 3.14) * 10; pt.r = (p.cx < g.cx ? -1 : 1) * q * 6.283; pt.k = pt.no ? 1 : 1 - q * .35; if (q >= 1) land(); }
+    else if (phase === 'smack') { pt.r = Math.sin(G.t * 30) * .05; if (arm.t >= PU.HIT) smack(); }
+    else if (phase === 'self') { if (t > (self.long ? 1.05 : .55)) next(); }
     else if (phase === 'gone') { if (t > .24) next(); }
-    else if (phase === 'back') { const q = Math.min(1, t / .3); pt.x = pt.x0 + (g.cx - pt.x0) * E.out(q); pt.y = pt.y0 + (g.mid - pt.y0) * E.out(q) - Math.sin(q * 3.14) * 26; pt.r = (pt.x0 < g.cx ? 1 : -1) * (1 - q) * 9; pt.k = .65 + q * .35; if (q >= 1) { phase = 'dizzy'; t = 0; G.puff(g.cx, g.mid + 28); } }
+    else if (phase === 'back') { const q = Math.min(1, t / .4), dir = wrong && slotOf(wrong) ? g.at[slotOf(wrong)].dir : 0; pt.x = pt.x0 + (g.cx - pt.x0) * q + dir * Math.sin(q * 3.14) * 30; pt.y = pt.y0 + (g.mid - pt.y0) * E.io(q) - Math.sin(q * 3.14) * 30; pt.r = (dir || 1) * (1 - q) * 11; pt.k = 1; if (q >= 1) { phase = 'dizzy'; t = 0; G.puff(g.cx, g.mid + 28); } }
     else if (phase === 'dizzy') { pt.r = Math.sin(G.t * 9) * .12; if (t > 1.15) { target = slotOf(cs.to); phase = 'auto'; t = 0; pt.x0 = pt.x; pt.y0 = pt.y; mood[cs.to] = { k: 'yes', t: G.t + .15 }; WM.A.sfx.boing(); } }
     else if (phase === 'auto') { const p = g.at[target], q = Math.min(1, t / .34); pt.x = pt.x0 + (p.cx - pt.x0) * q; pt.y = pt.y0 + (p.cy - pt.y0) * q - Math.sin(q * 3.14) * 30; pt.r = 0; pt.k = 1 - q * .4; if (q >= 1) { i++; phase = 'gone'; t = .1; WM.A.sfx.stamp(); } }
   };
@@ -111,33 +111,41 @@ WM.scenes.yon = () => {
   const lineTo = (k, off) => { const g = geo(), a = g.at[k], c = D[slots[k]].c, y = Math.round(a.y + a.h - 9), x = Math.round(g.cx + off), up = k === 'UP', dn = k === 'DN'; if (up || dn) G.rect(x - 1, up ? a.y + a.h : g.mid, 3, up ? g.mid - a.y - a.h : a.y - g.mid, c); else { const x1 = k[0] === 'L' ? a.x + a.w : a.x; G.rect(x - 1, Math.min(y, g.mid + 24), 3, Math.abs(y - g.mid - 24) + 3, c); G.rect(Math.min(x, x1), y, Math.abs(x1 - x) + 2, 3, c); } };
   const headOf = (d, st) => WM.cat(Object.assign({ pose: 'head', eyes: 'open', mouth: 'flat' }, D[d].cat, st));
   const face = (d, k) => { const m = mood[d], q = m ? G.t - m.t : 9; if (m && q > -.1 && q < (m.k === 'yes' ? .7 : 1.5)) return m.k === 'yes' ? { eyes: 'happy', mouth: 'open' } : { eyes: 'angry', mouth: 'fang' }; if (aim === k) return { eyes: 'wow', mouth: 'o' }; if (Math.sin(G.t * .9 + k.charCodeAt(0) * 3 + k.charCodeAt(1)) > .985) return { eyes: 'shut' }; return {}; };
-  const stall = k => {
-    const a = geo().at[k], d = slots[k], q = D[d], hot = aim === k, op = shut[k] || 0, m = mood[d], hop = m && m.k === 'yes' && G.t - m.t < .3 && G.t > m.t ? -2 : 0, { x, y, w, h } = a, ch = 22, iy = y + 13, ih = h - ch - 13;
+  /** one department window. o: {op: how far the shutter is up, hot, lean, st: face, key: keyboard hint} */
+  const booth = (a, d, o = {}) => {
+    const q = D[d], { x, y, w, h } = a, op = o.op === undefined ? 1 : o.op, ch = 22, iy = y + 13, ih = h - ch - 13;
     G.rect(x + 1, y + 3, w, h, 'rgba(29,63,99,.25)'); G.box(x, y, w, h, '#33406f'); G.rect(x + 3, iy, w - 6, ih, '#1f2850');
     if (op > .5) { for (let j = 0; j < 3; j++) G.rect(x + 6 + j * ((w - 12) / 3), iy + 4, (w - 12) / 3 - 3, 2, '#33406f'); }
     for (let j = 0, n = Math.ceil((w - 2) / 8); j < n; j++) { const c = j % 2 ? '#fff' : q.c, ww = Math.min(8, w - 2 - j * 8); G.rect(x + 1 + j * 8, y + 1, ww, 11, c); G.rect(x + 2 + j * 8, y + 12, Math.max(0, ww - 2), 2, c); G.rect(x + 1 + j * 8, y + 1, ww, 2, j % 2 ? '#fff' : '#ffffff55'); } G.rect(x + 2, y + 10, w - 4, 1, 'rgba(20,18,31,.18)');
-    if (op > .25) G.img(headOf(d, face(d, k)), x + (w - 46) / 2, y + h - ch - 45 + hop + (hot ? 1 : 0) + (Math.sin(G.t * 2 + x + y) > .5 ? 1 : 0));
-    if (op < 1) { const hh = Math.round((h - ch - 13) * (1 - E.out(op))); G.rect(x + 2, iy, w - 4, hh, '#a9b4cc'); for (let j = 0; j < hh; j += 4) G.rect(x + 2, iy + j, w - 4, 1, '#7f8ba8'); if (!op) G.txt('ยังไม่เปิด', x + w / 2, iy + ih / 2 + 5, { al: 'c', c: '#4a5578' }); }
-    const cy = y + h - ch; G.rect(x - 1, cy, w + 2, 4, K); G.rect(x, cy + 1, w, 2, op ? '#fff' : '#a9b4cc'); G.rect(x + 1, cy + 4, w - 2, ch - 5, op ? q.c : '#6f7b99'); G.rect(x + 1, y + h - 3, w - 2, 2, op ? q.d : '#525d7a'); G.txt(q.th, x + w / 2, cy + 15, { al: 'c', b: true, c: '#fff', sh: op ? q.d : '#525d7a' });
-    if (hot) { for (const [u, v, ww, hh] of [[x - 2, y - 2, w + 4, 2], [x - 2, y + h, w + 4, 2], [x - 2, y, 2, h], [x + w, y, 2, h]]) G.rect(u, v, ww, hh, Math.floor(G.t * 12) % 2 ? '#fff' : C.gold); }
-    if (mouse && op) { G.box(x + (k[0] === 'L' ? w - 12 : 1), y + 1, 11, 13, '#fff'); G.txt(HINT[k], x + (k[0] === 'L' ? w - 6 : 7), y + 12, { al: 'c', c: K }); }
+    if (op > .25) G.img(headOf(d, o.st), x + (w - 46) / 2 + (o.lean || 0), y + h - ch - 45 + (o.hop || 0) + (o.hot ? 1 : 0) + (Math.sin(G.t * 2 + x + y) > .5 ? 1 : 0));
+    if (op < 1) { const hh = Math.round((h - ch - 13) * (1 - E.out(op))); G.rect(x + 2, iy, w - 4, hh, '#a9b4cc'); for (let j = 0; j < hh; j += 4) G.rect(x + 2, iy + j, w - 4, 1, '#7f8ba8'); if (!op) { G.box(x + 5, iy + ih / 2 - 8, w - 10, 15, '#fff'); G.txt('ยังไม่เปิด', x + w / 2, iy + ih / 2 + 3, { al: 'c', c: '#3d4869', s: G.sm, b: true }); } }
+    const cy = y + h - ch; G.rect(x - 1, cy, w + 2, 4, K); G.rect(x, cy + 1, w, 2, op ? '#fff' : '#a9b4cc'); G.rect(x + 1, cy + 4, w - 2, ch - 5, op ? q.d : '#525d7a'); G.rect(x + 1, cy + 4, w - 2, 1, op ? q.c : '#6f7b99'); G.txt(q.th, x + w / 2, cy + 16, { al: 'c', b: true, c: '#fff' });
+    if (o.hot) { for (const [u, v, ww, hh] of [[x - 2, y - 2, w + 4, 2], [x - 2, y + h, w + 4, 2], [x - 2, y, 2, h], [x + w, y, 2, h]]) G.rect(u, v, ww, hh, Math.floor(G.t * 12) % 2 ? '#fff' : C.gold); }
   };
-  const doorUp = () => {
-    const a = geo().at.UP, op = open.includes('UP'), m = mood.er, q = m ? G.t - m.t : 9, ajar = (q > -.1 && q < .5) || aim === 'UP', { x, y, w, h } = a, blink = op && Math.floor(G.t * 3) % 2, sg = 20;
-    G.rect(x + 1, y + 3, w, h, 'rgba(29,63,99,.25)'); G.box(x, y, w, h, '#e8eef8'); G.rect(x + 3, y + sg, w - 6, h - sg - 1, ajar ? '#2a1420' : '#c9d5e8');
-    for (const e of [0, 1]) { const dw = (w - 8) / 2, ww = ajar ? 6 : dw, xx = e ? x + w - 4 - ww : x + 4; G.rect(xx, y + sg + 1, ww, h - sg - 2, op ? '#e87583' : '#a9b4cc'); G.rect(xx, y + sg + 1, ww, 1, op ? '#ffb4bd' : '#c3ccdf'); if (!ajar) { G.rect(xx + dw / 2 - 4, y + sg + 5, 8, 8, '#33406f'); G.rect(xx + dw / 2 - 3, y + sg + 6, 3, 2, '#8fb8ea'); G.rect(e ? xx + 1 : xx + dw - 3, y + sg + 15, 2, 5, '#fff'); } }
-    if (!ajar) G.rect(x + w / 2 - 1, y + sg + 1, 2, h - sg - 2, K); if (q > 0 && q < 1.5 && m.k === 'no') G.img(headOf('er', { eyes: 'angry', mouth: 'fang' }), x + w / 2 - 23, y + 2);
-    G.rect(x + 1, y + 1, w - 2, sg - 1, op ? D.er.c : '#8a94ac'); G.rect(x + 1, y + sg, w - 2, 1, K); G.txt('กู้ชีพ', x + w / 2, y + 15, { al: 'c', b: true, sh: op ? D.er.d : '#525d7a' }); for (const xx of [x + 4, x + w - 8]) G.rect(xx, y + 7, 4, 6, blink ? '#ffe27a' : '#ffffff66');
-    if (aim === 'UP') G.rect(x - 2, y + h, w + 4, 2, C.gold); if (mouse && op) { G.box(x + w - 12, y - 4, 13, 14, '#fff'); G.txt('W', x + w - 5, y + 7, { al: 'c', c: K }); }
+  const keycap = (k, x, y) => { if (mouse && (shut[k] || 0)) { G.box(x, y, 13, 14, '#fff'); G.txt(HINT[k], x + 6.5, y + 11, { al: 'c', c: K }); } };
+  const stall = k => { const a = geo().at[k], d = slots[k], m = mood[d]; booth(a, d, { op: shut[k] || 0, hot: aim === k, st: face(d, k), lean: arm && arm.d === d && arm.t > .1 && arm.t < .45 ? a.dir * 4 : 0, hop: m && m.k === 'yes' && G.t - m.t < .3 && G.t > m.t ? -2 : 0 }); keycap(k, a.x + (k[0] === 'L' ? a.w - 12 : 1), a.y + 1); };
+  /* our own desk. The cat sleeps until case seven, then takes whatever the ER can finish by itself */
+  const erDesk = () => {
+    const a = geo().at.UP, op = open.includes('UP'), m = mood.er, q = m ? G.t - m.t : 9, no = m && m.k === 'no' && q > 0 && q < 1.5, { x, y, w, h } = a, hot = aim === 'UP', by = y + h - 19, held = hot || (teach === 'er' && Math.floor(G.t * 4) % 2);
+    G.rect(x + 1, y + 3, w, h, 'rgba(29,63,99,.25)'); G.box(x, y, w, h, '#ffe9ec'); G.rect(x + 2, y + 2, w - 4, by - y - 2, op ? '#ffd3d9' : '#d5dcea'); for (const xx of [x + 5, x + w - 14]) { const c = op ? C.red : '#9aa5bf'; G.rect(xx + 3, y + 5, 3, 9, c); G.rect(xx, y + 8, 9, 3, c); }
+    G.img(headOf('er', !op ? { eyes: 'shut', mouth: 'flat' } : self ? { eyes: 'angry', mouth: 'smirk' } : no ? { eyes: 'angry', mouth: 'fang' } : hot ? { eyes: 'wow', mouth: 'o' } : q > 0 && q < .9 ? { eyes: 'happy', mouth: 'open' } : { eyes: 'sleepy' }), x + w / 2 - 23, by - 44 + (Math.sin(G.t * (op ? 2.4 : 1.2)) > .4 ? 1 : 0));
+    if (!op) for (let j = 0; j < 2; j++) { const f = (G.t * .5 + j / 2) % 1, zx = x + w / 2 + 17 + f * 5, zy = y + 16 - f * 11; G.rect(zx, zy, 4, 1, '#33406f'); G.rect(zx + 2, zy + 1, 1, 1, '#33406f'); G.rect(zx + 1, zy + 2, 1, 1, '#33406f'); G.rect(zx, zy + 3, 4, 1, '#33406f'); }
+    G.rect(x - 1, by - 1, w + 2, 21, K); G.rect(x, by, w, 18, op ? held ? C.gold : D.er.c : '#8a94ac'); G.rect(x, by, w, 1, op ? held ? '#fff0b3' : '#ff96a4' : '#b4bdd0'); G.rect(x, by + 16, w, 2, op ? held ? '#d6931c' : D.er.d : '#66718c');
+    G.txt(!op ? 'ER ขอนอน' : hot || teach === 'er' ? 'เราจัดการเอง!' : 'ER เราเอง', x + w / 2, by + (hot || teach === 'er' ? 12 : 13), { al: 'c', b: true, c: op && held ? K : '#fff', o: op && held ? 0 : op ? D.er.d : '#525d7a', s: hot || teach === 'er' ? G.sm : 1 }); keycap('UP', x + w - 12, y - 4);
   };
   const doorDn = () => {
     const a = geo().at.DN, op = open.includes('DN'), { x, y, w, h } = a, m = mood.home, q = m ? G.t - m.t : 9; for (let j = 0; j < 3; j++) G.rect(x + 8, y + j * 4, w - 16, 2, op ? '#8fd6a8' : '#b9c6de');
     if (q > 0 && q < 1.5) G.img(headOf('home', face('home', 'DN')), x + w / 2 - 23, y - 32); G.box(x, y + 11, w, 22, op ? D.home.c : '#8a94ac', { hi: op ? '#86dda6' : '#b4bdd0', lo: op ? D.home.d : '#66718c' });
     G.txt('กลับบ้าน', x + w / 2, y + 26, { al: 'c', b: true, sh: op ? D.home.d : '#525d7a' }); if (mouse && op) { G.box(x + w - 12, y + 5, 13, 14, '#fff'); G.txt('X', x + w - 5, y + 16, { al: 'c', c: K }); } if (aim === 'DN') G.rect(x - 2, y + 9, w + 4, 2, C.gold);
   };
-  /* the long arm of the department */
-  const reach = (k, d, q, tx, ty) => { const p = geo().at[k], co = WM.COATS[D[d].cat.coat], x0 = p.cx, y0 = k === 'UP' ? p.y + p.h - 4 : k === 'DN' ? p.y + 6 : p.y + p.h - 26, n = 18; for (const [z, c] of [[12, K], [10, co.base]]) for (let j = 0; j <= n; j++) { const f = j / n * q; G.rect(x0 + (tx - x0) * f - z / 2, y0 + (ty - y0) * f - z / 2, z, z, c); } G.img(pawOf(D[d].cat.coat), x0 + (tx - x0) * q - 11, y0 + (ty - y0) * q - 11); };
-  const drawArm = () => { if (!arm) return; const p = geo().at[arm.k], g = geo(), q = arm.t < .1 ? E.out(arm.t / .1) : 1 - E.io(G.cl((arm.t - .16) / .3)); reach(arm.k, arm.d, q, p.cx + (g.cx - p.cx) * .74, p.cy + (g.mid - p.cy) * .74); };
+  const drawArm = () => { if (!arm) return; const p = geo().at[arm.k]; if (arm.hit && arm.t - PU.HIT < .2) PU.hit(arm.at[0], arm.at[1], arm.t - PU.HIT, arm.n, { star: 1 }); PU.slap(D[arm.d].cat.coat, p.S, p.T, p.dir || 1, arm.t); };
+  const drawWord = () => { if (arm && arm.hit) PU.hit(arm.at[0], arm.at[1], arm.t - PU.HIT, arm.n, { word: 1 }); };
+  /* special move: the ER cat takes the case */
+  const drawSelf = () => {
+    if (!self) return; const a = geo().at.UP, W = G.W, L = self.long, t0 = L ? .55 : 0, u = self.t; if (u >= t0 && u < t0 + .42) PU.scuffle(a.cx, a.y + a.h - 14, u); else if (u >= t0 + .42) { const f = G.cl((u - t0 - .42) / .3); G.img(look({ eyes: 'happy', mouth: 'open', hat: 'bandage' }, 'fly'), a.cx - 23 + f * W * .6, a.y + a.h - 50 - Math.sin(f * 3.1) * 24, { r: f * 3 }); }
+    if (!L || u > .62) return; const k = E.out(G.cl(u / .1)) * (1 - E.in(G.cl((u - .52) / .1))), y = geo().mid - 14, hh = 27 * k; if (hh < 2) return; G.rect(-9, y - hh - 2, W + 18, hh * 2 + 4, K); G.rect(-9, y - hh, W + 18, hh * 2, C.red); for (let j = 0; j < 9; j++) { const xx = W - ((u * 700 + j * 47) % (W + 60)) + 20, yy = y - hh + 4 + (j * 13) % Math.max(4, hh * 2 - 8); G.rect(xx, yy, 34, 2, j % 2 ? '#ff96a4' : '#fff'); }
+    if (k > .7) { G.g.save(); G.g.beginPath(); G.g.rect(0, y - hh, W, hh * 2); G.g.clip(); G.img(headOf('er', { eyes: 'angry', mouth: 'smirk' }), -10 + E.out(G.cl(u / .2)) * 6, y - 60, { s: 2 }); G.g.restore(); G.txt('เราจัดการเอง!', (W + 72) / 2, y + 6, { al: 'c', b: true, c: C.gold, o: K, sh: K, s: G.tw('เราจัดการเอง!', 1) * 4 / 3 < W - 84 ? 4 / 3 : 1 }); }
+  };
   /** coloured department label followed by the diagnosis */
   const tag = (c, x, y, ink) => { const tw = G.tw(D[c.to].th, 1) + 8; G.rect(x, y, tw, 18, D[c.to].c); G.txt(D[c.to].th, x + 4, y + 13, { b: true }); G.txt(c.dx, x + tw + 5, y + 13, { c: ink, b: ink !== K }); };
   const drawCard = () => {
@@ -159,39 +167,45 @@ WM.scenes.yon = () => {
     G.rect(g.cx - 25, g.mid + 24, 50, 8, '#fff'); G.rect(g.cx - 27, g.mid + 26, 54, 4, '#fff'); G.rect(g.cx - 23, g.mid + 26, 46, 4, '#dbe6f8');
   };
   const patient = () => {
-    if (!pt || phase === 'gone' && t >= 0 || phase === 'end' || phase === 'intro') return; const air = phase === 'fly' || phase === 'back', low = left / full < .3 && phase === 'play'; let ex = {}, oy = 0, sx = 1, sy = 1;
-    if (phase === 'dizzy') ex = card && card.d ? { eyes: 'dizzy', mouth: 'o' } : { eyes: 'cry', mouth: 'frown' }; else if (phase === 'auto') ex = { eyes: 'happy', mouth: 'open' }; else if (low) ex = { eyes: 'angry', mouth: 'frown' }; else if (drag && aim) ex = { eyes: 'wow', mouth: 'o' };
+    if (!pt || phase === 'gone' || phase === 'self' || phase === 'end' || phase === 'intro') return; const air = phase === 'fly' || phase === 'back' || phase === 'smack', low = left / full < .3 && phase === 'play'; let ex = {}, oy = 0, sx = 1, sy = 1;
+    if (phase === 'smack') ex = { eyes: 'wow', mouth: 'o' }; else if (phase === 'back') ex = { eyes: 'dizzy', mouth: 'o' }; else if (phase === 'dizzy') ex = card && card.d ? { eyes: 'dizzy', mouth: 'o' } : { eyes: 'cry', mouth: 'frown' }; else if (phase === 'auto') ex = { eyes: 'happy', mouth: 'open' }; else if (low) ex = { eyes: 'angry', mouth: 'frown' }; else if (drag && aim) ex = { eyes: 'wow', mouth: 'o' };
     if (phase === 'enter') { const q = Math.min(1, t / .26); oy = (1 - E.back(q)) * 46; sy = q < .6 ? 1.12 : 1 - Math.sin((q - .6) / .4 * 3.14) * .14; sx = 2 - sy; } else if (phase === 'play' && !drag) oy = Math.sin(G.t * 5) > .3 ? 1 : 0; if (low) pt.jx = (Math.floor(G.t * 22) % 2) - .5; else pt.jx = 0;
     if (!air) { G.g.globalAlpha = .25; G.rect(pt.x - 14 * pt.k, geo().mid + 28, 28 * pt.k, 4, '#1d3f63'); G.g.globalAlpha = 1; } G.img(look(ex, air ? 'fly' : 'sit'), pt.x - 23 * pt.k + pt.jx * 2, pt.y - 32 * pt.k + oy, { s: pt.k, r: pt.r || .0001, sx, sy });
     if (phase === 'dizzy') for (let j = 0; j < 3; j++) { const a = G.t * 6 + j * 2.1; G.rect(pt.x + Math.cos(a) * 17, pt.y - 28 + Math.sin(a) * 4, 3, 3, C.gold); }
   };
-  const ghost = () => { if (!teach || drag || phase !== 'play') return; const g = geo(), p = g.at[slotOf(cs.to)], q = (G.t % 1.5) / 1.1, f = E.io(G.cl(q)); if (q > 1) return; const x = g.cx + (p.cx - g.cx) * f, y = g.mid + (p.cy - g.mid) * f; for (let j = 0; j < 5; j++) { const b = Math.max(0, f - j * .05); G.rect(g.cx + (p.cx - g.cx) * b - 1, g.mid + (p.cy - g.mid) * b - 1, 3, 3, '#fff'); } G.rect(x - 7, y - 6, 16, 14, K); WM.paw(x - 5, y - 4, '#fff'); };
+  const ghost = () => { if (!teach || drag || phase !== 'play') return; const g = geo(), p = g.at[teach === 'er' ? 'UP' : slotOf(cs.to)], q = (G.t % 1.5) / 1.1, f = E.io(G.cl(q)); if (q > 1) return; const x = g.cx + (p.cx - g.cx) * f, y = g.mid + (p.cy - g.mid) * f; for (let j = 0; j < 5; j++) { const b = Math.max(0, f - j * .05); G.rect(g.cx + (p.cx - g.cx) * b - 1, g.mid + (p.cy - g.mid) * b - 1, 3, 3, '#fff'); } G.rect(x - 7, y - 6, 16, 14, K); WM.paw(x - 5, y - 4, '#fff'); };
 
   s.draw = () => {
     if (!slots.LT) slots = Object.assign({ LB: today.guest }, HOME_SLOTS); 
-    ground(); doorUp(); doorDn();['LT', 'RT', 'LM', 'RM', 'LB', 'RB'].forEach(stall); drawArm(); patient(); ghost();
-    if (teach && phase === 'play') ['ปัดแมวไป', 'แผนกที่ใช่'].forEach((l, j) => G.txt(l, G.W / 2, geo().at.UP.y + 64 + j * 17, { al: 'c', b: true, c: '#fff', o: '#29366f' }));
+    ground(); erDesk(); doorDn();['LT', 'RT', 'LM', 'RM', 'LB', 'RB'].forEach(stall); patient(); drawArm(); drawWord(); drawSelf(); ghost();
+    if (teach && phase === 'play') (teach === 'er' ? ['แตะแมว ER', 'เราจัดการเอง!'] : ['ปัดแมวไป', 'แผนกที่ใช่']).forEach((l, j) => G.txt(l, G.W / 2, geo().at.UP.y + 74 + j * 17, { al: 'c', b: true, c: '#fff', o: '#29366f' }));
     if (phase === 'intro') return intro(); if (phase === 'end') return end(); drawCard(); hud();
     if (banner && G.t - banner.t < .9) { const q = G.t - banner.t, k = q < .15 ? q / .15 : q > .75 ? (.9 - q) / .15 : 1, y = geo().mid - 6; G.rect(0, y - 15 * k, G.W, 30 * k, K); G.rect(0, y - 13 * k, G.W, 26 * k, '#29366f'); if (k > .8) G.txt(banner.s, G.W / 2, y + 6, { al: 'c', b: true, c: banner.c || C.gold }); }
   };
-  /* attract mode: two departments batting the same patient back and forth, which is the whole joke */
-  const rally = () => {
-    const A = geo().at.LT, B = geo().at.RT, per = .95, n = Math.floor(G.t / per), f = (G.t % per) / per, toR = n % 2 === 0, a = toR ? A : B, b = toR ? B : A, x = a.cx + (b.cx - a.cx) * (.16 + f * .68), y = A.cy + 8 - Math.sin(f * 3.1416) * 40, k = toR ? 'LT' : 'RT', d = slots[k], q = f < .12 ? f / .12 : G.cl(1 - (f - .12) / .22);
-    mood = { [d]: { k: 'no', t: G.t - (f < .5 ? .2 : 9) } }; aim = null; if (n !== wake && !G.wipe) { wake = n; if (f < .3) { WM.A.sfx.swat(); G.burst(a.cx + (b.cx - a.cx) * .2, A.cy + 4, ['#fff', C.gold], 7, 80); } }
-    if (q > 0) reach(k, d, q, a.cx + (b.cx - a.cx) * .3, A.cy + 6); G.img(WM.cat({ coat: 'cow', eyes: f < .3 ? 'dizzy' : 'wow', mouth: 'o', pose: 'fly' }), x - 23, y - 32, { r: (toR ? 1 : -1) * f * 6.283 });
+  /* attract mode: two departments slapping the same patient back and forth, which is the whole joke */
+  const rally = y => {
+    const W = G.W, w = 54, h = 76, A = { x: -6, y, w, h }, B = { x: W - w + 6, y, w, h }, per = 1.1, n = Math.floor(G.t / per), f = (G.t % per) / per, toR = n % 2 === 0, base = y + h - 34, side = (a, d, dir, hits) => {
+      const u = hits ? PU.HIT + f * per : PU.HIT - (1 - f) * per, S = [dir > 0 ? a.x + w - 8 : a.x + 8, y + h - 21], T = [S[0] + dir * 40, base + 4], mad = u > 0 && u < .7; booth(a, d, { st: mad ? { eyes: 'angry', mouth: 'fang' } : { eyes: 'side', mouth: 'flat' }, lean: u > .1 && u < .45 ? dir * 4 : 0 });
+      return () => u > 0 && u < .6 ? PU.slap(D[d].cat.coat, S, T, dir, u) : PU.guard(D[d].cat.coat, S[0], S[1] - (Math.sin(G.t * 7) > 0 ? 1 : 0), dir); };
+    const L = side(A, 'ortho', 1, toR), R = side(B, 'med', -1, !toR), x0 = A.x + w + 24, x1 = B.x - 24, x = toR ? x0 + (x1 - x0) * f : x1 - (x1 - x0) * f, py = base - Math.sin(f * 3.1416) * 40, hx = toR ? x0 - 4 : x1 + 4, u = f * per;
+    if (n !== wake && !G.wipe) { wake = n; if (f < .3) { WM.A.sfx.swat(); G.burst(hx, base, ['#fff', C.gold], 8, 90); } }
+    PU.hit(hx, base, u, n, { star: 1 }); G.img(WM.cat({ coat: 'cow', eyes: f < .4 ? 'dizzy' : 'wow', mouth: 'o', pose: 'fly' }), x - 23, py - 32, { r: (toR ? 1 : -1) * f * 6.283 }); L(); R(); PU.hit(hx, base, u, n, { word: 1, wx: W / 2, wy: y + 21 });
   };
   const intro = () => {
-    G.homeBtn(); G.muteBtn(); const W = G.W, H = G.H, a = geo().at.LT, top = a.y + a.h + 3; G.rect(0, 26, W, a.y - 30, '#29366f'); G.rect(0, a.y - 4, W, 2, K); G.txt('โยนเคส', W / 2, 74, { al: 'c', b: true, s: 3, c: '#fff', o: K, sh: '#b8323f' }); rally();
-    G.g.globalAlpha = .7; G.rect(-9, top, W + 18, H, '#12142a'); G.g.globalAlpha = 1; const free = H - top, bh = 58, tall = Math.min(16, Math.max(5, (free - 62 - 30 - 24 - 14) / 4)); let y = top + tall;
-    y += WM.talk('ann', 'พี่แอน', 'ปัดคนไข้ไปให้ถูกแผนก ส่งผิดเขาตบกลับนะคะ', y, { since }) + tall; G.btn('go', W / 2 - 70, y, 140, 30, `เริ่มเวรที่ ${day}`, () => begin('daily'), { main: true, pulse: true }); y += 34 + tall; G.btn('long', W / 2 - 70, y, 140, 24, 'เวรยาว (ไม่จำกัด)', () => begin('endless'), { skin: 'dark', b: false });
+    G.homeBtn(); G.muteBtn(); const W = G.W, H = G.H, sp = G.cl((H - 312) / 66), y = Math.round(84 + sp * 10), top = y + 84; WM.floor(-9, y - 12, W + 18, H); G.rect(0, 26, W, y - 38, '#29366f'); G.rect(0, y - 13, W, 2, K); G.txt('โยนเคส', W / 2, 66 + Math.round(sp * 5), { al: 'c', b: true, s: 3, c: '#fff', o: K, sh: '#b8323f' }); rally(y);
+    G.rect(-9, top, W + 18, H, '#1d2550'); G.rect(-9, top, W + 18, 2, K); const g1 = Math.round(5 + sp * 9); let yy = top + g1 + 1; yy += WM.talk('ann', 'พี่แอน', 'ปัดคนไข้ไปให้ถูกแผนก ส่งผิดเขาตบกลับนะคะ', yy, { since }) + g1;
+    G.btn('go', 8, yy, W - 16, 30, `เริ่มเวรที่ ${day}`, () => begin('daily'), { main: true, pulse: true }); yy += 34 + g1; const half = (W - 22) / 2; G.btn('long', 8, yy, WM.scenes.hard ? half : W - 16, 24, 'เวรยาว', () => begin('endless'), { skin: 'dark' }); if (WM.scenes.hard) G.btn('hard', 14 + half, yy, half, 24, 'ยากสุดสุด', () => WM.go('hard'), { skin: 'red' });
   };
   const tile = (x, y, m) => { G.box(x, y, 18, 18, m === 1 ? '#46b574' : m === 2 ? '#f0a02e' : C.red, { hi: '#ffffff88' }); if (m === 1) { for (let j = 0; j < 3; j++) G.rect(x + 5 + j, y + 9 + j, 2, 2, '#fff'); for (let j = 0; j < 5; j++) G.rect(x + 8 + j, y + 10 - j, 2, 2, '#fff'); } else if (m === 2) { G.rect(x + 8, y + 5, 2, 5, '#fff'); G.rect(x + 8, y + 9, 5, 2, '#fff'); } else WM.paw(x + 3, y + 4, '#fff'); };
   const text = () => { const e = m => m === 1 ? '🟩' : m === 2 ? '⏰' : '🐾', r = res, l = WM.link('yon'); if (r.mode === 'endless') return [`โยนเคส เวรยาว 🐱`, `รับคนไข้ไป ${r.ok} ตัวก่อนโดนตบครบ 3 ที`, r.worst ? `แผนกที่ไม่อยากเห็นหน้าเรา: ${D[r.worst].th}` : '', l].filter(Boolean).join('\n'); return [`โยนเคส เวรที่ ${r.day} 🐱`, r.marks.slice(0, 6).map(e).join(''), r.marks.slice(6).map(e).join(''), `ส่งถูก ${r.ok}/12 ใน ${r.secs} วิ`, r.worst ? `แผนกที่ไม่อยากเห็นหน้าเรา: ${D[r.worst].th}` : 'ไม่มีใครตบกลับเลย', l].filter(Boolean).join('\n'); };
   const drawShare = () => {
-    const r = res, d = r.worst, W = 180; WM.cardFrame('โยนเคส', r.mode === 'endless' ? 'เวรยาว' : `เวรที่ ${r.day}`, d ? D[d].d : '#23754a'); G.txt(r.mode === 'endless' ? `${r.ok} ตัว` : `${r.ok}/12`, 90, 104, { al: 'c', b: true, s: 3, c: '#fff', o: K, sh: K });
-    if (r.mode !== 'endless') r.marks.forEach((m, j) => tile(28 + (j % 6) * 21, 114 + (j > 5 ? 21 : 0), m)); G.box(8, 162, 164, 126, '#fffdf4', { lo: '#e5dcc0' });
-    if (d) { G.txt('แผนกที่ไม่อยากเห็นหน้าเรา', 90, 180, { al: 'c', c: K }); G.txt(D[d].th, 90, 208, { al: 'c', b: true, s: 2, c: D[d].d, o: '#fff' }); G.g.save(); G.g.beginPath(); G.g.rect(9, 163, 162, 117); G.g.clip(); G.img(headOf(d, { eyes: 'angry', mouth: 'fang' }), 2, 192, { s: 2 }); G.g.restore(); G.rect(9, 280, 162, 7, D[d].c); G.bubble(D[d].no[0], 92, 222, 74, { c: C.red2, b: true, lh: 16 }); for (let j = 0; j < 5; j++) { G.rect(87 + j, 246 - j, 5 - j + 1, 1, K); G.rect(87 + j, 246 + j, 5 - j + 1, 1, K); G.rect(88 + j, 246 - j + 1, 6, Math.max(0, 2 * j - 1), '#fff'); } }
-    else { G.txt('ไม่มีใครตบกลับเลย', 90, 180, { al: 'c', b: true, c: '#23754a' }); G.img(WM.cat({ coat: 'orange', eyes: 'happy', mouth: 'open', hat: 'crown', wear: 'coat', armL: 1, armR: 1 }), 44, 166, { s: 2 }); G.rect(9, 284, 162, 3, '#3fae6a'); }
+    const r = res, d = r.worst, end = r.mode === 'endless', cast = ['ortho', 'ob', 'med', 'surg', 'skin', 'ped'].filter(k => k !== d), at = (r.day || 0) % cast.length;
+    WM.cardFrame(end ? 'โยนเคส เวรยาว' : `โยนเคส เวรที่ ${r.day}`, d ? D[d].d : '#23754a', [0, 1, 2, 3].map(i => D[cast[(at + i) % cast.length]].cat));
+    G.txt(end ? `${r.ok} ตัว` : `${r.ok}/12`, 90, end ? 118 : 99, { al: 'c', b: true, s: 3, c: '#fff', o: K, sh: K }); if (!end) r.marks.forEach((m, j) => tile(28 + (j % 6) * 21, 108 + (j > 5 ? 20 : 0), m));
+    G.box(8, 149, 164, 100, '#fffdf4', { lo: '#e5dcc0' }); G.g.save(); G.g.beginPath(); G.g.rect(9, 150, 162, 97); G.g.clip();
+    if (d) { G.img(headOf(d, { eyes: 'angry', mouth: 'fang' }), 1, 158, { s: 2 }); G.txt('แผนกที่ไม่อยากเห็นหน้าเรา', 90, 162, { al: 'c', c: K, s: G.sm }); const n = D[d].th, k = G.tw(n, 1) * 2 <= 80 ? 2 : 1; G.txt(n, 131, k === 2 ? 192 : 186, { al: 'c', b: true, s: k, c: D[d].d }); G.bubble(D[d].no[0], 94, 200, 74, { c: C.red2, b: true, s: G.sm }); for (let j = 0; j < 5; j++) { G.rect(89 + j, 212 - j, 6 - j, 1, K); G.rect(89 + j, 212 + j, 6 - j, 1, K); G.rect(90 + j, 213 - j, 6, Math.max(0, 2 * j - 1), '#fff'); } }
+    else { G.img(WM.cat({ coat: 'orange', eyes: 'happy', mouth: 'open', hat: 'crown', wear: 'coat', armL: 1, armR: 1 }), 44, 160, { s: 2 }); G.txt('ไม่มีใครตบกลับเลย', 90, 165, { al: 'c', b: true, c: '#23754a' }); }
+    G.g.restore();
   };
   const end = () => {
     WM.dim(.86); G.homeBtn(); G.muteBtn(); if (page) return answers(); const r = res, W = G.W, H = G.H, cx = W / 2, end = r.mode === 'endless', rk = rank(r.ok), gap = Math.min(10, Math.max(0, Math.floor((H - 312) / 7))); let y = 24 + gap;
@@ -199,8 +213,9 @@ WM.scenes.yon = () => {
     G.txt(end ? (r.isBest ? 'สถิติใหม่!' : `สถิติของคุณ ${r.best} ตัว`) : `${rk[1]} (${r.secs} วิ)`, cx, y + 8, { al: 'c', c: '#dfe6ff', b: end && r.isBest }); y += 16 + gap;
     if (!end) { r.marks.forEach((m, j) => { if (G.t - since > .25 + j * .05) tile(cx - 63 + (j % 6) * 21, y + (j > 5 ? 21 : 0), m); }); y += 44 + gap; }
     if (r.worst) { const d = r.worst; G.box(6, y, W - 12, 62, '#fffdf4', { lo: '#e5dcc0', drop: true }); G.img(headOf(d, { eyes: 'angry', mouth: 'fang' }), 9, y + 10); G.txt(D[d].th, 60, y + 18, { b: true, c: D[d].d }); G.txt('ไม่อยากเห็นหน้าคุณ', 60, y + 36, { c: K }); G.txt(`ตบกลับไป ${r.n} ที`, 60, y + 54, { c: '#6d7694' }); y += 66 + gap; } else y += WM.talk('ann', 'พี่แอน', rk[2], y, { since }) + 6 + gap;
-    const by = Math.max(y, H - 76); G.btn('share', 8, by, W - 16, 28, 'อวดลงสตอรี่', () => WM.share({ draw: drawShare, text: text(), file: 'yon-case' }), { main: true }); const half = (W - 22) / 2, n = r.miss.length; G.btn('ans', 8, by + 35, half, 22, n ? `ที่พลาด (${n})` : 'ไม่พลาดเลย', () => { if (n) { page = 1; } }, { skin: 'white', b: false }); G.btn('again', 14 + half, by + 35, half, 22, end ? 'เอาใหม่' : 'เวรยาว', () => begin('endless'), { skin: 'dark', b: false });
-    if (!end) G.txt(`เวรต่อไปอีก ${WM.next()}`, cx, by + 73, { al: 'c', c: '#9fb0dc' });
+    const by = Math.max(y, H - 102), half = (W - 22) / 2, n = r.miss.length; G.btn('share', 8, by, W - 16, 28, 'อวดลงสตอรี่', () => WM.share({ draw: drawShare, text: text(), file: 'yon-case' }), { main: true });
+    G.btn('ans', 8, by + 34, half, 21, n ? `ที่พลาด (${n})` : 'ไม่พลาดเลย', () => { if (n) { page = 1; } }, { skin: 'white', b: false }); G.btn('again', 14 + half, by + 34, half, 21, end ? 'เอาใหม่' : 'เวรยาว', () => begin('endless'), { skin: 'dark', b: false });
+    if (WM.scenes.hard) G.btn('hard', 8, by + 60, W - 16, 23, 'โหมดยากสุดสุด', () => WM.go('hard'), { skin: 'red' }); if (!end) G.txt(`เวรต่อไปอีก ${WM.next()}`, cx, by + 96, { al: 'c', c: '#9fb0dc', s: G.sm });
   };
   /* what you missed: one fact each */
   const answers = () => {

@@ -13,9 +13,9 @@ Combining classic RPG progression with high-fidelity medical decision-making, pl
 
 ---
 
-## 🐱 Only have a minute? เวรเหมียว
+## 🐱 Only have a minute? เวรแมว
 
-Three short games with cats, spun off from Code Rama's art and humour. Nothing to install: open [`public/arcade/index.html`](public/arcade/index.html) in a browser, or visit `/arcade/index.html` while the app is running.
+Three short games with cats, spun off from Code Rama's art and humour. Play at [เวรแมว.prawees.com](https://xn--y3cdlc5ji.prawees.com/). Nothing to install: you can also open [`public/arcade/index.html`](public/arcade/index.html) in a browser, or visit `/arcade/index.html` while the app is running.
 
 - **โยนเคส**: fling the patient cat to the right department. The wrong one slaps it back.
 - **ลายมือหมอ**: write drug names before the pharmacist grabs the pad, then watch a cat try to read them.

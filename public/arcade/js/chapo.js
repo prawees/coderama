@@ -9,7 +9,7 @@ const paws = (c, a = .1) => { G.rect(-9, -9, G.W + 18, G.H + 18, c); const d = (
 const rays = (c, d) => { const g = G.g, cx = G.W / 2, cy = G.H * .36, r = G.H; G.rect(-9, -9, G.W + 18, G.H + 18, d); g.fillStyle = c; for (let i = 0; i < 12; i++) { const a = i / 12 * 6.2832 + G.t * .14, b = a + .27; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); g.lineTo(cx + Math.cos(b) * r, cy + Math.sin(b) * r); g.fill(); } };
 
 WM.scenes.chapo = () => {
-  const s = { title: 'แมวเฉพาะทาง | เวรเหมียว' }, cats = () => WM.save.get('cats', {}), found = () => Object.keys(cats()).length;
+  const s = { title: 'แมวเฉพาะทาง | เวรแมว' }, cats = () => WM.save.get('cats', {}), found = () => Object.keys(cats()).length;
   let phase = 'intro', t = 0, since = G.t, set = [], i = 0, m = null, q = null, p = {}, notes = {}, res = null, grade = 0, why = false, looked = null;
   const area = () => { const top = 28, bot = G.H - 18; return { W: G.W, H: G.H, top, bot, cx: Math.round(G.W / 2), cy: Math.round((top + bot) / 2) }; };
 
@@ -73,7 +73,11 @@ WM.scenes.chapo = () => {
     G.btn('share', 8, by, W - 16, 26, 'อวดว่าเป็นแมวอะไร', () => WM.share({ draw: card, text: text(), file: 'chapo-' + id }), { main: true }); const w = Math.floor((W - 26) / 3); G.btn('why', 8, by + 33, w, 21, why ? 'ดูแมว' : 'ทำไม', () => { why = !why; }, { skin: 'white', b: false }); G.btn('again', 13 + w, by + 33, w, 21, 'สอบใหม่', begin, { skin: 'dark', b: false }); G.btn('book', 18 + w * 2, by + 33, w, 21, `${found()}/13`, () => { phase = 'book'; since = G.t; }, { skin: 'white', b: false, dx: 7, icon: (x, y) => WM.paw(x + w / 2 - 24, y + 5, '#c4611a') });
   };
   const text = () => { const S = SP[res.id]; return [`แมวเฉพาะทาง 🐱🩺`, `กรรมการมีมติว่าเราคือแมว${S.th}`, `"${S.line}"`, `เข้าเวรกับ: ${S.duo[0]}`, `อย่าจับคู่กับ: ${S.foe[0]}`, WM.link('chapo')].filter(Boolean).join('\n'); };
-  const card = () => { const S = SP[res.id], L = G.wrap(S.line, 150, true), ph = L.length * 17 + 48, py = 290 - ph; WM.cardFrame('แมวเฉพาะทาง', 'กรรมการมีมติว่าฉันคือ', S.d); G.txt(S.th, 90, 90, { al: 'c', b: true, s: 2, c: '#fff', o: K, sh: K }); G.g.globalAlpha = .55; G.g.fillStyle = S.c; G.g.beginPath(); G.g.arc(90, 156, 62, 0, 7); G.g.fill(); G.g.globalAlpha = 1; G.img(full(res.id), 44, py - 123, { s: 2 }); G.txt(S.th, 90, 90, { al: 'c', b: true, s: 2, c: '#fff', o: K, sh: K }); G.box(8, py, 164, ph, '#fffdf4', { lo: '#e5dcc0' }); L.forEach((l, j) => G.txt(l, 90, py + 18 + j * 17, { al: 'c', b: true, c: S.d })); pair(S, 18, py + L.length * 17 + 24, 164); };
+  const card = () => {
+    const S = SP[res.id], ids = Object.keys(SP).filter(k => k !== res.id), at = ids.length * (res.id.charCodeAt(0) % 7) / 7 | 0; WM.cardFrame('แมวเฉพาะทาง', S.d, [0, 3, 6, 9].map(i => SP[ids[(at + i) % ids.length]].cat));
+    G.txt('กรรมการมีมติว่าฉันคือ', 90, 79, { al: 'c', c: '#ffe08a', s: G.sm }); G.g.globalAlpha = .55; G.disc(48, 192, 48, S.c); G.g.globalAlpha = 1; G.txt(S.th, 90, 108, { al: 'c', b: true, s: 2, c: '#fff', o: K, sh: K }); G.img(full(res.id), 2, 122, { s: 2 });
+    G.bubble(S.line, 97, 122, 77, { b: true, c: S.d, s: G.sm }); [['เข้าเวรกับ', S.duo[0], '#23754a'], ['อย่าจับคู่กับ', S.foe[0], C.red2]].forEach(([a, b, c], i) => { const y = 186 + i * 32; G.txt(a, 135, y + 10, { al: 'c', c: '#fff', o: K, s: G.sm }); G.txt(b, 135, y + 24, { al: 'c', b: true, c: '#ffe08a', o: K }); });
+  };
 
   /* ---------- the collection ---------- */
   const book = () => {

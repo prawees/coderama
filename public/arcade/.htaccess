@@ -1,0 +1,12 @@
+# The game is plain files. Art and fonts may be kept for a week; code and text are checked for changes on every visit,
+# so an edit to data/cases.js reaches players straight away.
+DirectoryIndex index.html
+Options -Indexes
+<IfModule mod_headers.c>
+  <FilesMatch "\.(html|js|css|md)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+  <FilesMatch "\.(png|woff2|ttf)$">
+    Header set Cache-Control "public, max-age=604800"
+  </FilesMatch>
+</IfModule>
