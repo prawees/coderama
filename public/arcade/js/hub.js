@@ -13,13 +13,13 @@ WM.NEWS = [
   'ปากกาที่ยืมไปเมื่อปี 1 คืนได้แล้วนะคะ', 'ประชุมบ่ายโมงเลื่อนเป็นบ่ายโมงครึ่ง ของเมื่อวาน', 'ห้ามพูดว่าเวรนี้เงียบ ฝ่าฝืนต้องอยู่เวรแทน', 'น้องแมวบนเครื่องถ่ายเอกสาร ลงมาก่อนลูก'];
 
 const GAMES = [
-  { id: 'yon', th: 'โยนเคส', sub: ['เคสนี้แผนกไหน', 'แผนกไหนดี'], c: '#d9475a', d: '#8f2436',
+  { id: 'yon', th: 'โยนเคส', sub: ['เคสนี้แผนกไหน', 'แผนกไหนดี'], c: '#cf3d51', d: '#8f2436',
     art: (x, y, t, w, h) => { const f = (t * .8) % 1; G.img(cat({ coat: 'cow', hat: 'guard', pose: 'head', eyes: 'happy' }), x + w - 42, y + Math.min(9, h - 41)); G.img(cat({ coat: 'orange', pose: 'fly', eyes: 'wow', mouth: 'o' }), x - 6 + f * 16, y - 4 - Math.sin(f * 3.14) * 9, { r: -.5 + f * 1.1 }); },
     stat: () => { const v = WM.save.get('yon'); return v && v.day === WM.day() ? [`เวรนี้ ${v.marks.filter(m => m === 1).length}/12`, 1] : ['เวรวันนี้รออยู่', 0]; } },
-  { id: 'laimue', th: 'ลายมือหมอ', sub: ['อ่านให้ออกก่อนเช้า', 'อ่านออกไหม'], c: '#3f7fc4', d: '#214f86',
+  { id: 'laimue', th: 'ลายมือหมอ', sub: ['อ่านให้ออกก่อนเช้า', 'อ่านออกไหม'], c: '#3572b6', d: '#1f4a7e',
     art: (x, y, t, w, h) => { G.box(x + 1, y + 7, 44, 47, '#fdfdf6', { lo: '#dfe0d2' }); G.rect(x + 2, y + 8, 42, 6, '#d5e6fa'); const n = Math.floor((t * 26) % 74); for (let i = 0; i < Math.min(n, 48); i++) { const q = i / 48; G.rect(x + 6 + q * 33, y + 30 + Math.sin(i * .62) * 7 * (1 - q * .7), 2, 2, '#1c2f86'); } G.img(cat({ coat: 'silver', face: ['glasses'], pose: 'head', eyes: n > 50 ? 'dizzy' : 'side', mouth: n > 50 ? 'o' : 'flat' }), x + w - 44, y + Math.min(11, h - 40)); },
     stat: () => { const v = WM.save.get('rd'); return v && v.day === WM.day() ? [`ได้ ${v.pts}/100`, 1] : ['คืนนี้มี 10 ใบ', 0]; } },
-  { id: 'chapo', th: 'แมวเฉพาะทาง', sub: ['รู้เลยว่าต่ออะไร', 'ต่ออะไรดี'], c: '#8a6fd0', d: '#523c94',
+  { id: 'chapo', th: 'แมวเฉพาะทาง', sub: ['รู้เลยว่าต่ออะไร', 'ต่ออะไรดี'], c: '#7a5ec2', d: '#4b368a',
     art: (x, y, t, w) => { const L = ['ortho', 'cardio', 'ped', 'uro', 'ob', 'gi', 'skin', 'prevent', 'surg', 'neuro'], n = L.length, i = Math.floor(t / 1.6) % n, f = Math.min(1, (t / 1.6 % 1) * 5), pop = id => { const c = WM.SPECS[id].cat; return cat(Object.assign({}, c)); }; G.img(pop(L[(i + 1) % n]), x + w - 49, y - 3); G.img(pop(L[i]), x - 1, y - 3 + (1 - G.ease.back(f)) * 14); },
     stat: () => { const n = Object.keys(WM.save.get('cats', {})).length, all = Object.keys(WM.SPECS).length; return n ? [`เจอ ${n}/${all} ตัว`, 1] : [`มีแมว ${all} ตัว`, 0]; } }];
 
@@ -68,7 +68,7 @@ WM.scenes.hub = () => {
   };
   const about = () => {
     const W = G.W, H = G.H, w = W - 16, B = [['เกมตลก ไม่ใช่คำแนะนำทางการแพทย์', 1], ['คนไข้จริงไม่ใช่แมว ถามอาจารย์ก่อนเสมอ', 0], ['ลายมือไม่ถูกส่งไปไหน', 1], ['แมวเภสัชอ่านอยู่ในเครื่องคุณเอง', 0], ['แตกมาจาก Code Rama', 1], ['หมอกับพยาบาลชุดเดิม ฟอนต์ดัดแปลงจาก Chakra Petch (OFL)', 0]].map(([t, b]) => [G.wrap(t, w - 20, b), b]), h = B.reduce((q, [l, b]) => q + l.length * 16 + (b ? 6 : 0), 0) + 52, y = Math.max(26, (H - h) / 2);
-    WM.dim(.72); G.zone('dim', 0, 0, W, H, () => { credits = false; }); G.box(8, y, w, h, '#fffdf4', { lo: '#e5dcc0', drop: true }); let yy = y + 12; for (const [l, b] of B) { if (b) yy += 6; for (const q of l) { G.txt(q, W / 2, yy + 5, { al: 'c', b: !!b, c: b ? '#214f86' : K }); yy += 16; } } G.btn('ok', W / 2 - 40, y + h - 30, 80, 22, 'โอเค', () => { credits = false; }, { main: true });
+    WM.dim(.72); G.zone('dim', 0, 0, W, H, () => { credits = false; }); G.box(8, y, w, h, '#fffdf4', { lo: '#e5dcc0', drop: true }); let yy = y + 12; for (const [l, b] of B) { if (b) yy += 6; G.lines(l, W / 2, Math.round(yy + 5), 16, { al: 'c', b: !!b, c: b ? '#214f86' : K }); yy += l.length * 16; } G.btn('ok', W / 2 - 40, y + h - 30, 80, 22, 'โอเค', () => { credits = false; }, { main: true });
   };
   s.key = k => { const g = GAMES[+k - 1]; if (g) { WM.go(g.id); return true; } if (k === 'Escape' && (credits || ask)) { credits = ask = false; return true; } };
   WM.A.music('hub'); return s;

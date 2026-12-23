@@ -97,7 +97,7 @@ const bitmap = (s, b) => {
   const id = (b ? 1 : 0) + s, old = dots.get(id); if (old) return old; const w = G.tw(s, b) + PAD * 2, W = w * DOT; rd.width = W; rd.height = TALL * DOT; rx.font = font(b, DOT); rx.fillText(s, PAD * DOT, BASE * DOT);
   const a = rx.getImageData(0, 0, W, TALL * DOT).data, c = blank(w, TALL), x = c.getContext('2d'), im = x.createImageData(w, TALL), d = new Uint32Array(im.data.buffer);
   for (let j = 0; j < TALL; j++) for (let i = 0; i < w; i++) if (a[((j * DOT + 2) * W + i * DOT + 2) * 4 + 3] > 120) d[j * w + i] = 0xffffffff;
-  x.putImageData(im, 0, 0); return keep(dots, id, c, 600);
+  x.putImageData(im, 0, 0); c.ink = Uint8Array.from(d, v => v ? 1 : 0); return keep(dots, id, c, 600);
 };
 /** the finished picture of a piece of text: shadow, outline and letters in one, at the size of the canvas it goes on */
 const EDGE = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
@@ -112,8 +112,22 @@ G.txt = (s, x, y, o = {}) => {
   s = String(s); const k = o.s || 1, w = G.tw(s, o.b, k); if (!s.trim()) return w; const q = Math.max(1, Math.round(k * Q)), p = picture(s, q, o), dx = (3 * Q + PAD * q) / Q, n = o.cut === undefined ? p.width : Math.min(p.width, Math.round((dx + o.cut) * Q)); if (n < 1) return w;
   g.drawImage(p, 0, 0, n, p.height, Math.round(x - (o.al === 'c' ? w / 2 : o.al === 'r' ? w : 0)) - dx, Math.round(y) - (3 * Q + BASE * q) / Q, n / Q, p.height / Q); return w;
 };
-/** multi-line; returns height used. lh = line height */
-G.para = (s, x, y, w, o = {}) => { const L = G.wrap(s, w, o.b, o.s), lh = (o.lh || 18) * (o.s || 1); L.forEach((l, i) => G.txt(l, x, y + i * lh, o)); return L.length * lh; };
+/* Thai puts marks above and below its letters, so a deep one on this line can run into a high one on the next.
+   slip() finds the smallest step [sideways, down] that keeps the two lines apart. at = where line b starts, counted from where line a starts */
+const slips = new Map();
+const slip = (a, b, bold, k, at, lh, left, spare) => {
+  const A = bitmap(a, bold), B = bitmap(b, bold), on = (i, j) => i >= 0 && i < B.width && j >= 0 && B.ink[j * B.width + i];
+  const cost = (s, down) => { const off = Math.round((at + s) / k), drop = Math.round((lh + down) / k); let n = 0; for (let j = drop - 1; j < TALL; j++) for (let i = 0; i < A.width; i++) if (A.ink[j * A.width + i]) { const x = i - off, y = j - drop; if (on(x, y)) n += 9; else if (on(x, y + 1) || on(x - 1, y) || on(x + 1, y)) n++; } return n; };
+  let best = [0, 0], low = 1e9; for (const d of spare ? [0, 1] : [0]) { for (const s of left ? [0, 1, 2, 3] : [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5]) { const n = cost(s, d), c = n * 4 + Math.abs(s) + d * 3; if (c < low) { low = c; best = [s, d]; } if (!n) break; } if (low < 36) break; } return best;
+};
+/** lines of text, lh apart, y = baseline of the first. o as for txt; cuts = how much of each line's width to show, cs = a colour for each line */
+G.lines = (L, x, y, lh, o = {}) => {
+  const k = o.s || 1, id = [o.al || '', o.b ? 1 : 0, k, lh, L.join('\n')].join('|'); let S = slips.get(id);
+  if (!S) { S = []; let down = 0; L.forEach((l, j) => { const w = G.tw(l, o.b, k), at = Math.round(o.al === 'c' ? -w / 2 : o.al === 'r' ? -w : 0), [a, d] = j && l && L[j - 1] ? slip(L[j - 1], l, o.b, k, at - S[j - 1][0], lh, !o.al, down < 2) : [0, 0]; down += d; S.push([at + a, down]); }); if (slips.size > 900) slips.clear(); slips.set(id, S); }
+  const q = Object.assign({}, o, { al: '' }); L.forEach((l, j) => { if (o.cuts) { if (o.cuts[j] === 0) return; q.cut = o.cuts[j]; } if (o.cs) q.c = o.cs[j]; G.txt(l, Math.round(x) + S[j][0], y + j * lh + S[j][1], q); });
+};
+/** wrapped text; returns height used. lh = line height */
+G.para = (s, x, y, w, o = {}) => { const L = G.wrap(s, w, o.b, o.s), lh = (o.lh || 18) * (o.s || 1); G.lines(L, x, y, lh, o); return L.length * lh; };
 
 /* ---------- shapes ---------- */
 G.rect = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
@@ -126,7 +140,7 @@ G.box = (x, y, w, h, c, o = {}) => {
   if (o.hi) { g.fillStyle = o.hi; g.fillRect(x + 2, y + 1, w - 4, 1); g.fillRect(x + 1, y + 2, 1, h - 5); }
   if (o.lo) { g.fillStyle = o.lo; g.fillRect(x + 2, y + h - 3, w - 4, 2); g.fillRect(x + w - 2, y + 3, 1, h - 5); }
 };
-const SK = { gold: ['#ffcf4a', '#fff0b3', '#d6931c', K], red: ['#e4536a', '#ff96a4', '#a83248', '#fff'], blue: ['#4a8fd6', '#8cc0f0', '#2f63a3', '#fff'], green: ['#46b574', '#8de0ab', '#2b7f4b', '#fff'], white: ['#ffffff', '#ffffff', '#c3cde2', K], dark: ['#3a4a86', '#6477bd', '#232d57', '#fff'], line: ['#24c265', '#86efad', '#128744', '#fff'] };
+const SK = { gold: ['#ffcf4a', '#fff0b3', '#d6931c', K], red: ['#e4536a', '#ff96a4', '#a83248', '#fff'], blue: ['#4a8fd6', '#8cc0f0', '#2f63a3', '#fff'], green: ['#2c8f55', '#7fd3a2', '#1c6a3b', '#fff'], white: ['#ffffff', '#ffffff', '#c3cde2', K], dark: ['#3a4a86', '#6477bd', '#232d57', '#fff'], line: ['#24c265', '#86efad', '#128744', '#fff'] };
 /** button: draws itself and registers its hit area for this frame. main:true also answers Enter/Space */
 G.btn = (id, x, y, w, h, label, cb, o = {}) => {
   x = Math.round(x); y = Math.round(y); const d = hot === id && hit(P.x, P.y) && hit(P.x, P.y).id === id ? 2 : 0, [c, hi, lo, tc] = SK[o.skin || 'gold'];
@@ -154,7 +168,7 @@ const staff = new Image(); staff.src = WM.STAFF_SRC; G.staff = staff;
 /** staff(frame, x, y, {s, flip}) x,y = top-left */
 G.person = (f, x, y, o = {}) => { const k = o.s || 1; g.save(); g.translate(Math.round(x), Math.round(y)); if (o.flip) { g.translate(24 * k, 0); g.scale(-1, 1); } g.drawImage(staff, f * 24, 0, 24, 49, 0, 0, 24 * k, 49 * k); g.restore(); };
 /** speech bubble with a tail; returns its height. (x,y) = top-left, tail points at tx on the bottom (or 'up') */
-G.bubble = (s, x, y, w, o = {}) => { const k = o.s || 1, L = G.wrap(s, w - (k < 1 ? 10 : 14), o.b, k), lh = o.lh || Math.round(17 * k) + (k < 1 ? 1 : 0), h = L.length * lh + (k < 1 ? 7 : 9), y1 = k < 1 ? 11 : 16; G.box(x, y, w, h, o.bg || '#fff', { lo: o.lo || '#d6def0', drop: true }); L.forEach((l, i) => G.txt(l, o.al === 'l' ? x + 7 : x + w / 2, y + y1 + i * lh, { c: o.c || K, al: o.al === 'l' ? '' : 'c', b: o.b, s: k })); if (o.tx !== undefined) { const t = Math.round(o.tx), up = o.up, by = Math.round(up ? y : y + h); for (let i = 0; i < 5; i++) { const yy = up ? by - i : by - 1 + i; G.rect(t - 4 + i, yy, 9 - 2 * i, 1, K); if (i < 4) G.rect(t - 3 + i, yy, 7 - 2 * i, 1, up ? (o.bg || '#fff') : (i ? o.bg || '#fff' : o.lo || '#d6def0')); } } return h; };
+G.bubble = (s, x, y, w, o = {}) => { const k = o.s || 1, L = G.wrap(s, w - (k < 1 ? 10 : 14), o.b, k), lh = o.lh || Math.round(17 * k) + (k < 1 ? 1 : 0), h = L.length * lh + (k < 1 ? 7 : 9), y1 = k < 1 ? 11 : 16; G.box(x, y, w, h, o.bg || '#fff', { lo: o.lo || '#d6def0', drop: true }); G.lines(L, o.al === 'l' ? x + 7 : x + w / 2, y + y1, lh, { c: o.c || K, al: o.al === 'l' ? '' : 'c', b: o.b, s: k }); if (o.tx !== undefined) { const t = Math.round(o.tx), up = o.up, by = Math.round(up ? y : y + h); for (let i = 0; i < 5; i++) { const yy = up ? by - i : by - 1 + i; G.rect(t - 4 + i, yy, 9 - 2 * i, 1, K); if (i < 4) G.rect(t - 3 + i, yy, 7 - 2 * i, 1, up ? (o.bg || '#fff') : (i ? o.bg || '#fff' : o.lo || '#d6def0')); } } return h; };
 
 /* ---------- juice ---------- */
 let parts = [], shake = 0, stop = 0, flash = null;

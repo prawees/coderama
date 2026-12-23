@@ -12,7 +12,7 @@ WM.talk = (who, name, text, y, o = {}) => {
   const g = G.g; g.save(); g.beginPath(); g.rect(13, y + 7, 42, h - 14); g.clip();
   if (who === 'ann' || who === 'bob') { const n = o.since === undefined ? 99 : (G.t - o.since) * 45, talk = n < text.length && Math.floor(G.t * 9) % 2; G.person(who === 'ann' ? 10 + (talk ? 1 : 0) : 0, 10, y + 5 + (talk ? 1 : 0) + Math.max(0, (h - 62) / 2), { s: 2 }); } else G.img(who, 11, y + h - 51);
   g.restore(); G.txt(name, 63, y + 15, { b: true, c: '#ffd24a' });
-  let left = o.since === undefined || G.calm ? 1e9 : Math.floor((G.t - o.since) * 45); L.forEach((l, i) => { const s = left >= l.length ? l : clean(l.slice(0, Math.max(0, left))); left -= l.length; if (s) G.txt(l, 63, y + 32 + i * 17, { c: '#fff', cut: s === l ? undefined : G.tw(s) }); });
+  let left = o.since === undefined || G.calm ? 1e9 : Math.floor((G.t - o.since) * 45); G.lines(L, 63, y + 32, 17, { c: '#fff', cuts: L.map(l => { const s = left >= l.length ? l : clean(l.slice(0, Math.max(0, left))); left -= l.length; return s === l ? undefined : s ? G.tw(s) : 0; }) });
   return h;
 };
 /* never show half a Thai syllable while typing */

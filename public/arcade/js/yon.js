@@ -5,13 +5,35 @@ const WM = window.WM, G = WM.G, C = G.C, K = C.K, E = G.ease, D = WM.DEPTS, PU =
 const GUEST = ['skin', 'ent', 'eye', 'psy'], HOME_SLOTS = { LT: 'ortho', RT: 'ob', RB: 'ped', LM: 'med', RM: 'surg', UP: 'er', DN: 'home' };
 const KEYS = { KeyQ: 'LT', KeyA: 'LM', KeyZ: 'LB', KeyE: 'RT', KeyD: 'RM', KeyC: 'RB', KeyW: 'UP', KeyX: 'DN', KeyS: 'DN', ArrowUp: 'UP', ArrowDown: 'DN', ArrowLeft: 'LM', ArrowRight: 'RM', Numpad7: 'LT', Numpad4: 'LM', Numpad1: 'LB', Numpad9: 'RT', Numpad6: 'RM', Numpad3: 'RB', Numpad8: 'UP', Numpad2: 'DN' };
 const HINT = { LT: 'Q', LM: 'A', LB: 'Z', RT: 'E', RM: 'D', RB: 'C', UP: 'W', DN: 'X' }, mouse = matchMedia('(hover: hover) and (pointer: fine)').matches;
+/* ---------- shared with js/hard.js ---------- */
+const headOf = (d, st) => WM.cat(Object.assign({ pose: 'head', eyes: 'open', mouth: 'flat' }, D[d].cat, st)), nameOf = (d, hard) => hard && D[d].long || D[d].th;
+/** coloured department label followed by the diagnosis */
+const tag = (c, x, y, ink) => { const n = nameOf(c.to, c.hard), dw = G.tw(c.dx, ink !== K), free = G.W - x - 18 - 8, k = dw > free - G.tw(n, 1) ? G.sm : 1, m = dw * k > free - G.tw(n, 1) ? G.sm : 1, tw = G.tw(n, 1, m) + 8; G.rect(x, y, tw, 18, D[c.to].c); G.txt(n, x + 4, y + (m < 1 ? 12 : 13), { b: true, o: K, s: m }); G.txt(c.dx, x + tw + 5, y + 13, { c: ink, b: ink !== K, s: k }); };
+/** what you missed, one fact each. page counts from 1, go(n) turns to the page that starts at item n - 1, go(0) leaves */
+const missPage = (L, page, go) => {
+  const W = G.W, H = G.H; let y = 30, k = page - 1, n = 0; G.txt('เคสที่โดนตบ', W / 2, 19, { al: 'c', b: true, c: C.gold });
+  for (; k < L.length; k++) { const c = L[k], a = G.wrap(c.q, W - 28), b = G.wrap(c.why, W - 28), h = a.length * 17 + b.length * 16 + 35; if (n && y + h > H - 36) break; G.box(6, y, W - 12, h, '#fffdf4', { lo: '#e5dcc0' }); G.lines(a, 14, y + 17, 17, { c: '#5d6684' }); const yy = y + a.length * 17 + 6; tag(c, 13, yy, K); G.lines(b, 14, yy + 32, 16, { c: '#29366f' }); y += h + 5; n++; }
+  const more = k < L.length; G.btn('back', 8, H - 29, more ? (W - 22) / 2 : W - 16, 22, 'กลับ', () => go(0), { skin: 'dark', b: false, main: !more }); if (more) G.btn('more', 14 + (W - 22) / 2, H - 29, (W - 22) / 2, 22, 'ต่อไป', () => go(k + 1), { main: true });
+};
+/** share card: the department that slapped you most */
+const hater = (d, hard) => {
+  G.box(8, 149, 164, 100, '#fffdf4', { lo: '#e5dcc0' }); G.g.save(); G.g.beginPath(); G.g.rect(9, 150, 162, 97); G.g.clip();
+  if (d) { G.img(headOf(d, { eyes: 'angry', mouth: 'fang' }), 1, 158, { s: 2 }); G.txt('แผนกที่ไม่อยากเห็นหน้าเรา', 90, 162, { al: 'c', c: K, s: G.sm }); const n = nameOf(d, hard), k = G.tw(n, 1) * 2 <= 80 ? 2 : 1; G.txt(n, 131, k === 2 ? 192 : 186, { al: 'c', b: true, s: k, c: D[d].d }); G.bubble(D[d].no[0], 94, 200, 74, { c: C.red2, b: true, s: G.sm }); for (let j = 0; j < 5; j++) { G.rect(89 + j, 212 - j, 6 - j, 1, K); G.rect(89 + j, 212 + j, 6 - j, 1, K); G.rect(90 + j, 213 - j, 6, Math.max(0, 2 * j - 1), '#fff'); } }
+  else { G.img(WM.cat({ coat: 'orange', eyes: 'happy', mouth: 'open', hat: 'crown', wear: 'coat', armL: 1, armR: 1 }), 44, 160, { s: 2 }); G.txt('ไม่มีใครตบกลับเลย', 90, 165, { al: 'c', b: true, c: '#23754a' }); }
+  G.g.restore();
+};
+WM.toss = { headOf, nameOf, tag, missPage, hater };
+
 /* ---------- picking cases ---------- */
+/* the big departments also see the patients of their services (data/wards.js): in these shifts a heart case goes to เมด */
+const POOL = {}, big = d => D[d].hard ? null : D[d].base || d;
+for (const d in WM.CASES) { const b = big(d); if (b) (POOL[b] = POOL[b] || []).push(...WM.CASES[d].map(c => Object.assign({}, c, { to: b, ok: [...new Set((c.ok || []).map(big))].filter(k => k && k !== b) }))); }
 /** the shift for a given day, the same for everyone. Replays the calendar from day 1 so each department always serves the case it has not used for longest */
 const daily = WM.yonDaily = day => {
   const last = {}; let shift;
   for (let d = 1; d <= Math.max(1, day); d++) {
     const r = WM.rng(d * 7919 + 13), guest = GUEST[(d - 1) % 4], corner = r.mix(['ortho', 'ob', 'ped', guest]);
-    const add = (to, easy) => { const E = WM.CASES[to].filter(c => c.easy && last[c.q] !== d), L = easy && E.length ? E : WM.CASES[to].filter(c => last[c.q] !== d), old = Math.min(...L.map(c => last[c.q] || 0)), c = r.pick(L.filter(c => (last[c.q] || 0) === old)); last[c.q] = d; return Object.assign({ to, coat: r.pick(WM.STREET) }, c); };
+    const add = (to, easy) => { const E = POOL[to].filter(c => c.easy && last[c.q] !== d), L = easy && E.length ? E : POOL[to].filter(c => last[c.q] !== d), old = Math.min(...L.map(c => last[c.q] || 0)), c = r.pick(L.filter(c => (last[c.q] || 0) === old)); last[c.q] = d; return Object.assign({ coat: r.pick(WM.STREET) }, c); };
     const list = [...corner.slice(0, 3).map(k => add(k, true)), ...r.mix(['med', 'surg', 'home']).map(k => add(k)), add('er', true), ...r.mix(['er', 'er', corner[3], ...r.mix(['med', 'surg', 'ob', 'ped', 'ortho', guest, 'home']).slice(0, 2)]).map(k => add(k))];
     shift = { guest, list };
   }
@@ -52,7 +74,7 @@ WM.scenes.yon = () => {
       cs = today.list[i]; full = [12, 10, 10, 9, 9, 9, 10, 8, 8, 8, 8, 8][i];
     } else {
       if (lives <= 0) return finish(); if (i && i % 10 === 0) { reshuffle(); WM.A.sfx.open(); banner = { s: 'สลับห้องตรวจ!', t: G.t }; }
-      const ds = open.map(k => slots[k]); let c, n = 0; do { const d = ds[(Math.random() * ds.length) | 0], L = WM.CASES[d]; c = Object.assign({ to: d }, L[(Math.random() * L.length) | 0]); } while (recent.includes(c.q) && n++ < 40);
+      const ds = open.map(k => slots[k]); let c, n = 0; do { const d = ds[(Math.random() * ds.length) | 0], L = POOL[d]; c = Object.assign({}, L[(Math.random() * L.length) | 0]); } while (recent.includes(c.q) && n++ < 40);
       recent.push(c.q); if (recent.length > 60) recent.shift(); cs = Object.assign(c, { coat: WM.STREET[(Math.random() * WM.STREET.length) | 0] }); full = Math.max(3.6, 8 - i * .11); WM.A.rate = Math.min(1.35, 1 + i * .008);
     }
     left = full; phase = 'enter'; t = 0; card = null; self = null; target = null; drag = false; aim = null; const g = geo(); pt = { x: g.cx, y: g.mid, r: 0, k: 1, sx: 1, sy: 1 }; WM.say(cs.q);
@@ -63,7 +85,7 @@ WM.scenes.yon = () => {
     const d = slots[target], p = geo().at[target];
     if (!pt.no) {
       marks.push(1); combo++; mood[d] = { k: 'yes', t: G.t }; i++; t = 0; const up = target === 'UP';
-      G.pop(cs.dx, G.cl(p.cx, 10 + G.tw(cs.dx, 1) / 2, G.W - 10 - G.tw(cs.dx, 1) / 2), up ? p.y + p.h + 22 : p.cy - 14, { c: '#fff', l: up ? 1.5 : 1.1 }); if (combo > 2) G.pop('x' + combo, G.W / 2, geo().mid - 26, { c: C.gold, s: 2, l: .6 });
+      const hw = G.tw(cs.dx, 1) / 2 + 5; G.pop(cs.dx, G.cl(p.cx, hw, G.W - hw), up ? p.y + p.h + 22 : target === 'DN' ? p.y - 4 : p.cy + 2, { c: '#fff', l: up ? 1.4 : .9 }); if (combo > 2) G.pop('x' + combo, G.W / 2, geo().mid - 26, { c: C.gold, s: 2, l: .6 });
       if (up) { phase = 'self'; self = { t: 0, long: mode === 'daily' || marks.length < 12 }; WM.A.sfx.swat(); WM.A.sfx.ok(combo); G.buzz([15, 30, 15, 30, 15]); WM.say('เราจัดการเอง ' + cs.dx); return; }
       G.burst(p.cx, p.cy, [D[d].c, '#fff', C.gold], 16, 110); WM.A.sfx.ok(combo); WM.A.sfx.stamp(); G.buzz(12); phase = 'gone';
     } else { marks.push(0); combo = 0; lives--; hate[d] = (hate[d] || 0) + 1; miss.push(Object.assign({ sent: d }, cs)); mood[d] = { k: 'no', t: G.t }; wrong = d; arm = { d, k: target, t: 0, n: marks.length }; phase = 'smack'; t = 0; WM.A.sfx.boing(); }
@@ -109,7 +131,6 @@ WM.scenes.yon = () => {
 
   /* ---------- drawing ---------- */
   const lineTo = (k, off) => { const g = geo(), a = g.at[k], c = D[slots[k]].c, y = Math.round(a.y + a.h - 9), x = Math.round(g.cx + off), up = k === 'UP', dn = k === 'DN'; if (up || dn) G.rect(x - 1, up ? a.y + a.h : g.mid, 3, up ? g.mid - a.y - a.h : a.y - g.mid, c); else { const x1 = k[0] === 'L' ? a.x + a.w : a.x; G.rect(x - 1, Math.min(y, g.mid + 24), 3, Math.abs(y - g.mid - 24) + 3, c); G.rect(Math.min(x, x1), y, Math.abs(x1 - x) + 2, 3, c); } };
-  const headOf = (d, st) => WM.cat(Object.assign({ pose: 'head', eyes: 'open', mouth: 'flat' }, D[d].cat, st));
   const face = (d, k) => { const m = mood[d], q = m ? G.t - m.t : 9; if (m && q > -.1 && q < (m.k === 'yes' ? .7 : 1.5)) return m.k === 'yes' ? { eyes: 'happy', mouth: 'open' } : { eyes: 'angry', mouth: 'fang' }; if (aim === k) return { eyes: 'wow', mouth: 'o' }; if (Math.sin(G.t * .9 + k.charCodeAt(0) * 3 + k.charCodeAt(1)) > .985) return { eyes: 'shut' }; return {}; };
   /** one department window. o: {op: how far the shutter is up, hot, lean, st: face, key: keyboard hint} */
   const booth = (a, d, o = {}) => {
@@ -131,7 +152,7 @@ WM.scenes.yon = () => {
     G.img(headOf('er', !op ? { eyes: 'shut', mouth: 'flat' } : self ? { eyes: 'angry', mouth: 'smirk' } : no ? { eyes: 'angry', mouth: 'fang' } : hot ? { eyes: 'wow', mouth: 'o' } : q > 0 && q < .9 ? { eyes: 'happy', mouth: 'open' } : { eyes: 'sleepy' }), x + w / 2 - 23, by - 44 + (Math.sin(G.t * (op ? 2.4 : 1.2)) > .4 ? 1 : 0));
     if (!op) for (let j = 0; j < 2; j++) { const f = (G.t * .5 + j / 2) % 1, zx = x + w / 2 + 17 + f * 5, zy = y + 16 - f * 11; G.rect(zx, zy, 4, 1, '#33406f'); G.rect(zx + 2, zy + 1, 1, 1, '#33406f'); G.rect(zx + 1, zy + 2, 1, 1, '#33406f'); G.rect(zx, zy + 3, 4, 1, '#33406f'); }
     G.rect(x - 1, by - 1, w + 2, 21, K); G.rect(x, by, w, 18, op ? held ? C.gold : D.er.c : '#8a94ac'); G.rect(x, by, w, 1, op ? held ? '#fff0b3' : '#ff96a4' : '#b4bdd0'); G.rect(x, by + 16, w, 2, op ? held ? '#d6931c' : D.er.d : '#66718c');
-    G.txt(!op ? 'ER ขอนอน' : hot || teach === 'er' ? 'เราจัดการเอง!' : 'ER เราเอง', x + w / 2, by + (hot || teach === 'er' ? 12 : 13), { al: 'c', b: true, c: op && held ? K : '#fff', o: op && held ? 0 : op ? D.er.d : '#525d7a', s: hot || teach === 'er' ? G.sm : 1 }); keycap('UP', x + w - 12, y - 4);
+    const say = !op ? 'ER ขอนอน' : hot || teach === 'er' ? 'เราจัดการเอง!' : 'ER เราเอง', small = G.tw(say, 1) > w - 3; G.txt(say, x + w / 2, by + (small ? 12 : 13), { al: 'c', b: true, c: op && held ? K : '#fff', o: op && held ? 0 : op ? D.er.d : '#525d7a', s: small ? G.sm : 1 }); keycap('UP', x + w - 12, y - 4);
   };
   const doorDn = () => {
     const a = geo().at.DN, op = open.includes('DN'), { x, y, w, h } = a, m = mood.home, q = m ? G.t - m.t : 9; for (let j = 0; j < 3; j++) G.rect(x + 8, y + j * 4, w - 16, 2, op ? '#8fd6a8' : '#b9c6de');
@@ -139,23 +160,21 @@ WM.scenes.yon = () => {
     G.txt('กลับบ้าน', x + w / 2, y + 26, { al: 'c', b: true, sh: op ? D.home.d : '#525d7a' }); if (mouse && op) { G.box(x + w - 12, y + 5, 13, 14, '#fff'); G.txt('X', x + w - 5, y + 16, { al: 'c', c: K }); } if (aim === 'DN') G.rect(x - 2, y + 9, w + 4, 2, C.gold);
   };
   const drawArm = () => { if (!arm) return; const p = geo().at[arm.k]; if (arm.hit && arm.t - PU.HIT < .2) PU.hit(arm.at[0], arm.at[1], arm.t - PU.HIT, arm.n, { star: 1 }); PU.slap(D[arm.d].cat.coat, p.S, p.T, p.dir || 1, arm.t); };
-  const drawWord = () => { if (arm && arm.hit) PU.hit(arm.at[0], arm.at[1], arm.t - PU.HIT, arm.n, { word: 1 }); };
+  const drawWord = () => { if (arm && arm.hit) PU.hit(arm.at[0], arm.at[1], arm.t - PU.HIT, arm.n, { word: 1, wy: Math.max(arm.at[1] - 20, 132) }); };
   /* special move: the ER cat takes the case */
   const drawSelf = () => {
     if (!self) return; const a = geo().at.UP, W = G.W, L = self.long, t0 = L ? .55 : 0, u = self.t; if (u >= t0 && u < t0 + .42) PU.scuffle(a.cx, a.y + a.h - 14, u); else if (u >= t0 + .42) { const f = G.cl((u - t0 - .42) / .3); G.img(look({ eyes: 'happy', mouth: 'open', hat: 'bandage' }, 'fly'), a.cx - 23 + f * W * .6, a.y + a.h - 50 - Math.sin(f * 3.1) * 24, { r: f * 3 }); }
     if (!L || u > .62) return; const k = E.out(G.cl(u / .1)) * (1 - E.in(G.cl((u - .52) / .1))), y = geo().mid - 14, hh = 27 * k; if (hh < 2) return; G.rect(-9, y - hh - 2, W + 18, hh * 2 + 4, K); G.rect(-9, y - hh, W + 18, hh * 2, C.red); for (let j = 0; j < 9; j++) { const xx = W - ((u * 700 + j * 47) % (W + 60)) + 20, yy = y - hh + 4 + (j * 13) % Math.max(4, hh * 2 - 8); G.rect(xx, yy, 34, 2, j % 2 ? '#ff96a4' : '#fff'); }
     if (k > .7) { G.g.save(); G.g.beginPath(); G.g.rect(0, y - hh, W, hh * 2); G.g.clip(); G.img(headOf('er', { eyes: 'angry', mouth: 'smirk' }), -10 + E.out(G.cl(u / .2)) * 6, y - 60, { s: 2 }); G.g.restore(); G.txt('เราจัดการเอง!', (W + 72) / 2, y + 6, { al: 'c', b: true, c: C.gold, o: K, sh: K, s: G.tw('เราจัดการเอง!', 1) * 4 / 3 < W - 84 ? 4 / 3 : 1 }); }
   };
-  /** coloured department label followed by the diagnosis */
-  const tag = (c, x, y, ink) => { const tw = G.tw(D[c.to].th, 1) + 8; G.rect(x, y, tw, 18, D[c.to].c); G.txt(D[c.to].th, x + 4, y + 13, { b: true }); G.txt(c.dx, x + tw + 5, y + 13, { c: ink, b: ink !== K }); };
   const drawCard = () => {
     const w = G.W - 8, x = 4, y = 26, h = 64; if (phase === 'intro' || phase === 'end') return; G.box(x, y, w, h, card ? '#fff0ee' : C.paper, { lo: card ? '#f2c3c0' : '#e5dcc0', drop: true });
     if (card) {
       const d = card.d; G.img(d ? headOf(d, { eyes: 'angry', mouth: 'fang' }) : look({ pose: 'head', eyes: 'cry', mouth: 'frown' }), x + 1 + (Math.floor(G.t * 20) % 2 && t < .3 ? 1 : 0), y + h - 63);
-      const tx = x + 50, tw = w - 56, L = G.wrap(card.a, tw, true), y1 = y + (h - 20 - L.length * 17) / 2 + 14; L.forEach((l, j) => G.txt(l, tx, y1 + j * 17, { b: true, c: C.red2 }));
-      G.rect(x + 1, y + h - 21, w - 2, 1, K); G.rect(x + 1, y + h - 20, w - 2, 17, D[cs.to].c); G.rect(x + 2, y + h - 3, w - 4, 2, D[cs.to].d); G.txt(`→ ${D[cs.to].th} ${cs.dx}`, x + w / 2, y + h - 7, { al: 'c', b: true, sh: D[cs.to].d }); return;
+      const tx = x + 50, tw = w - 56, L = G.wrap(card.a, tw, true), y1 = y + (h - 22 - L.length * 17) / 2 + 14; G.lines(L, tx, Math.round(y1), 17, { b: true, c: C.red2 });
+      G.rect(x + 1, y + h - 24, w - 2, 1, K); G.rect(x + 1, y + h - 23, w - 2, 20, D[cs.to].d); G.rect(x + 2, y + h - 3, w - 4, 2, D[cs.to].d); const n = `→ ${D[cs.to].th} ${cs.dx}`; G.txt(n, x + w / 2, y + h - 7, { al: 'c', b: true, sh: K, s: G.tw(n, 1) > w - 6 ? G.sm : 1 }); return;
     }
-    G.rect(x + w / 2 - 14, y - 3, 28, 6, K); G.rect(x + w / 2 - 13, y - 2, 26, 4, '#aeb9cc'); G.rect(x + w / 2 - 13, y - 2, 26, 1, '#eef3fb'); const L = G.wrap(cs.q, w - 18), y1 = y + (h - 6 - L.length * 17) / 2 + 15; if (phase !== 'enter' || t > .06) L.forEach((l, j) => G.txt(l, G.W / 2, y1 + j * 17, { al: 'c', c: K }));
+    G.rect(x + w / 2 - 14, y - 3, 28, 6, K); G.rect(x + w / 2 - 13, y - 2, 26, 4, '#aeb9cc'); G.rect(x + w / 2 - 13, y - 2, 26, 1, '#eef3fb'); const L = G.wrap(cs.q, w - 18), y1 = y + (h - 6 - L.length * 17) / 2 + 15; if (phase !== 'enter' || t > .06) G.lines(L, G.W / 2, Math.round(y1), 17, { al: 'c', c: K });
     const k = G.cl(left / full), bw = w - 10; G.rect(x + 5, y + h - 8, bw, 4, '#d8ceb0'); G.rect(x + 5, y + h - 8, bw * k, 4, k > .5 ? '#46b574' : k > .25 ? '#f0a02e' : C.red); WM.paw(x + 5 + bw * k - 7, y + h - 11, K);
   };
   const hud = () => {
@@ -178,7 +197,7 @@ WM.scenes.yon = () => {
   s.draw = () => {
     if (!slots.LT) slots = Object.assign({ LB: today.guest }, HOME_SLOTS); 
     ground(); erDesk(); doorDn();['LT', 'RT', 'LM', 'RM', 'LB', 'RB'].forEach(stall); patient(); drawArm(); drawWord(); drawSelf(); ghost();
-    if (teach && phase === 'play') (teach === 'er' ? ['แตะแมว ER', 'เราจัดการเอง!'] : ['ปัดแมวไป', 'แผนกที่ใช่']).forEach((l, j) => G.txt(l, G.W / 2, geo().at.UP.y + 74 + j * 17, { al: 'c', b: true, c: '#fff', o: '#29366f' }));
+    if (teach && phase === 'play') G.lines(teach === 'er' ? ['แตะแมว ER', 'เราจัดการเอง!'] : ['ปัดแมวไป', 'แผนกที่ใช่'], G.W / 2, geo().at.UP.y + 74, 17, { al: 'c', b: true, c: '#fff', o: '#29366f' });
     if (phase === 'intro') return intro(); if (phase === 'end') return end(); drawCard(); hud();
     if (banner && G.t - banner.t < .9) { const q = G.t - banner.t, k = q < .15 ? q / .15 : q > .75 ? (.9 - q) / .15 : 1, y = geo().mid - 6; G.rect(0, y - 15 * k, G.W, 30 * k, K); G.rect(0, y - 13 * k, G.W, 26 * k, '#29366f'); if (k > .8) G.txt(banner.s, G.W / 2, y + 6, { al: 'c', b: true, c: banner.c || C.gold }); }
   };
@@ -193,7 +212,7 @@ WM.scenes.yon = () => {
   };
   const intro = () => {
     G.homeBtn(); G.muteBtn(); const W = G.W, H = G.H, sp = G.cl((H - 312) / 66), y = Math.round(84 + sp * 10), top = y + 84; WM.floor(-9, y - 12, W + 18, H); G.rect(0, 26, W, y - 38, '#29366f'); G.rect(0, y - 13, W, 2, K); G.txt('โยนเคส', W / 2, 66 + Math.round(sp * 5), { al: 'c', b: true, s: 3, c: '#fff', o: K, sh: '#b8323f' }); rally(y);
-    G.rect(-9, top, W + 18, H, '#1d2550'); G.rect(-9, top, W + 18, 2, K); const g1 = Math.round(5 + sp * 9); let yy = top + g1 + 1; yy += WM.talk('ann', 'พี่แอน', 'ปัดคนไข้ไปให้ถูกแผนก ส่งผิดเขาตบกลับนะคะ', yy, { since }) + g1;
+    G.rect(-9, top, W + 18, H, '#1d2550'); G.rect(-9, top, W + 18, 2, K); const g1 = Math.round(5 + sp * 9); let yy = top + g1 + 1; yy += WM.talk('ann', 'พี่แอน', 'ปัดให้ถูกแผนก ผิดโดนตบนะคะ', yy, { since }) + g1;
     G.btn('go', 8, yy, W - 16, 30, `เริ่มเวรที่ ${day}`, () => begin('daily'), { main: true, pulse: true }); yy += 34 + g1; const half = (W - 22) / 2; G.btn('long', 8, yy, WM.scenes.hard ? half : W - 16, 24, 'เวรยาว', () => begin('endless'), { skin: 'dark' }); if (WM.scenes.hard) G.btn('hard', 14 + half, yy, half, 24, 'ยากสุดสุด', () => WM.go('hard'), { skin: 'red' });
   };
   const tile = (x, y, m) => { G.box(x, y, 18, 18, m === 1 ? '#46b574' : m === 2 ? '#f0a02e' : C.red, { hi: '#ffffff88' }); if (m === 1) { for (let j = 0; j < 3; j++) G.rect(x + 5 + j, y + 9 + j, 2, 2, '#fff'); for (let j = 0; j < 5; j++) G.rect(x + 8 + j, y + 10 - j, 2, 2, '#fff'); } else if (m === 2) { G.rect(x + 8, y + 5, 2, 5, '#fff'); G.rect(x + 8, y + 9, 5, 2, '#fff'); } else WM.paw(x + 3, y + 4, '#fff'); };
@@ -202,30 +221,21 @@ WM.scenes.yon = () => {
     const r = res, d = r.worst, end = r.mode === 'endless', cast = ['ortho', 'ob', 'med', 'surg', 'skin', 'ped'].filter(k => k !== d), at = (r.day || 0) % cast.length;
     WM.cardFrame(end ? 'โยนเคส เวรยาว' : `โยนเคส เวรที่ ${r.day}`, d ? D[d].d : '#23754a', [0, 1, 2, 3].map(i => D[cast[(at + i) % cast.length]].cat));
     G.txt(end ? `${r.ok} ตัว` : `${r.ok}/12`, 90, end ? 118 : 99, { al: 'c', b: true, s: 3, c: '#fff', o: K, sh: K }); if (!end) r.marks.forEach((m, j) => tile(28 + (j % 6) * 21, 108 + (j > 5 ? 20 : 0), m));
-    G.box(8, 149, 164, 100, '#fffdf4', { lo: '#e5dcc0' }); G.g.save(); G.g.beginPath(); G.g.rect(9, 150, 162, 97); G.g.clip();
-    if (d) { G.img(headOf(d, { eyes: 'angry', mouth: 'fang' }), 1, 158, { s: 2 }); G.txt('แผนกที่ไม่อยากเห็นหน้าเรา', 90, 162, { al: 'c', c: K, s: G.sm }); const n = D[d].th, k = G.tw(n, 1) * 2 <= 80 ? 2 : 1; G.txt(n, 131, k === 2 ? 192 : 186, { al: 'c', b: true, s: k, c: D[d].d }); G.bubble(D[d].no[0], 94, 200, 74, { c: C.red2, b: true, s: G.sm }); for (let j = 0; j < 5; j++) { G.rect(89 + j, 212 - j, 6 - j, 1, K); G.rect(89 + j, 212 + j, 6 - j, 1, K); G.rect(90 + j, 213 - j, 6, Math.max(0, 2 * j - 1), '#fff'); } }
-    else { G.img(WM.cat({ coat: 'orange', eyes: 'happy', mouth: 'open', hat: 'crown', wear: 'coat', armL: 1, armR: 1 }), 44, 160, { s: 2 }); G.txt('ไม่มีใครตบกลับเลย', 90, 165, { al: 'c', b: true, c: '#23754a' }); }
-    G.g.restore();
+    hater(d);
   };
   const end = () => {
-    WM.dim(.86); G.homeBtn(); G.muteBtn(); if (page) return answers(); const r = res, W = G.W, H = G.H, cx = W / 2, end = r.mode === 'endless', rk = rank(r.ok), gap = Math.min(10, Math.max(0, Math.floor((H - 312) / 7))); let y = 24 + gap;
-    G.txt(end ? 'หมดแรงแล้ว' : `จบเวรที่ ${r.day}`, cx, y + 12, { al: 'c', b: true, c: C.gold }); const q = G.cl((G.t - since) / .35); G.txt(end ? `${r.ok} ตัว` : `${r.ok}/12`, cx, y + 52 - (1 - E.back(q)) * 12, { al: 'c', b: true, s: 3, c: '#fff', o: K, sh: K }); y += 60 + gap;
+    WM.dim(.86); G.homeBtn(); G.muteBtn(); if (page) return missPage(res.miss, page, n => { page = n; if (!n) since = G.t - 9; }); const r = res, W = G.W, H = G.H, cx = W / 2, end = r.mode === 'endless', rk = rank(r.ok), gap = Math.min(10, Math.max(0, Math.floor((H - 312) / 7))); let y = 24 + gap;
+    G.txt(end ? 'หมดแรงแล้ว' : `จบเวรที่ ${r.day}`, cx, y + 12, { al: 'c', b: true, c: C.gold }); const q = G.cl((G.t - since) / .35); G.txt(end ? `${r.ok} ตัว` : `${r.ok}/12`, cx, y + (end ? 58 : 52) - (1 - E.back(q)) * 12, { al: 'c', b: true, s: 3, c: '#fff', o: K, sh: K }); y += (end ? 67 : 60) + gap;
     G.txt(end ? (r.isBest ? 'สถิติใหม่!' : `สถิติของคุณ ${r.best} ตัว`) : `${rk[1]} (${r.secs} วิ)`, cx, y + 8, { al: 'c', c: '#dfe6ff', b: end && r.isBest }); y += 16 + gap;
     if (!end) { r.marks.forEach((m, j) => { if (G.t - since > .25 + j * .05) tile(cx - 63 + (j % 6) * 21, y + (j > 5 ? 21 : 0), m); }); y += 44 + gap; }
-    if (r.worst) { const d = r.worst; G.box(6, y, W - 12, 62, '#fffdf4', { lo: '#e5dcc0', drop: true }); G.img(headOf(d, { eyes: 'angry', mouth: 'fang' }), 9, y + 10); G.txt(D[d].th, 60, y + 18, { b: true, c: D[d].d }); G.txt('ไม่อยากเห็นหน้าคุณ', 60, y + 36, { c: K }); G.txt(`ตบกลับไป ${r.n} ที`, 60, y + 54, { c: '#6d7694' }); y += 66 + gap; } else y += WM.talk('ann', 'พี่แอน', rk[2], y, { since }) + 6 + gap;
+    if (r.worst) { const d = r.worst; G.box(6, y, W - 12, 62, '#fffdf4', { lo: '#e5dcc0', drop: true }); G.img(headOf(d, { eyes: 'angry', mouth: 'fang' }), 9, y + 10); G.txt(D[d].th, 60, y + 18, { b: true, c: D[d].d }); G.txt('ไม่อยากเห็นหน้าคุณ', 60, y + 36, { c: K }); G.txt(`ตบกลับไป ${r.n} ที`, 60, y + 54, { c: '#5d6684' }); y += 66 + gap; } else y += WM.talk('ann', 'พี่แอน', rk[2], y, { since }) + 6 + gap;
     const by = Math.max(y, H - 102), half = (W - 22) / 2, n = r.miss.length; G.btn('share', 8, by, W - 16, 28, 'อวดลงสตอรี่', () => WM.share({ draw: drawShare, text: text(), file: 'yon-case' }), { main: true });
     G.btn('ans', 8, by + 34, half, 21, n ? `ที่พลาด (${n})` : 'ไม่พลาดเลย', () => { if (n) { page = 1; } }, { skin: 'white', b: false }); G.btn('again', 14 + half, by + 34, half, 21, end ? 'เอาใหม่' : 'เวรยาว', () => begin('endless'), { skin: 'dark', b: false });
-    if (WM.scenes.hard) G.btn('hard', 8, by + 60, W - 16, 23, 'โหมดยากสุดสุด', () => WM.go('hard'), { skin: 'red' }); if (!end) G.txt(`เวรต่อไปอีก ${WM.next()}`, cx, by + 96, { al: 'c', c: '#9fb0dc', s: G.sm });
-  };
-  /* what you missed: one fact each */
-  const answers = () => {
-    const W = G.W, H = G.H, L = res.miss; let y = 30, k = page - 1, n = 0; G.txt('เคสที่โดนตบ', W / 2, 19, { al: 'c', b: true, c: C.gold });
-    for (; k < L.length; k++) { const c = L[k], a = G.wrap(c.q, W - 28), b = G.wrap(c.why, W - 28), h = a.length * 16 + b.length * 16 + 35; if (n && y + h > H - 36) break; G.box(6, y, W - 12, h, '#fffdf4', { lo: '#e5dcc0' }); a.forEach((l, j) => G.txt(l, 14, y + 17 + j * 16, { c: '#6d7694' })); const yy = y + a.length * 16 + 6; tag(c, 13, yy, K); b.forEach((l, j) => G.txt(l, 14, yy + 32 + j * 16, { c: '#29366f' })); y += h + 5; n++; }
-    const more = k < L.length; G.btn('back', 8, H - 29, more ? (W - 22) / 2 : W - 16, 22, 'กลับ', () => { page = 0; since = G.t - 9; }, { skin: 'dark', b: false, main: !more }); if (more) G.btn('more', 14 + (W - 22) / 2, H - 29, (W - 22) / 2, 22, 'ต่อไป', () => { page = k + 1; }, { main: true });
+    if (WM.scenes.hard) G.btn('hard', 8, by + 60, W - 16, 23, 'โหมดยากสุดสุด', () => WM.go('hard'), { skin: 'red' }); if (!end && by + 100 <= H) { G.rect(-9, by + 86, W + 18, H, '#14121f'); G.txt(`เวรต่อไปอีก ${WM.next()}`, cx, by + 97, { al: 'c', c: '#c3cdf0', s: G.sm }); }
   };
   if (phase !== 'intro') { slots = Object.assign({ LB: today.guest }, HOME_SLOTS); open = Object.keys(slots); res = done; since = G.t - 9; } open.forEach(k => { shut[k] = 1; });
   if (phase === 'intro') { slots = Object.assign({ LB: today.guest }, HOME_SLOTS); open = Object.keys(slots); open.forEach(k => { shut[k] = 1; }); } WM.A.music('hub');
-  s.dbg = { get phase() { return phase; }, get slots() { return slots; }, get left() { return left; }, get case() { return cs; }, get marks() { return marks; }, slotOf, geo, begin, toss, get res() { return res; }, get open() { return open; }, share: () => ({ draw: drawShare, text: text() }) };
+  s.dbg = { get phase() { return phase; }, get slots() { return slots; }, get left() { return left; }, get case() { return cs; }, get marks() { return marks; }, slotOf, geo, begin, toss, put(c) { cs = Object.assign({ coat: cs.coat }, c); }, get res() { return res; }, get open() { return open; }, share: () => ({ draw: drawShare, text: text() }) };
   return s;
 };
 })();
