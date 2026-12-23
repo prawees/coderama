@@ -1,10 +1,12 @@
-/* แมวเฉพาะทาง: the twelve microgames. Each one lasts about four seconds and is understood from a single word.
+/* แมวเฉพาะทาง: the eighteen microgames. Each one lasts about four seconds and is understood from a single word.
+   What a good score says about you is in data/asks.js (WM.PLAYS).
 
    cmd    the one-word order                 hint  what to do with your finger
    dur    seconds                            bg    background colour
    init(s, z)   z = {W, H, cx, cy, top, bot} the play area
    tick(s, dt, z)   down/move/up(s, x, y, z)   draw(s, z)
    score(s) -> 0..1                          note(s) -> the line the committee reads out about you
+   keys   a space bar tap counts as down()   multi  a second thumb counts too
    Set s.done = true to finish early. s.t counts up, s.left counts down. */
 (() => {
 const WM = window.WM, G = WM.G, C = G.C, K = C.K, cat = WM.cat, S = WM.A.sfx, cl = G.cl, E = G.ease;
@@ -108,4 +110,84 @@ M.ya = { cmd: 'อย่ากด!', hint: 'อย่ากด', dur: 4.4, bg: '
   init(s) { s.at = null; }, down(s, x, y, z) { if (s.at !== null) return; if (Math.hypot(x - z.cx, (y - z.cy) * 1.1) < 58) { s.at = s.t; S.zap(); G.flash('#ff9aa8', .2); G.kick(8); G.buzz([80, 30, 80]); G.burst(z.cx, z.cy, [C.red, C.gold, '#fff', '#8fdcff'], 40, 190); } }, tick(s) { if (s.at !== null && s.t - s.at > .8) s.done = true; },
   draw(s, z) { const dn = s.at !== null ? 9 : 0, b = mk('redbtn', 116, 104, p => { p.blob(58, 66, 57, 35, '#7a1f30').outline(); }), top = mk('redtop', 104, 80, p => { p.blob(52, 40, 50, 34, '#e4384f').shade('#e4384f', '#a81f36', '#ff8492', 6).outline(); p.blob(36, 24, 14, 5, '#ffc2ca'); }); G.img(b, z.cx - 58, z.cy - 54); G.img(top, z.cx - 52, z.cy - 50 + dn + (s.at === null ? Math.round(Math.sin(G.t * 6) * 1.5) : 0)); const m = s.at !== null ? 'บอกแล้ว' : ['อย่ากด!', 'อย่านะ', 'จริง ๆ กดก็ได้', 'กดสิ ไม่มีใครเห็น', 'หลอกน่ะ อย่ากด'][Math.min(4, Math.floor(s.t / .9))]; G.bubble(m, z.cx - 60, z.top + 8, 120, { tx: z.cx, b: true, c: s.at !== null ? C.red2 : K }); fan({ coat: 'cream', face: ['glasses'], eyes: s.at !== null ? 'shut' : 'side', mouth: 'flat' }, z, 64); },
   score: s => s.at === null ? .86 : cl(s.at / 4.4) * .4, note: s => s.at === null ? 'ไม่กดปุ่มที่ห้ามกด' : `กดปุ่มห้ามกดใน ${s.at.toFixed(1)} วิ` };
+
+/* cardiology: chest compressions on a training dummy. The light keeps 110 a minute, inside the real 100 to 120 */
+const BEAT = 60 / 110;
+M.pum = { cmd: 'ปั๊ม!', hint: 'กดตามจังหวะไฟ', dur: 5.8, bg: '#ee6378', spec: 'cardio', keys: true, multi: true,
+  init(s) { s.taps = []; s.hit = 0; s.h = 0; s.beat = -1; s.last = -1; },
+  down(s, x, y, z) { const n = Math.round(s.t / BEAT), off = Math.abs(s.t - n * BEAT); s.good = off < .14 && n !== s.last; if (s.good) { s.hit++; s.last = n; G.burst(z.cx, z.cy + 6, ['#fff', '#ffd3da'], 5, 70); S.tock(); } else S.tap(); s.taps.push(s.t); s.h = .13; G.buzz(14); G.kick(1.6); },
+  tick(s, dt) { s.h -= dt; const n = Math.floor(s.t / BEAT); if (n !== s.beat) { s.beat = n; S.beep(); } },
+  rate: s => { const a = s.taps.slice(-7); return a.length < 4 ? 0 : Math.round(60 * (a.length - 1) / (a[a.length - 1] - a[0])); },
+  draw(s, z) {
+    const f = (s.t / BEAT) % 1, lit = f < .32, dn = s.h > 0 ? 9 : 0, y = z.cy + 20, r = this.rate(s), hy = z.top + 28;
+    for (let i = 0; i < 3; i++) { const w = lit ? 30 - i * 2 : 24 - i * 2; if (!i) G.disc(z.cx, hy, w * .72 | 0, K); else G.disc(z.cx, hy, (w * .72 | 0), i === 1 ? (lit ? '#ffd24a' : '#7a2436') : (lit ? '#fff3b8' : '#9c3550')); }
+    G.rect(z.cx - 88, y + 30, 176, 12, K); G.rect(z.cx - 87, y + 31, 174, 10, '#dfe7f5'); G.rect(z.cx - 87, y + 38, 174, 3, '#aebad0');
+    const body = mk('dummy', 118, 40, p => p.blob(58, 24, 57, 17, '#8fc7ea', 3).shade('#8fc7ea', '#5b97c2', '#cfeaff', 3).outline().rect(52, 14, 13, 3, '#fff').rect(57, 9, 3, 13, '#fff')); G.g.drawImage(body, 0, 0, 118, 40, z.cx - 46, y - 8 + dn * .7, 118, 40 - dn * .7);
+    G.img(cat({ coat: 'smoke', pose: 'head', eyes: 'shut', mouth: s.h > 0 ? 'o' : 'flat' }), z.cx - 88, y - 14); G.txt('หุ่นฝึก', z.cx + 38, y + 23, { al: 'c', b: true, c: '#fff', o: K, s: G.sm });
+    const arm = mk('cpr', 60, 62, p => { p.line(6, 0, 27, 44, '#e05a5a', 11).line(54, 0, 33, 44, '#e05a5a', 11).shade('#e05a5a', '#b33f45', '#f59087', 2).outline(); const q = new WM.Px(60, 62); q.blob(30, 49, 11, 9, '#fff').shade('#fff', '#cdd3e2', null, 2).outline(); p.put(q).line(26, 53, 26, 56, K).line(31, 54, 31, 57, K).line(36, 53, 36, 56, K); }); G.img(arm, z.cx - 19, y - 62 + dn);
+    label(r ? r + ' ครั้งต่อนาที' : 'ตามไฟนะ', z.cx, y + 62, !r ? '#fff' : r >= 100 && r <= 120 ? '#8df0b4' : C.gold); if (r) label(r < 100 ? 'ช้าไปหน่อย' : r > 120 ? 'เร็วไปนิด' : 'กำลังดี', z.cx, y + 80);
+  }, score: s => { const n = Math.max(3, Math.floor(s.t / BEAT) - 1); return cl(s.hit / Math.max(n, s.taps.length * .92)); },
+  note(s) { const r = this.rate(s); return !r ? 'ลืมปั๊มหัวใจ' : `ปั๊มหัวใจ ${r} ครั้งต่อนาที ` + (r < 100 ? 'ช้าไปหน่อย' : r > 120 ? 'เร็วไปนิด' : 'พอดีเกณฑ์'); } };
+
+/* nephrology: pour to the line. Water can be added, never taken back */
+M.term = { cmd: 'เติม!', hint: 'กดค้าง ปล่อยให้ตรงเส้น', dur: 4.8, bg: '#c4583f', spec: 'nephro',
+  init(s) { s.v = 0; s.f = 0; s.at = .5 + Math.random() * .36; s.end = null; s.went = false; }, ml: s => Math.round((s.v - s.at) * 250),
+  tick(s, dt) { const on = G.ptr.down && s.end === null; if (on && !s.went) s.went = true; s.f += ((on ? .5 + s.v * .3 : 0) - s.f) * Math.min(1, dt * 14); s.v = Math.min(1.04, s.v + s.f * dt); if (on && Math.floor(s.t * 11) !== Math.floor((s.t - dt) * 11)) S.scratch();
+    if (s.end === null && ((s.went && !G.ptr.down && s.f < .02 && s.v > s.at - .05) || s.v >= 1.04)) { s.end = s.t; const d = Math.abs(s.v - s.at); if (d < .06) { S.ok(d < .025 ? 5 : 2); G.burst(z0.cx, z0.cy, ['#fff', '#8fdcff'], 12, 110); } else S.boing(); } if (s.end !== null && s.t - s.end > .5) s.done = true; },
+  draw(s, z) {
+    z0 = z; const w = 74, h = 104, x = z.cx - w / 2 + 14, y = z.cy - 34, top = y + h - 6 - (h - 12) * Math.min(1, s.v), line = Math.round(y + h - 6 - (h - 12) * s.at), on = s.f > .03, d = this.ml(s);
+    if (on) { G.rect(z.cx + 10, z.top + 10, 8, top - z.top - 8, '#58b7f5'); G.rect(z.cx + 11, z.top + 10, 2, top - z.top - 8, '#bfe6ff'); } G.box(z.cx - 12, z.top - 6, 52, 14, '#aeb9cc', { hi: '#e6ecf5', lo: '#7c879d' }); G.box(z.cx + 5, z.top + 6, 18, 9, '#cdd6e4', { lo: '#8c98b0' });
+    G.rect(x - 2, y, w + 4, h + 2, K); G.rect(x, y, w, h, '#d9eef9'); G.rect(x + 2, top, w - 4, y + h - 3 - top, '#58b7f5'); if (s.v > .02) { G.rect(x + 2, top, w - 4, 3, '#a9ddfb'); for (let i = 0; i < 4; i++) G.rect(x + 8 + i * 17 + Math.sin(G.t * 5 + i) * 3, top + 8 + ((G.t * 24 + i * 13) % Math.max(6, y + h - top - 16)), 3, 3, '#bfe6ff'); } G.rect(x + 5, y + 6, 4, h - 16, 'rgba(255,255,255,.65)');
+    for (let i = x - 10; i < x + w + 10; i += 8) G.rect(i, line - 1, 5, 3, s.end !== null && Math.abs(d) <= 12 ? '#2f9e5c' : C.red); for (const k of [-1, 1]) for (let i = 0; i < 5; i++) G.rect(k < 0 ? x - 18 + i : x + w + 17 - i, line - 4 + i, 1, 9 - i * 2, C.gold);
+    G.img(cat({ coat: 'suphalak', hat: 'bean', pose: 'head', eyes: s.end !== null ? (Math.abs(d) <= 12 ? 'happy' : 'wow') : on ? 'wow' : 'big', mouth: s.end !== null && Math.abs(d) > 12 ? 'o' : 'w' }), x - 62, y + h - 44); label(s.end === null ? (s.went && !G.ptr.down ? 'ยังไม่ถึง เติมได้อีก' : 'ถึงเส้นแดงพอดี ๆ') : Math.abs(d) <= 5 ? 'เป๊ะ!' : d > 0 ? `เกินไป ${d} ซีซี` : `ขาดไป ${-d} ซีซี`, z.cx, y + h + 24);
+  }, score: s => cl(1.05 - Math.abs(s.v - s.at) / .17), note(s) { const d = this.ml(s); return !s.went ? 'ลืมเปิดน้ำ' : Math.abs(d) <= 5 ? 'รินน้ำตรงเส้นเป๊ะ ไม่ขาดไม่เกิน' : d > 0 ? `รินน้ำเกินไป ${d} ซีซี` : `น้ำยังขาดอีก ${-d} ซีซี`; } };
+let z0 = { cx: 90, cy: 150 };
+
+/* rehabilitation: left, right, left, right. The same side twice is a stumble */
+M.dern = { cmd: 'เดิน!', hint: 'แตะซ้าย ขวา สลับกัน', dur: 4.6, bg: '#46b574', spec: 'rehab', multi: true,
+  init(s) { s.n = 0; s.side = 0; s.trip = 0; s.fall = 0; s.x = 0; }, tick(s, dt) { s.trip -= dt; s.x += (s.n - s.x) * Math.min(1, dt * 14); },
+  down(s, x, y, z) { if (s.trip > 0) return; if ((x < z.cx ? 0 : 1) === s.side) { s.n++; s.side ^= 1; S.tock(); G.buzz(8); G.puff(z.cx + (s.side ? -10 : 10), z.cy + 50, 3); if (s.n >= 20) { s.done = true; s.fast = s.left; S.ok(4); } } else { s.trip = .42; s.fall++; S.boing(); G.kick(3); } },
+  draw(s, z) {
+    const y = z.cy + 46, off = s.x * 13; G.rect(-9, y, z.W + 18, 26, '#dfe9f7'); G.rect(-9, y, z.W + 18, 2, K); G.rect(-9, y + 25, z.W + 18, 2, K); for (let i = -1; i < z.W / 26 + 2; i++) { const x = i * 26 - off % 26; G.rect(x, y + 2, 1, 23, '#bccde6'); }
+    for (let i = Math.floor(off / 65); i < (off + z.W) / 65 + 1; i++) { const x = i * 65 - off; G.rect(x, y - 34, 4, 34, K); G.rect(x + 1, y - 34, 2, 34, '#fff'); } G.rect(-9, y - 38, z.W + 18, 7, K); G.rect(-9, y - 37, z.W + 18, 5, '#ffd24a'); G.rect(-9, y - 37, z.W + 18, 1, '#fff0a8');
+    const bad = s.trip > 0, im = cat({ coat: 'cream', hat: 'sweat', cast: true, eyes: bad ? 'dizzy' : 'happy', mouth: bad ? 'o' : 'open' }); G.img(im, z.cx - 46, y - 112 - (bad ? 0 : Math.round(Math.abs(Math.sin((s.n - s.x) * 3)) * 6)), { s: 2, r: bad ? .5 * Math.min(1, s.trip * 4) + .001 : (s.side ? .07 : -.07) });
+    G.txt(s.n, z.cx, z.top + 32, { al: 'c', b: true, s: 2, c: '#fff', o: K, sh: K }); const by = Math.min(z.bot - 34, y + 34), w = Math.min(84, z.W / 2 - 10); for (const k of [0, 1]) { const x = k ? z.cx + 4 : z.cx - 4 - w, on = s.side === k && !bad; G.box(x, by + (on ? 0 : 2), w, 30, on ? C.gold : '#fff', { hi: '#fff', lo: on ? '#d6931c' : '#c3cde2', drop: true }); WM.paw(x + 8, by + 9 + (on ? 0 : 2), on ? K : '#8fa0c0'); G.txt(k ? 'ขวา' : 'ซ้าย', x + w / 2 + 8, by + 20 + (on ? 0 : 2), { al: 'c', b: true, c: on ? K : '#6d7694' }); }
+  }, score: s => s.fast !== undefined ? .72 + .28 * cl(s.fast / 1.3) : cl((s.n - 1) / 19) * .8, note: s => `พาเดินได้ ${s.n} ก้าว ` + (s.fall ? `สะดุด ${s.fall} ที` : 'ไม่สะดุดเลย') };
+
+/* pathology: how many white cells among the red ones */
+M.nab = { cmd: 'นับ!', hint: 'เม็ดสีม่วงมีกี่เม็ด', dur: 6.2, bg: '#b06ac0', spec: 'patho',
+  init(s) { const r = WM.rng((Math.random() * 1e9) | 0), P = []; s.n = 4 + ((r() * 5) | 0); let g = 0; while (P.length < s.n + 9 && g++ < 900) { const a = r() * 6.28, d = Math.sqrt(r()) * 49, x = Math.cos(a) * d, y = Math.sin(a) * d; if (P.every(q => Math.hypot(q.x - x, q.y - y) > 17)) P.push({ x, y, w: P.length < s.n, p: r() * 6 }); } s.n = P.filter(q => q.w).length; s.P = P; const o = r() < .5 ? [s.n - 1, s.n + 1] : r() < .5 ? [s.n + 1, s.n + 2] : [s.n - 1, s.n - 2]; s.o = [s.n].concat(o).sort((a, b) => a - b); s.a = null; },
+  draw(s, z) {
+    const cy = z.cy - 34; G.disc(z.cx, cy, 69, K); G.disc(z.cx, cy, 67, '#41508c'); G.disc(z.cx, cy, 63, K); G.disc(z.cx, cy, 62, '#fff1f5');
+    const red = mk('rbc', 17, 17, p => p.blob(8, 8, 6.6, 6.4, '#f7a3b6').shade('#f7a3b6', '#dd7b92', '#ffd0da', 1).blob(8, 8, 2.6, 2.4, '#ffe3ea')), wht = mk('wbc', 21, 21, p => p.blob(10, 10, 8.6, 8.4, '#cdb0ee').shade('#cdb0ee', '#9d7bcb', '#e9dcfa', 1).blob(7.4, 9, 3.6, 3.8, '#6a3fa6').blob(12.6, 11, 3.6, 3.6, '#6a3fa6').line(8, 10, 12, 10, '#6a3fa6', 2).outline('#4a2a7a'));
+    for (const q of s.P) { const x = z.cx + q.x + Math.sin(G.t * 1.7 + q.p) * 1.5, y = cy + q.y + Math.cos(G.t * 1.4 + q.p) * 1.5; if (q.w) G.img(wht, x - 10, y - 10); else G.img(red, x - 8, y - 8); }
+    s.o.forEach((v, i) => G.btn('nb' + i, z.cx - 84 + i * 57, z.cy + 46, 54, 34, String(v), () => { if (s.a !== null) return; s.a = v; s.ok = v === s.n; s.fast = s.left; s.done = true; s.ok ? S.ok(3) : S.bad(); }, { skin: s.a === null ? 'white' : v === s.n ? 'green' : v === s.a ? 'red' : 'white', s: 1 })); if (z.bot - z.cy > 128) fan({ coat: 'smoke', hat: 'cells', face: ['glasses'], eyes: s.a === null ? 'big' : s.ok ? 'happy' : 'dizzy' }, z, 98);
+  }, score: s => s.a === null ? .12 : s.ok ? .62 + .38 * cl(s.fast / 2.8) : Math.abs(s.a - s.n) === 1 ? .3 : .12, note: s => s.a === null ? 'ยังนับเซลล์ไม่จบ' : s.ok ? `นับเซลล์ได้ ${s.n} เม็ด ถูกเป๊ะ` : `นับเซลล์ได้ ${s.a} เม็ด จริง ๆ มี ${s.n}` };
+
+/* prevention: striped-leg mosquitoes, and one innocent butterfly */
+M.top = { cmd: 'ตบ!', hint: 'ยุงให้หมด อย่าโดนผีเสื้อ', dur: 5.2, bg: '#3fa9b8', spec: 'prevent', multi: true,
+  init(s, z) { s.k = 0; s.oops = 0; s.B = Array.from({ length: 7 }, (_, i) => ({ fly: i === 6, a: Math.random() * 6.28, b: Math.random() * 6.28, u: .8 + Math.random() * .7, v: .8 + Math.random() * .7, dead: 0 })); s.clap = null; },
+  at(s, q, z) { const t = s.t * (q.fly ? .7 : 1) + 3; return [z.cx + Math.sin(t * q.u * 1.7 + q.a) * Math.min(84, z.W / 2 - 18) * .72 + Math.sin(t * 3.1 + q.b) * 16, z.cy - 14 + Math.cos(t * q.v * 1.5 + q.b) * 52 + Math.sin(t * 2.6 + q.a) * 14]; },
+  down(s, x, y, z) { let b = null, d = 24; for (const q of s.B) { if (q.dead) continue; const [a, c] = this.at(s, q, z), h = Math.hypot(x - a, y - c) + (q.fly ? 7 : 0); if (h < d) { d = h; b = q; } } s.clap = { x, y, t: s.t }; if (!b) { S.tap(); return; } b.dead = s.t; [b.x, b.y] = this.at(s, b, z); if (b.fly) { s.oops = 1; S.bad(); G.kick(5); G.pop('นั่นผีเสื้อ!', cl(x, 50, z.W - 50), y - 16, { c: '#ffb3bd' }); } else { s.k++; S.swat(); G.buzz(12); G.burst(b.x, b.y, ['#fff', K, '#8fdcff'], 8, 90); G.pop('แปะ!', cl(x, 24, z.W - 24), y - 14, { c: '#fff', l: .5 }); if (s.k === 6) { s.done = true; s.fast = s.left; S.ok(4); } } },
+  draw(s, z) {
+    const up = mk('mos1', 27, 22, p => { p.blob(9, 6, 3, 5.5, '#e8f4fb').blob(16, 6, 3, 5.5, '#e8f4fb'); mosq(p); }), dn = mk('mos2', 27, 22, p => { p.blob(6, 9, 5.5, 2.4, '#e8f4fb').blob(19, 9, 5.5, 2.4, '#e8f4fb'); mosq(p); }), b1 = mk('bf1', 30, 26, p => wings(p, 1)), b2 = mk('bf2', 30, 26, p => wings(p, .45));
+    G.box(z.cx - 34, z.bot - 40, 68, 34, '#7fb7e8', { lo: '#4f86ba', hi: '#cfe8ff' }); G.rect(z.cx - 30, z.bot - 37, 60, 8, '#bfe6ff'); for (let i = 0; i < 4; i++) { const x = z.cx - 24 + i * 15; G.rect(x, z.bot - 26 + Math.sin(G.t * 8 + i) * 2, 2, 7, K); }
+    s.B.forEach((q, i) => { const f = Math.floor(G.t * (q.fly ? 7 : 22) + i) % 2; if (q.dead) { if (s.t - q.dead < .5) { G.img(q.fly ? b1 : dn, q.x - 14, q.y - 11 + (s.t - q.dead) * 90, { r: 2.6 }); } return; } const [x, y] = this.at(s, q, z); G.img(q.fly ? (f ? b1 : b2) : f ? up : dn, x - 14, y - 11); });
+    if (s.clap && s.t - s.clap.t < .14) for (const k of [-1, 1]) { const o = 15 - (s.t - s.clap.t) * 90; G.rect(s.clap.x + k * o - 9, s.clap.y - 9, 18, 18, K); WM.paw(s.clap.x + k * o - 6, s.clap.y - 5, '#fff'); } G.txt(`${s.k}/6`, z.cx, z.top + 22, { al: 'c', b: true, s: 2, c: '#fff', o: K, sh: K });
+  }, score: s => cl((s.k === 6 ? .64 + .36 * cl(s.fast / 2) : s.k / 6 * .6) - s.oops * .2), note: s => `ตบยุงลายได้ ${s.k} ตัว` + (s.oops ? ' กับผีเสื้ออีกหนึ่งตัว' : '') };
+const mosq = p => { p.blob(12.5, 9.5, 3.2, 2.8, '#33324a').line(12, 12, 12, 17, '#33324a', 3).rect(11, 13, 3, 1, '#fff').rect(11, 15, 3, 1, '#fff').line(12, 6, 12, 2, '#33324a'); for (const [a, b] of [[4, 15], [6, 19], [21, 15], [19, 19]]) { p.line(12, 11, a, b, '#33324a'); p.set((12 + a) / 2, (11 + b) / 2, '#fff'); p.set(a, b, '#fff'); } p.set(11, 8, '#ff6b5e').set(14, 8, '#ff6b5e'); };
+const wings = (p, k) => { for (const m of [-1, 1]) p.blob(14.5 + m * 7 * k, 8, 6.5 * k + .6, 7, '#ff9ac0').blob(14.5 + m * 6 * k, 18, 5 * k + .6, 5, '#ffd24a'); p.rect(14, 4, 2, 18, '#5b46a3').line(14, 4, 11, 0, '#5b46a3').line(15, 4, 18, 0, '#5b46a3').outline(); };
+
+/* plastic surgery: somebody cut the ward poster in strips. Stop each strip when it lines up */
+const CUT = [[44, 64], [33, 44], [21, 33], [4, 21]];
+M.pe = { cmd: 'จัด!', hint: 'แตะตอนรูปตรงกัน', dur: 5.6, bg: '#ff8fba', spec: 'plastic', keys: true, multi: true,
+  init(s) { s.i = 1; s.off = [0, null, null, null]; s.ph = [0, Math.random() * 6, Math.random() * 6, Math.random() * 6]; s.end = null; }, at: (s, i) => s.off[i] !== null ? s.off[i] : Math.sin(s.t * (3 + i * .45) + s.ph[i]) * 30, sum: s => s.off.reduce((a, b) => a + (b === null ? 26 : Math.abs(b)), 0) / 3,
+  down(s, x, y, z) { if (s.i > 3) return; const v = Math.round(this.at(s, s.i)); s.off[s.i] = v; s.i++; G.kick(2); G.buzz(12); if (Math.abs(v) <= 3) { S.ok(s.i); G.burst(z.cx, z.cy, ['#fff', C.gold], 10, 90); G.pop('ตรง!', z.cx + 62, z.cy - 30, { l: .5 }); } else S.stamp(); if (s.i > 3) s.end = s.t; }, tick(s) { if (s.end !== null && s.t - s.end > .55) s.done = true; },
+  draw(s, z) {
+    const im = cat({ coat: 'wichian', hat: 'beret', wear: 'pink', eyes: s.end !== null ? 'happy' : 'open', mouth: 'w' }), x = z.cx - 46, y = z.cy - 78; G.box(z.cx - 66, y - 10, 132, 140, '#c98a3a', { hi: '#ffe08a', lo: '#8a5a1c', drop: true }); G.box(z.cx - 58, y - 2, 116, 124, '#eaf3ff', { hi: '#fff', lo: '#c9d6ea' }); for (let j = y + 4; j < y + 118; j += 6) G.rect(z.cx, j, 1, 3, '#a9c0de');
+    const g = G.g; g.save(); g.beginPath(); g.rect(z.cx - 57, y - 1, 114, 121); g.clip(); CUT.forEach(([a, b], i) => { g.globalAlpha = i > s.i ? .4 : 1; g.drawImage(im, 0, a, 46, b - a, x + Math.round(this.at(s, i)), y + a * 2 - 8, 92, (b - a) * 2); g.globalAlpha = 1; }); g.restore();
+    if (s.i <= 3) { const [a, b] = CUT[s.i], my = y + (a + b) - 8; for (const k of [-1, 1]) for (let i = 0; i < 7; i++) { const w = 13 - i * 2, q = z.cx + k * (74 + Math.sin(G.t * 9) * 2) - k * i; G.rect(q, my - (w >> 1), 1, w, '#fff'); } }
+    label(s.i <= 3 ? `แตะ! เหลืออีก ${4 - s.i} ชิ้น` : this.sum(s) <= 3 ? 'ตรงเป๊ะ' : this.sum(s) <= 9 ? 'มีสไตล์ดี' : 'ศิลปะมาก', z.cx, y + 148);
+  }, score(s) { return cl(1.06 - this.sum(s) / 17); }, note(s) { const d = this.sum(s); return s.i <= 3 ? `จัดรูปได้ ${s.i - 1} จาก 3 ชิ้น` : d <= 3 ? 'จัดรูปได้ตรงเป๊ะ' : d <= 9 ? 'จัดรูปเอียงนิดเดียว มีสไตล์ดี' : 'ได้งานศิลปะสมัยใหม่มาหนึ่งชิ้น'; } };
+Object.assign(M.tok, { keys: true, multi: true }); M.chok.keys = M.ya.keys = true;
 })();

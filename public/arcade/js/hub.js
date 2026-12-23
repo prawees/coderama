@@ -20,8 +20,8 @@ const GAMES = [
     art: (x, y, t, w, h) => { G.box(x + 1, y + 7, 44, 47, '#fdfdf6', { lo: '#dfe0d2' }); G.rect(x + 2, y + 8, 42, 6, '#d5e6fa'); const n = Math.floor((t * 26) % 74); for (let i = 0; i < Math.min(n, 48); i++) { const q = i / 48; G.rect(x + 6 + q * 33, y + 30 + Math.sin(i * .62) * 7 * (1 - q * .7), 2, 2, '#1c2f86'); } G.img(cat({ coat: 'silver', face: ['glasses'], pose: 'head', eyes: n > 50 ? 'dizzy' : 'side', mouth: n > 50 ? 'o' : 'flat' }), x + w - 44, y + Math.min(11, h - 40)); },
     stat: () => { const v = WM.save.get('rd'); return v && v.day === WM.day() ? [`ได้ ${v.pts}/100`, 1] : ['คืนนี้มี 10 ใบ', 0]; } },
   { id: 'chapo', th: 'แมวเฉพาะทาง', sub: ['รู้เลยว่าต่ออะไร', 'ต่ออะไรดี'], c: '#8a6fd0', d: '#523c94',
-    art: (x, y, t, w) => { const L = ['ortho', 'skin', 'ped', 'surg', 'ob', 'radio'], i = Math.floor(t / 1.6) % 6, f = Math.min(1, (t / 1.6 % 1) * 5), pop = id => { const c = WM.SPECS[id].cat; return cat(Object.assign({}, c)); }; G.img(pop(L[(i + 1) % 6]), x + w - 49, y - 3); G.img(pop(L[i]), x - 1, y - 3 + (1 - G.ease.back(f)) * 14); },
-    stat: () => { const n = Object.keys(WM.save.get('cats', {})).length; return n ? [`เจอ ${n}/13 ตัว`, 1] : ['มีแมว 13 ตัว', 0]; } }];
+    art: (x, y, t, w) => { const L = ['ortho', 'cardio', 'ped', 'uro', 'ob', 'gi', 'skin', 'prevent', 'surg', 'neuro'], n = L.length, i = Math.floor(t / 1.6) % n, f = Math.min(1, (t / 1.6 % 1) * 5), pop = id => { const c = WM.SPECS[id].cat; return cat(Object.assign({}, c)); }; G.img(pop(L[(i + 1) % n]), x + w - 49, y - 3); G.img(pop(L[i]), x - 1, y - 3 + (1 - G.ease.back(f)) * 14); },
+    stat: () => { const n = Object.keys(WM.save.get('cats', {})).length, all = Object.keys(WM.SPECS).length; return n ? [`เจอ ${n}/${all} ตัว`, 1] : [`มีแมว ${all} ตัว`, 0]; } }];
 
 WM.scenes.hub = () => {
   const s = { title: 'เวรแมว' }, born = G.t, order = WM.rng((Math.random() * 1e9) | 0).mix(WM.NEWS); let credits = false, ask = false, walk = [], next = 0;
