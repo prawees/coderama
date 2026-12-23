@@ -1,125 +1,126 @@
 /* แมวเฉพาะทาง: what every round says about you. First the quick questions between microgames. Three answers each, none of them wrong.
-   One answer per line:  what you pick | what the committee mutters | traits it shows | specialties that perk up
-   Traits are the ones in data/specialties.js, 1 to 3 points. Keep an answer under about 26 letters: people have six seconds. */
+   One answer per line:  what you pick | what the committee mutters | traits it shows | specialties that perk up | the reason on the result page
+   Traits are the ones in data/specialties.js, 1 to 3 points. Keep an answer under about 26 letters: people have six seconds.
+   The reason is read later, without the question next to it, so it has to be a whole sentence about what you did. */
 (() => {
 const W = s => Object.fromEntries((s || '').trim().split(' ').filter(Boolean).map(q => [q.slice(0, -1), +q.slice(-1)]));
 const RAW = `
 ตีสาม โทรศัพท์เวรดัง
-รับก่อนดังครั้งที่สอง|มือไวกว่าสติ|acute3 pace3|er1 ob2
-สั่งแล็บก่อนลืมตา|ตายังปิด แต่สมองเปิดแล้ว|cognitive3 diagnostic1 chronic1|med2
-ฝันว่ารับไปแล้ว|ฝันดีนะ|control2 behindScenes2|skin2 radio1
+รับก่อนดังครั้งที่สอง|มือตื่นแล้ว สติยังไม่ตื่น|acute3 pace3|er1 ob2|โทรศัพท์เวรดังตอนตีสาม รับทันที
+สั่งแล็บก่อนลืมตา|ตายังปิด แต่สมองเปิดแล้ว|cognitive3 diagnostic1 chronic1|med2|สั่งแล็บตอนตีสามได้ ทั้งที่ยังไม่ลืมตา
+ฝันว่ารับไปแล้ว|ฝันดีนะ|control2 behindScenes2|skin2 radio1|โทรศัพท์เวรดัง แต่ฝันว่ารับไปแล้ว
 
 พัดลมที่หอพัง
-แกะซ่อมเองทั้งตัว|ซ่อมเสร็จ เหลือน็อตสองตัว|technical3 procedural2|eye1 uro1 nsx1
-อ่านคู่มือจนจบเล่ม|คนแรกของโลกที่อ่านจบ|depth3 cognitive2 research1|neuro2 nephro1
-ตบหนึ่งที|ติดเลย|action3 pace1|ortho3
+แกะซ่อมเองทั้งตัว|ซ่อมเสร็จ เหลือน็อตสองตัว|technical3 procedural2|eye1 uro1 nsx1|พัดลมพัง ก็แกะซ่อมเองทั้งตัว
+อ่านคู่มือจนจบเล่ม|คนแรกของโลกที่อ่านจบ|depth3 cognitive2 research1|neuro2 nephro1|พัดลมพัง ก็นั่งอ่านคู่มือจนจบเล่ม
+ตบหนึ่งที|ติดเลย|action3 pace1|ortho3|พัดลมพัง ตบทีเดียวติดเลย
 
 ว่างสิบนาที ทำอะไรดี
-งีบ|หลับไปตั้งแต่พยางค์แรก|control3|anes3
-กินข้าวสองมื้อรวด|มื้อเช้ากับมื้อเที่ยง จบในคำเดียว|pace3 action2 acute1|surg3
-ไปคุยกับยายเตียงห้า|ได้มะม่วงมาสองลูก|relationship3 empathy2 holistic2|fammed2
+งีบ|หลับไปก่อนตอบเสร็จอีก|control3|anes3|ว่างสิบนาทีเมื่อไหร่ งีบเมื่อนั้น
+กินข้าวเช้ากับเที่ยงรวบเลย|สิบนาทีสองมื้อ ไวมาก|pace3 action2 acute1|surg3|กินข้าวเช้ากับข้าวเที่ยง จบในสิบนาที
+ไปคุยกับยายเตียงห้า|ได้มะม่วงมาสองลูก|relationship3 empathy2 holistic2|fammed2|มีเวลาว่างก็ไปนั่งคุยกับยายเตียงห้า
 
 เลือกพลังพิเศษหนึ่งอย่าง
-มองทะลุทุกอย่าง|แนะนำให้ดูอาการประกอบ|imaging3 diagnostic2|radio3
-หยุดเวลาได้|จะเอาไว้นอนใช่ไหม|control3 crisis2|anes1 cvt3
-รู้ว่าใครไม่โอเค|ถึงเขาจะบอกว่าไม่เป็นไร|empathy3 counseling3|psych3
+มองทะลุได้ทุกอย่าง|แบบนี้เครื่องเอกซเรย์ตกงาน|imaging3 diagnostic2|radio3|อยากมีพลังมองทะลุได้ทุกอย่าง
+หยุดเวลาได้|จะเอาไว้นอนใช่ไหม|control3 crisis2|anes1 cvt3|อยากมีพลังหยุดเวลา
+รู้ว่าใครไม่โอเค|ต่อให้เขาบอกว่าไม่เป็นไร|empathy3 counseling3|psych3|อยากรู้ว่าใครไม่โอเค แม้เขาจะไม่บอก
 
 สามเตียงหนักพร้อมกัน
-วิ่งไปเตียงที่เงียบที่สุด|ถูก เตียงเงียบน่าห่วงสุด|crisis3 acute3 diagnostic1|er3
-แบ่งงานแล้วสั่งทีละคน|เสียงดังฟังชัด|control2 strategy3 teamwork3|prevent1 anes1 cvt1
-โทรหาเพื่อนทุกแผนก|เพื่อนเยอะได้เปรียบ|breadth3 relationship2 teamwork1|fammed1 med2
+วิ่งไปเตียงที่เงียบที่สุด|ใช่เลย เตียงเงียบน่าห่วงสุด|crisis3 acute3 diagnostic1|er3|สามเตียงหนัก วิ่งไปเตียงที่เงียบก่อน
+แบ่งงานแล้วสั่งทีละคน|เสียงดังฟังชัด|control2 strategy3 teamwork3|prevent1 anes1 cvt1|สามเตียงหนัก แต่แบ่งงานให้ทีมได้ครบ
+โทรหาเพื่อนทุกแผนก|เพื่อนเยอะได้เปรียบ|breadth3 relationship2 teamwork1|fammed1 med2|สามเตียงหนัก แต่มีเพื่อนให้โทรหาทุกแผนก
 
 เจอคนไข้เก่าที่ตลาด
-ได้ผักกลับบ้านสองถุง|ตู้เย็นเต็มตลอดปี|relationship3 holistic2 breadth1|fammed3
-จำหน้าไม่ได้ แต่จำฟิล์มได้|ปอดขวาสวยมาก|imaging3 behindScenes2 diagnostic1|radio2
-ขอดูแผลหน่อย|แผลสวยจนแม่ค้าปรบมือ|procedural3 action2|plastic3 surg1
+ได้ผักกลับบ้านสองถุง|ตู้เย็นเต็มตลอดปี|relationship3 holistic2 breadth1|fammed3|เจอคนไข้เก่าทีไร ได้ผักกลับบ้านทุกที
+จำหน้าไม่ได้ แต่จำฟิล์มได้|ปอดขวาสวยมาก ลืมไม่ลง|imaging3 behindScenes2 diagnostic1|radio2|จำหน้าคนไข้ไม่ได้ แต่จำฟิล์มได้
+ขอดูแผลหน่อย|แผลสวยจนแม่ค้าปรบมือ|procedural3 action2|plastic3 surg1|เจอคนไข้เก่าที่ตลาด ขอดูแผลก่อนเลย
 
 อยากได้ห้องทำงานแบบไหน
-ห้องมืด แอร์เย็น|ใครเปิดไฟ|imaging2 behindScenes3|radio2 eye2
-ห้องผ่าตัด เปิดเพลงได้|ดมยาขอเปลี่ยนเพลง|procedural3 technical2|ortho1 surg1 nsx1
-ห้องที่มีของเล่นเต็มพื้น|เหยียบตัวต่อก็ไม่ร้อง|empathy2 relationship2 prevention2|ped3
+ห้องมืด แอร์เย็น|ใครเปิดไฟ ปิดเดี๋ยวนี้|imaging2 behindScenes3|radio2 eye2|ชอบห้องทำงานมืด ๆ แอร์เย็น ๆ
+ห้องผ่าตัด เปิดเพลงได้|หมอดมยาขอเปลี่ยนเพลง|procedural3 technical2|ortho1 surg1 nsx1|ชอบทำงานในห้องที่เปิดเพลงได้
+ห้องที่มีของเล่นเต็มพื้น|เหยียบตัวต่อทุกวัน ชินแล้ว|empathy2 relationship2 prevention2|ped3|ชอบห้องทำงานที่มีของเล่นเต็มพื้น
 
 อ่านหนังสือสอบแบบไหน
-อ่านคืนเดียวจบ|จบหนังสือหรือจบคนอ่าน|pace3 crisis2|er1 ob2
-อ่านถึงเชิงอรรถ|เจอคำผิดหน้า 412|depth3 research3|patho2 neuro1
-ติวให้เพื่อนทั้งห้อง|เพื่อนผ่านหมด ตัวเองเสียงแหบ|teamwork3 population2 relationship1|prevent2 rehab1
+อ่านคืนเดียวจบ|หนังสือจบ หรือคนอ่านจบก่อน|pace3 crisis2|er1 ob2|อ่านหนังสือสอบทั้งเล่ม จบในคืนเดียว
+อ่านถึงเชิงอรรถ|เจอคำผิดที่หน้า 412 ด้วย|depth3 research3|patho2 neuro1|อ่านหนังสือละเอียดถึงเชิงอรรถ
+ติวให้เพื่อนทั้งห้อง|เพื่อนผ่านหมด ตัวเองเสียงแหบ|teamwork3 population2 relationship1|prevent2 rehab1|ก่อนสอบ นั่งติวให้เพื่อนทั้งห้อง
 
 เจอแมวจรหน้าตึก
-อุ้มเลย ไม่ถามก่อน|โดนข่วน ไปฉีดวัคซีนด้วยนะ|action3 acute1|ortho1 surg1
-นั่งคุยด้วยสิบนาที|แมวเล่าหมดเลย|counseling3 empathy2 relationship1|psych3
-พาไปฉีดวัคซีนทั้งซอย|ซอยนี้ปลอดภัยแล้ว|prevention3 population3 strategy1|prevent3
+อุ้มเลย ไม่ถามก่อน|โดนข่วน ไปฉีดวัคซีนด้วยนะ|action3 acute1|ortho1 surg1|เจอแมวจร อุ้มเลยไม่ถามก่อน
+นั่งคุยด้วยสิบนาที|แมวเล่าให้ฟังหมดเลย|counseling3 empathy2 relationship1|psych3|นั่งคุยกับแมวจรได้เป็นสิบนาที
+พาแมวทั้งซอยไปฉีดวัคซีน|ซอยนี้ปลอดภัยแล้ว|prevention3 population3 strategy1|prevent3|พาแมวทั้งซอยไปฉีดวัคซีน
 
 เสียงไหนฟังแล้วสบายใจ
-ติ๊ด... ติ๊ด... ติ๊ด...|ขอให้ดังแบบนี้ไปเรื่อย ๆ|control3 crisis2|anes2 cardio2
-เสียงเลื่อย|ช่างไม้ก็ชอบเหมือนกัน|procedural3 technical2 action2|ortho3
-เสียงพลิกหน้าหนังสือ|หน้าต่อไปสนุกกว่าเดิม|cognitive3 depth2|med1 neuro2
+ติ๊ด... ติ๊ด... ติ๊ด...|ขอให้ดังแบบนี้ไปเรื่อย ๆ|control3 crisis2|anes2 cardio2|ได้ยินเสียงติ๊ด ๆ สม่ำเสมอแล้วสบายใจ
+เสียงเลื่อย|ไปเปิดร้านเฟอร์นิเจอร์ได้เลย|procedural3 technical2 action2|ortho3|ได้ยินเสียงเลื่อยแล้วสบายใจ
+เสียงพลิกหน้าหนังสือ|อีกหน้าเดียว แล้วจะนอนจริง ๆ|cognitive3 depth2|med1 neuro2|ได้ยินเสียงพลิกหน้าหนังสือแล้วสบายใจ
 
 ในกระเป๋าเสื้อกาวน์มีอะไร
-สติกเกอร์กับฟองสบู่|หมดก่อนเที่ยงทุกวัน|relationship2 empathy2 prevention1 holistic1|ped3
-ไฟฉายสามกระบอก|ติดอยู่หนึ่งกระบอก|diagnostic3 technical1|neuro1 ent3 eye1
-ขนมปังเมื่อวาน|ยังนุ่มอยู่ แปลกมาก|pace2 crisis2 breadth1|er2 ob1
+สติกเกอร์กับฟองสบู่|หมดก่อนเที่ยงทุกวัน|relationship2 empathy2 prevention1 holistic1|ped3|พกสติกเกอร์กับฟองสบู่ไว้ในเสื้อกาวน์
+ไฟฉายสามกระบอก|เปิดติดอยู่กระบอกเดียว|diagnostic3 technical1|neuro1 ent3 eye1|พกไฟฉายสามกระบอก เผื่อไม่ติด
+ขนมปังเมื่อวาน|ยังนุ่มอยู่ แปลกมาก|pace2 crisis2 breadth1|er2 ob1|พกขนมปังของเมื่อวานไว้ในเสื้อกาวน์
 
-ได้ยินคำว่า “แป๊บเดียว”
-พกหนังสือไปด้วยหนึ่งเล่ม|อ่านจบไปสองบท|depth2 cognitive2 chronic2|nephro2 med1
-ใส่ถุงมือรอแล้ว|ยังไม่มีใครเรียกเลย|action3 procedural2 pace1|uro2 gi1 surg1
-ดูนาฬิกาแล้วจดไว้|แป๊บเดียวเท่ากับ 94 นาที|control2 research2 behindScenes1|patho1 prevent1 skin1
+พี่บอกว่า “เคสนี้แป๊บเดียว”
+พกหนังสือไปด้วยหนึ่งเล่ม|อ่านจบไปสองบท|depth2 cognitive2 chronic2|nephro2 med1|พี่บอกว่าแป๊บเดียว แต่พกหนังสือไปอ่านรอ
+ใส่ถุงมือรอแล้ว|ยังไม่มีใครเรียกเลย|action3 procedural2 pace1|uro2 gi1 surg1|ใส่ถุงมือรอ ทั้งที่ยังไม่มีใครเรียก
+ดูนาฬิกาแล้วจดไว้|สรุปว่าแป๊บเดียวคือ 94 นาที|control2 research2 behindScenes1|patho1 prevent1 skin1|คอยจับเวลาว่า “แป๊บเดียว” นานกี่นาที
 
 โต๊ะทำงานเป็นแบบไหน
-เรียงปากกาตามสี|ใครยืมไปแท่งหนึ่ง รู้นะ|control3 technical2|eye3 plastic1
-รก แต่รู้ว่าอะไรอยู่ไหน|ห้ามใครเก็บให้เด็ดขาด|breadth3 cognitive1|med2 fammed1
-มีโต๊ะด้วยเหรอ|ไม่ได้นั่งมาสองวันแล้ว|action2 acute2 crisis1 pace1|er1 surg2
+เรียงปากกาตามสี|ใครหยิบไปหนึ่งแท่ง รู้นะ|control3 technical2|eye3 plastic1|เรียงปากกาบนโต๊ะตามสี
+รก แต่รู้ว่าอะไรอยู่ไหน|ห้ามใครมาเก็บให้เด็ดขาด|breadth3 cognitive1|med2 fammed1|โต๊ะรก แต่รู้ว่าอะไรอยู่ตรงไหน
+มีโต๊ะด้วยเหรอ|ไม่ได้นั่งมาสองวันแล้ว|action2 acute2 crisis1 pace1|er1 surg2|ยุ่งจนลืมไปแล้วว่ามีโต๊ะทำงาน
 
 เพื่อนบ่นว่าปวดท้อง
-กดท้องเลย เจ็บไหม|เจ็บเพราะโดนกดนี่แหละ|action2 acute2 procedural2|surg3
-ถามย้อนไปถึงมื้อวันศุกร์|เจอแล้ว บุฟเฟต์ชานม|diagnostic3 cognitive2|gi3 med1
-ถามว่าพรุ่งนี้สอบอะไร|นั่นไง ว่าแล้ว|counseling2 holistic3 empathy1|psych1 fammed2
+กดท้องเลย เจ็บไหม|เจ็บเพราะโดนกดนี่แหละ|action2 acute2 procedural2|surg3|เพื่อนปวดท้อง ก็กดท้องให้เลย
+ถามย้อนไปถึงมื้อวันศุกร์|เจอตัวการแล้ว บุฟเฟต์ชานม|diagnostic3 cognitive2|gi3 med1|เพื่อนปวดท้อง ถามย้อนไปถึงมื้อวันศุกร์
+ถามว่าพรุ่งนี้สอบอะไร|นั่นไง มีสอบจริงด้วย|counseling2 holistic3 empathy1|psych1 fammed2|เพื่อนปวดท้อง เดาได้เลยว่ามีสอบ
 
 ซื้อของขวัญให้ตัวเอง
-กล้องตัวใหม่|เอาไว้ส่องอะไรนะ|technical2 diagnostic2 procedural1|gi3 uro1
-รองเท้าวิ่ง|ใส่วิ่งไปวอร์ด|holistic2 prevention2 support1|rehab3 cardio1
-หมอนใบใหญ่|หลับก่อนแกะห่อ|control2 chronic1|anes2 nsx1
+กล้องตัวใหม่|กล้องถ่ายรูปหรือกล้องส่องท้อง|technical2 diagnostic2 procedural1|gi3 uro1|ของขวัญให้ตัวเองคือกล้องตัวใหม่
+รองเท้าวิ่ง|สุดท้ายก็ใส่วิ่งไปวอร์ด|holistic2 prevention2 support1|rehab3 cardio1|ของขวัญให้ตัวเองคือรองเท้าวิ่ง
+หมอนใบใหญ่|หลับไปก่อนแกะห่ออีก|control2 chronic1|anes2 nsx1|ของขวัญให้ตัวเองคือหมอนใบใหญ่
 
 งานแบบไหนชื่นใจที่สุด
-เสร็จแล้วเห็นผลวันนั้น|ถ่ายรูปก่อนกับหลังไว้ด้วย|procedural3 action2|plastic2 eye1 ortho1
-ดูแลกันไปยาว ๆ|เจอกันอีกทีสามเดือนหน้า|chronic3 relationship3|nephro3 rehab1
-ไม่มีใครเห็น แต่ขาดไม่ได้|เหมือนปลั๊กไฟ|behindScenes3 support3|patho3 anes1
+ทำแล้วเห็นผลวันนั้นเลย|อย่าลืมถ่ายรูปก่อนกับหลังนะ|procedural3 action2|plastic2 eye1 ortho1|ชอบงานที่ทำแล้วเห็นผลวันนั้นเลย
+ดูแลกันไปยาว ๆ|งั้นนัดอีกทีสามเดือนหน้า|chronic3 relationship3|nephro3 rehab1|ชอบดูแลคนไข้กันไปยาว ๆ
+อยู่เบื้องหลัง แต่ขาดไม่ได้|ลาวันเดียว ทั้งตึกโทรหา|behindScenes3 support3|patho3 anes1|ชอบงานเบื้องหลังที่ใครก็ขาดไม่ได้
 
 ทำงานกลุ่ม ได้หน้าที่อะไร
-หัวหน้ากลุ่มแบบไม่ตั้งใจ|แค่ถามว่าใครทำอะไรบ้าง|strategy3 teamwork2 control1|prevent2 cvt1
-หาข้อมูลจนเกินที่ต้องใช้|อ้างอิง 84 รายการ|research3 depth2|patho1 neuro1 nephro1
-คนปลอบหัวหน้ากลุ่ม|สำคัญกว่าที่คิด|support3 empathy2 counseling2|psych2 rehab2
+หัวหน้ากลุ่มแบบไม่ตั้งใจ|แค่ถามว่าใครทำอะไร ก็โดนเลย|strategy3 teamwork2 control1|prevent2 cvt1|ทำงานกลุ่มทีไร ได้เป็นหัวหน้าทุกที
+หาข้อมูลจนเกินที่ต้องใช้|อ้างอิง 84 รายการ อาจารย์ขอ 5|research3 depth2|patho1 neuro1 nephro1|หาข้อมูลมาเยอะเกินที่ต้องใช้เสมอ
+คนปลอบหัวหน้ากลุ่ม|ตำแหน่งนี้สำคัญกว่าที่คิด|support3 empathy2 counseling2|psych2 rehab2|ทำงานกลุ่ม เป็นคนคอยปลอบหัวหน้า
 
 รถติดไฟแดงมาสิบนาที
-นับจังหวะไฟจนรู้รอบ|อีก 14 วิเขียว|diagnostic2 cognitive2|cardio3
-ลงเดิน|ถึงก่อนรถ|holistic2 action1 support1|rehab3
-ภาวนาว่าอย่าเพิ่งปวดฉี่|ปวดเพราะคำนี้แหละ|control1 acute1 chronic1|uro3 nephro1
+นับจังหวะไฟจนรู้รอบ|อีก 14 วิ ไฟเขียวแน่|diagnostic2 cognitive2|cardio3|รถติดไฟแดง ก็นับจังหวะไฟจนรู้รอบ
+ลงเดินเลย|ถึงก่อนรถอีก|holistic2 action1 support1|rehab3|รถติดนัก ลงเดินเองก็ได้
+ภาวนาว่าอย่าเพิ่งปวดฉี่|พูดขึ้นมาก็ปวดเลย|control1 acute1 chronic1|uro3 nephro1|รถติดทีไร กลัวปวดฉี่ทุกที
 
 สั่งก๋วยเตี๋ยวแบบไหน
-ไม่ใส่น้ำปลา ไม่ปรุง|ไตยิ้มกว้างมาก|prevention2 chronic2|nephro3 cardio1
-พิเศษ ใส่ทุกอย่าง เอาเร็ว|หมดก่อนเก้าอี้ร้อน|breadth2 pace2 action1|surg1 er1 gi2
-แยกน้ำ แยกเส้น แยกผัก|เรียงเป็นชั้นสวยมาก|control2 technical1 depth1|patho2 skin2
+ไม่ใส่น้ำปลา ไม่ปรุงเพิ่ม|ไตฝากมาขอบคุณ|prevention2 chronic2|nephro3 cardio1|กินก๋วยเตี๋ยวไม่ใส่น้ำปลาเลย
+พิเศษ ใส่ทุกอย่าง เอาเร็ว|กินหมดก่อนเก้าอี้ร้อน|breadth2 pace2 action1|surg1 er1 gi2|สั่งก๋วยเตี๋ยวพิเศษ ใส่ทุกอย่าง เอาเร็ว
+แยกน้ำ แยกเส้น แยกผัก|จัดเรียงสวยจนไม่กล้ากิน|control2 technical1 depth1|patho2 skin2|กินก๋วยเตี๋ยวแบบแยกน้ำ แยกเส้น แยกผัก
 
 ถ่ายรูปหมู่ ยืนตรงไหน
-เป็นคนจัดแถว|คนซ้ายขยับเข้ามาครึ่งก้าว|control2 technical1 strategy1|plastic3
-หลังสุด เห็นแค่หน้าผาก|หน้าผากสวยมาก|behindScenes3|patho2 radio1
-ตรงกลาง กอดทุกคน|ทุกคนยิ้มกว้างขึ้นสองมิล|relationship3 empathy2 teamwork1|ob3 ped1
+เป็นคนจัดแถว|คนซ้ายขยับมาอีกครึ่งก้าว|control2 technical1 strategy1|plastic3|ถ่ายรูปหมู่ทีไร เป็นคนจัดแถวทุกที
+หลังสุด เห็นแค่หน้าผาก|หน้าผากสวยมาก|behindScenes3|patho2 radio1|ถ่ายรูปหมู่ ยืนหลังสุดจนเห็นแค่หน้าผาก
+ตรงกลาง กอดทุกคน|ทุกคนยิ้มกว้างขึ้นทันที|relationship3 empathy2 teamwork1|ob3 ped1|ถ่ายรูปหมู่ ยืนตรงกลางแล้วกอดทุกคน
 
 เพื่อนมีจุดแดงที่แขน
-ขอดูขอบใกล้ ๆ ก่อน|ขอบชัด ไม่นูน น่าสนใจมาก|diagnostic2 control1 chronic1|skin3
-ไปคว่ำแจกันทั้งบ้าน|เจอลูกน้ำสามตัว|prevention3 population2|prevent3
-เอาสติกเกอร์แปะทับ|หายทันที (ไม่จริง)|empathy2 relationship2|ped2
+ขอดูขอบใกล้ ๆ ก่อน|ขอบชัด ไม่นูน น่าสนใจมาก|diagnostic2 control1 chronic1|skin3|เห็นจุดแดงที่แขนเพื่อน ต้องขอดูใกล้ ๆ
+ไปคว่ำแจกันที่บ้านเพื่อน|เจอลูกน้ำสามตัว|prevention3 population2|prevent3|เพื่อนโดนยุงกัด ไปคว่ำแจกันให้ถึงบ้าน
+เอาสติกเกอร์แปะทับ|หายทันที (ไม่จริงนะ)|empathy2 relationship2|ped2|เพื่อนมีจุดแดง ก็แปะสติกเกอร์ให้
 
 ถ้าต้องยืนนาน ๆ
-ยืนได้ ถ้ามีเพลง|เพลย์ลิสต์ยาวเก้าชั่วโมง|technical2 depth2 crisis1|nsx3 cvt3
-ขอเก้าอี้มีล้อ|ไหลไปถึงวอร์ดข้าง ๆ|technical1 control1 procedural1|ent3 eye1
-เดินไปเดินมาแทน|ครบหมื่นก้าวแล้ว|pace2 breadth1 holistic1|rehab1 ob1 uro1
+ยืนได้ ถ้ามีเพลง|เปิดเพลย์ลิสต์เก้าชั่วโมงเลย|technical2 depth2 crisis1|nsx3 cvt3|ยืนได้ทั้งวัน ขอแค่มีเพลง
+ขอเก้าอี้มีล้อ|ไถไปถึงวอร์ดข้าง ๆ แล้ว|technical1 control1 procedural1|ent3 eye1|ยืนนานไม่ไหว ขอเก้าอี้มีล้อ
+เดินไปเดินมาแทน|ครบหมื่นก้าวแล้ว|pace2 breadth1 holistic1|rehab1 ob1 uro1|ให้ยืนเฉย ๆ ไม่ได้ ต้องเดินไปเดินมา
 
 เจอเพื่อนนั่งร้องไห้หลังตึก
-นั่งข้าง ๆ ไม่ต้องพูดอะไร|บางทีแค่นี้ก็พอแล้ว|empathy3 support2 counseling1|psych2 fammed1
-พาไปกินข้าวก่อน|เรื่องใหญ่เล็กลงครึ่งหนึ่ง|holistic3 relationship1|gi2 ped1
-ถามว่าเริ่มเมื่อไหร่ ตรงไหน|ซักประวัติครบมาก|diagnostic3 cognitive1|cardio2 neuro1
+นั่งข้าง ๆ ไม่ต้องพูดอะไร|บางทีแค่นี้ก็พอแล้ว|empathy3 support2 counseling1|psych2 fammed1|เพื่อนร้องไห้ ก็นั่งอยู่ข้าง ๆ เงียบ ๆ
+พาไปกินข้าวก่อน|อิ่มแล้ว เรื่องเล็กลงครึ่งหนึ่ง|holistic3 relationship1|gi2 ped1|เพื่อนร้องไห้ พาไปกินข้าวก่อนเลย
+ถามว่าเริ่มเมื่อไหร่ ตรงไหน|ซักประวัติครบเชียว|diagnostic3 cognitive1|cardio2 neuro1|เพื่อนร้องไห้ ยังซักประวัติได้ครบ
 `;
-WM.ASK = RAW.trim().split('\n\n').map(b => { const [q, ...o] = b.split('\n'); return { q, o: o.map(l => { const [a, r, t, s] = l.split('|'); return { a, r, t: W(t), s: W(s) }; }) }; });
+WM.ASK = RAW.trim().split('\n\n').map(b => { const [q, ...o] = b.split('\n'); return { q, o: o.map(l => { const [a, r, t, s, n] = l.split('|'); return { a, r, t: W(t), s: W(s), n }; }) }; });
 
 /* the microgames in js/micro.js: traits you show by doing well, then the specialties that perk up */
 WM.PLAYS = {};

@@ -75,7 +75,7 @@ WM.BLANKS = [
   { say: 'เห็นหมอสะดุ้งตอนเขียนค่ะ', reply: 'แมวเดินชนมือค่ะ ไม่ได้สั่งอะไร', sham: 'vnwmuwnr' }];
 
 /** what the doctor says on the phone. {} is the drug */
-WM.CALLS = ['{} ไงคะ ก็เขียนชัดอยู่นะ', 'อืม... {} มั้ง ใช่ ๆ', '{} ครับ ขอบคุณที่โทรมาถาม', 'หมอก็อ่านไม่ออก แต่จำได้ {}', '{} ค่ะ เดี๋ยวเขียนให้ใหม่เลย', '{} ครับ เมื่อกี้เขียนตอนเดินอยู่'];
+WM.CALLS = ['{} ไงคะ ก็เขียนชัดอยู่นะ', 'อืม... {} มั้ง ใช่ ๆ', '{} ครับ ขอบคุณที่โทรมาถาม', 'หมอก็อ่านไม่ออก แต่จำได้ว่า {}', '{} ค่ะ เดี๋ยวเขียนให้ใหม่เลย', '{} ครับ เมื่อกี้เขียนตอนเดินอยู่'];
 
 /** names that only show up as wrong choices */
 WM.MORE = { Methimazole: 'ยาต้านไทรอยด์', Metoprolol: 'ยาคุมชีพจร', Amitriptyline: 'ยากันไมเกรน', Augmentin: 'ยาฆ่าเชื้อ', Atenolol: 'ยาลดความดัน', Cephalexin: 'ยาฆ่าเชื้อ', Carbamazepine: 'ยาปวดเส้นประสาทหน้า', Donepezil: 'ยาช่วยความจำ', Erythromycin: 'ยาฆ่าเชื้อ', Ethambutol: 'ยาวัณโรค', Eltroxin: 'ฮอร์โมนไทรอยด์', Fluconazole: 'ยาฆ่าเชื้อรา', Ferrous: 'ธาตุเหล็ก', Glipizide: 'ยาเบาหวาน', Gemfibrozil: 'ยาลดไขมัน', Griseofulvin: 'ยาฆ่าเชื้อรา', Haloperidol: 'ยาให้ใจสงบ', Isoniazid: 'ยาวัณโรค', Itraconazole: 'ยาฆ่าเชื้อรา', Naproxen: 'ยาแก้ปวดอักเสบ', Norfloxacin: 'ยาฆ่าเชื้อ', Nifedipine: 'ยาลดความดัน', Nortriptyline: 'ยากันไมเกรน', Oseltamivir: 'ยาต้านไข้หวัดใหญ่', Ofloxacin: 'ยาฆ่าเชื้อ', Ondansetron: 'ยาแก้คลื่นไส้', Propranolol: 'ยาคุมชีพจร', Praziquantel: 'ยาถ่ายพยาธิ', Plavix: 'ยาต้านเกล็ดเลือด', Plasil: 'ยาแก้คลื่นไส้', Sertraline: 'ยาต้านเศร้า', Salbutamol: 'ยาขยายหลอดลม', Transamin: 'ยาห้ามเลือด', Verapamil: 'ยาหัวใจ', Valproate: 'ยากันชัก', Voltaren: 'ยาแก้ปวดอักเสบ', Adenosine: 'ยาหยุดใจเต้นเร็ว', Amiodarone: 'ยาคุมจังหวะหัวใจ', Cefazolin: 'ยาฆ่าเชื้อแบบฉีด' };
@@ -97,7 +97,7 @@ Colchicine|Clonazepam|นิ้วเท้ายังบวม แต่นอ
 Carvedilol|Carbamazepine|หัวใจยังเหนื่อย แต่หน้าไม่เสียวแล้ว|แปรงฟันยังเสียว แต่ชีพจรนิ่งมาก
 Digoxin|Diazepam|ใจยังเต้นมั่ว แต่ไม่เครียดแล้ว|ยังชักอยู่ แต่ชีพจรช้าลง
 Domperidone|Donepezil|ยังคลื่นไส้ และจำได้แม่นว่าคลื่นไส้|
-Domperidone|Doxycycline|ยังคลื่นไส้ กว่าเดิมด้วย|ไข้ไม่ลง แต่กินข้าวอร่อย
+Domperidone|Doxycycline|ยังคลื่นไส้ หนักกว่าเดิมด้วย|ไข้ไม่ลง แต่กินข้าวอร่อย
 Fluoxetine|Furosemide|ใจเท่าเดิม แค่ลุกไปห้องน้ำบ่อยขึ้น|
 Enalapril|Eltroxin|ความดันสูงกว่าเดิมอีก|ยังหนาวอยู่ แต่ความดันดี
 Gabapentin|Glipizide|เท้ายังแสบ แถมน้ำตาลตก|น้ำตาลเท่าเดิม แต่เดินสบายเท้า
@@ -112,6 +112,7 @@ Tamsulosin|Trazodone|ฉี่ไม่พุ่งเหมือนเดิ�
 Warfarin|Voltaren|ลิ้นหัวใจยังเสี่ยง แต่ไม่ปวดหลัง|
 Atropine|Adenosine|หัวใจช้าอยู่แล้ว จะให้หยุดเลยเหรอ|เร็วอยู่แล้ว จะเร่งอีกเหรอ
 Adenosine|Adrenaline|190 ยังไม่พออีกเหรอ|หน้ายังบวม แถมหัวใจหยุดไปวิบนึง
+Adenosine|Amiodarone|ขอตัวที่อยู่ 10 วิ เกือบได้ตัวที่อยู่ 2 เดือน|
 Adrenaline|Atropine|หน้ายังบวม แถมปากแห้ง|ใจเต้นแรงกว่าที่ขอไว้เยอะเลย
 Morphine|Metformin|ขายังปวด แต่น้ำตาลดี|
 Oxytocin|Omeprazole|ท้องไม่แสบ แต่เรื่องหลังคลอดยังไม่จบ|

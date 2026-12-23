@@ -8,7 +8,7 @@ global.WM = {}; require(dir + 'specialties.js'); require(dir + 'asks.js');
 const PLAN = 'MQMMQMQMQM', N = PLAN.length, IDS = Object.keys(WM.SPECS).filter(k => k !== 'stray'), PLAYS = Object.keys(WM.PLAYS);
 let seed = 12345; const rnd = () => { seed = seed + 0x6d2b79f5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const mix = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const skill = () => Math.max(0, Math.min(1, .66 + (rnd() + rnd() + rnd() - 1.5) * .5));
+const skill = () => Math.max(0, Math.min(1, .62 + (rnd() + rnd() + rnd() - 1.5) * .5));
 /** one run. `want`: a specialty to aim for, or nothing for somebody who just plays */
 const run = want => {
   const ms = mix(PLAYS).slice(0, 6), as = mix(WM.ASK).slice(0, 4), w = want && WM.SPECS[want].w;

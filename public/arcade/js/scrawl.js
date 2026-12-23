@@ -41,7 +41,6 @@ WM.scrawl = (text, seed, mess, hand = {}) => {
 };
 
 /* ---------- ink on screen: smooth, at full resolution, on the overlay above the pixels ---------- */
-const crisp = fn => { const c = G.ig; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, c.canvas.width, c.canvas.height); if (!fn || G.wipe) { G.ink.classList.remove('on'); return; } G.ink.classList.add('on'); c.setTransform(G.S, 0, 0, G.S, 0, 0); fn(c); };
 /** draw a scrawl at x, y (its top left), k game pixels per unit, up to `upto` units of pen travel. Returns where the nib is */
 const pen = (c, it, x, y, k, col = '#1c2f86', upto = 1e9) => {
   c.strokeStyle = c.fillStyle = col; c.lineCap = c.lineJoin = 'round'; let run = 0, tip = null;
@@ -54,5 +53,5 @@ const pen = (c, it, x, y, k, col = '#1c2f86', upto = 1e9) => {
 };
 /** the same, scaled to fit a box and sitting in its middle (al 'l': against the left edge) */
 const fit = (c, it, x, y, w, h, o = {}) => { const k = Math.min(w / it.w, h / it.h, o.max || 1), xx = x + (o.al === 'l' ? 0 : o.al === 'r' ? w - it.w * k : (w - it.w * k) / 2); return pen(c, it, xx, y + (h - it.h * k) / 2, k, o.col, o.upto); };
-WM.ink = { crisp, pen, fit };
+WM.ink = { crisp: G.crisp, pen, fit };
 })();

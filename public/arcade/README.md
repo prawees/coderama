@@ -1,6 +1,6 @@
-# เวรแมว · Code Rama Arcade
+# เวรแมว by Code Rama
 
-สามเกมสั้นสำหรับคนเรียนหมอ มีแมว ไม่มีข้อสอบ เล่นจบในรถไฟฟ้าสองสถานี
+อยู่เวรดึกกับแมวกันเถอะ
 
 Three short Thai medical games with cats, forked from Code Rama's art and sense of humour. Each round takes about a minute and ends with a picture worth posting.
 
@@ -89,6 +89,8 @@ fonts/                Rama Pixel, a Thai pixel font derived from Chakra Petch
 
 A game is a scene: `WM.scenes.name = arg => ({ title, update(dt), draw(), down(x, y), move(x, y), up(x, y) })`. Draw with `G.txt`, `G.box`, `G.btn`, `G.img`, and use `G.lines` for anything that wraps: it nudges a line sideways when Thai marks would run into the line above. The canvas is about 180 to 260 pixels wide and 300 to 460 tall, scaled up by whole pixels (a small laptop window is the exception: under 2x it scales freely, so the game fills the height), so lay things out from `G.W` and `G.H`.
 
+If a scene has a clock, give it `timed()` too: true while time matters. When the player leaves the page, the engine stops that clock, shows a sleeping cat and waits for a touch before going on. The phone's back button returns to the front page.
+
 A microgame is one object in `js/micro.js` with `init`, `draw`, `score`, `note` and whichever of `tick`, `down`, `move`, `up` it needs. Adding one takes about ten lines.
 
 ## The cat that reads
@@ -111,7 +113,7 @@ Training scripts and how to redo it: [`tools/reader`](../../tools/reader/README.
 
 - **The medicine needs a clinician's read-through.** 378 cases, 55 orders and 17 look-alike drug pairs were written for quick recall and laughs. Treat them as a draft until someone qualified has checked them.
 - **Balance is a guess.** Which cat you get was evened out against simulated players (`tools/cats/norm.js`), each cat winning 4 to 4.5% of the time. Real players will differ.
-- **No real iPhone has been tested.** Every screen was checked in Chromium at seven phone and laptop sizes, and in WebKitGTK, which shares its engine with Safari, at iPhone size.
+- **Only one real phone so far.** The game has been played on one iPhone. Beyond that, every screen was checked in Chromium at seven phone and laptop sizes, and in WebKitGTK, which shares its engine with Safari, at iPhone size.
 - **There is no server**, so there is no leaderboard and the game does not pretend to have one. Every player gets the same daily shift because it is computed from the date.
 
 ## Next, if you want something to pick up

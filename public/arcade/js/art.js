@@ -3,24 +3,28 @@
    any coat, mood and uniform. Everything returns a small <canvas>, drawn 1 sprite pixel = 1 game pixel. */
 (() => {
 const K = '#14121f';                                   // outline, same near-black as the Code Rama sprites
+/* colour names to the numbers a canvas stores */
+const rgb = new Map(), num = c => { let v = rgb.get(c); if (v === undefined) { let h = c.slice(1); if (h.length === 3) h = h.replace(/./g, '$&$&'); if (c[0] !== '#' || h.length !== 6) throw new Error('colour ' + c); const n = parseInt(h, 16); v = (255 << 24 | (n & 255) << 16 | (n >> 8 & 255) << 8 | n >> 16) >>> 0; rgb.set(c, v); } return v; };
 class Px {
   constructor(w, h) { this.w = w; this.h = h; this.d = new Array(w * h).fill(''); }
   get(x, y) { return x < 0 || y < 0 || x >= this.w || y >= this.h ? '' : this.d[y * this.w + x]; }
   set(x, y, c) { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < this.w && y < this.h) this.d[y * this.w + x] = c; return this; }
-  each(f) { for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) { const c = this.d[y * this.w + x], r = f(x, y, c); if (r !== undefined) this.d[y * this.w + x] = r; } return this; }
-  blob(cx, cy, rx, ry, c, n = 2) { return this.each((x, y) => Math.pow(Math.abs(x - cx) / rx, n) + Math.pow(Math.abs(y - cy) / ry, n) <= 1 ? c : undefined); }
+  each(f) { const d = this.d; for (let y = 0, i = 0; y < this.h; y++) for (let x = 0; x < this.w; x++, i++) { const r = f(x, y, d[i]); if (r !== undefined) d[i] = r; } return this; }
+  /** colour the pixels of a small area that pass the test, instead of asking all of them */
+  some(x0, y0, x1, y1, c, test) { x0 = Math.max(0, Math.floor(x0) - 1); x1 = Math.min(this.w - 1, Math.ceil(x1) + 1); y1 = Math.min(this.h - 1, Math.ceil(y1) + 1); for (let y = Math.max(0, Math.floor(y0) - 1); y <= y1; y++) for (let x = x0; x <= x1; x++) if (test(x, y)) this.d[y * this.w + x] = c; return this; }
+  blob(cx, cy, rx, ry, c, n = 2) { return this.some(cx - rx, cy - ry, cx + rx, cy + ry, c, (x, y) => Math.pow(Math.abs(x - cx) / rx, n) + Math.pow(Math.abs(y - cy) / ry, n) <= 1); }
   rect(x, y, w, h, c) { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) this.set(x + i, y + j, c); return this; }
-  poly(p, c) { return this.each((x, y) => { let k = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [a, b] = p[i], [d, e] = p[j]; if ((b > y) !== (e > y) && x < (d - a) * (y - b) / (e - b) + a) k = !k; } return k ? c : undefined; }); }
+  poly(p, c) { const X = p.map(q => q[0]), Y = p.map(q => q[1]); return this.some(Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y), c, (x, y) => { let k = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const a = X[i], b = Y[i], e = Y[j]; if ((b > y) !== (e > y) && x < (X[j] - a) * (y - b) / (e - b) + a) k = !k; } return k; }); }
   line(x0, y0, x1, y1, c, t = 1) { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1) * 2; for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, y = y0 + (y1 - y0) * i / n; if (t === 1) this.set(x, y, c); else for (let a = 0; a < t; a++) for (let b = 0; b < t; b++) this.set(x + a - (t - 1) / 2, y + b - (t - 1) / 2, c); } return this; }
   /** 1px outline around whatever is drawn */
-  outline(c = K) { const s = this.d.slice(), g = (x, y) => x < 0 || y < 0 || x >= this.w || y >= this.h ? '' : s[y * this.w + x]; return this.each((x, y, v) => !v && (g(x - 1, y) || g(x + 1, y) || g(x, y - 1) || g(x, y + 1)) ? c : undefined); }
+  outline(c = K) { const s = this.d.slice(), w = this.w, d = this.d; for (let i = 0; i < s.length; i++) if (!s[i]) { const x = i % w; if (x && s[i - 1] || x < w - 1 && s[i + 1] || s[i - w] || s[i + w]) d[i] = c; } return this; }
   /** light from the top-left: pixels of `base` near the lower-right edge go dark, near the upper-left go light */
   shade(base, dark, light, t = 2) { const s = this.d.slice(), g = (x, y) => x < 0 || y < 0 || x >= this.w || y >= this.h ? '' : s[y * this.w + x];
     return this.each((x, y, v) => { if (v !== base) return; for (let i = 1; i <= t; i++) if (!g(x, y + i) || (i < t && !g(x + i, y))) return dark; if (light && (!g(x, y - 1) || !g(x - 1, y - 1))) return light; }); }
   put(o, dx = 0, dy = 0, flip = false) { o.each((x, y, c) => { if (c) this.set((flip ? o.w - 1 - x : x) + dx, y + dy, c); }); return this; }
   /** ASCII art: rows of characters looked up in `pal`; '.' and ' ' are transparent */
   art(rows, x, y, pal, flip) { rows.forEach((r, j) => [...r].forEach((ch, i) => { const c = pal[ch]; if (c) this.set(x + (flip ? r.length - 1 - i : i), y + j, c); })); return this; }
-  canvas() { const c = document.createElement('canvas'); c.width = this.w; c.height = this.h; const x = c.getContext('2d'); this.each((i, j, v) => { if (v) { x.fillStyle = v; x.fillRect(i, j, 1, 1); } }); return c; }
+  canvas() { const c = document.createElement('canvas'); c.width = this.w; c.height = this.h; const x = c.getContext('2d'), im = x.createImageData(this.w, this.h), o = new Uint32Array(im.data.buffer); this.d.forEach((v, i) => { if (v) o[i] = num(v); }); x.putImageData(im, 0, 0); return c; }
 }
 
 /* ---------- coats: the five national Thai breeds, plus the street cats who actually live at the hospital ---------- */
@@ -208,19 +212,36 @@ function dress(b, o, cx) {
     if (o.steth) { for (const k of [-1, 1]) b.line(cx + k * 5, 42, cx + k * 3, 50, '#3a3d55'); b.art(['.GG.', 'GWGG', 'GGGg', '.gg.'], cx + 1.5, 51, { G: '#cdd6e4', W: '#fff', g: '#8c98b0' }); }
   }
 }
-/* tumbling through the air, limbs out */
+/* tumbling through the air: a round tummy, four stubby legs with toe beans, tail out behind */
 function fly(o) {
-  const c = COATS[o.coat], p = new Px(46, 64), foot = c.pat === 'point' ? c.mark : c.belly || c.light;
-  for (const [x, y, u, v] of [[14, 47, 5, 41], [31, 47, 40, 41], [15, 54, 8, 59], [30, 54, 37, 59]]) { const l = new Px(46, 64); l.line(x, y, u, v, c.base, 5).shade(c.base, c.dark, null, 1).blob(u, v, 3, 3, foot).outline(); p.put(l); }
-  const b = new Px(46, 64); b.blob(22.5, 49, 9.8, 9.3, c.base, 2.3).shade(c.base, c.dark, c.light, 2).blob(22.5, 50, 6, 6, c.belly || c.light).outline(); return p.put(b);
+  const c = COATS[o.coat], p = new Px(46, 64), foot = c.pat === 'point' ? c.mark : c.belly || c.light, limb = (...B) => { const l = new Px(46, 64); B.slice(0, -1).forEach(q => l.blob(...q, c.base)); l.shade(c.base, c.dark, null, 1).blob(...B[B.length - 1], foot).outline(); p.put(l); };
+  const t = new Px(46, 64); t.line(30, 56, 38, 53, c.base, 4).line(38, 53, 41, 47, c.pat ? c.mark || c.base : c.base, 4).shade(c.base, c.dark, null, 1).outline(); p.put(t);
+  for (const m of [0, 1]) { const X = x => m ? 45 - x : x; limb([X(14), 47, 4.4, 4], [X(10), 45, 4, 3.8], [X(8.2), 43.6, 3.5, 3.4]); limb([X(16), 57, 4.6, 4], [X(13.6), 59.4, 3.8, 3.2]); }
+  const b = new Px(46, 64); b.blob(22.5, 50, 10.6, 9.6, c.base, 2.2).shade(c.base, c.dark, c.light, 2); if (c.pat === 'cow') b.each((x, y, v) => v && x > 27 && y < 52 ? c.mark : undefined); if (c.pat === 'calico') b.each((x, y, v) => v && x > 28 ? c.mark : v && x < 16 ? c.mark2 : undefined); if (c.pat === 'tabby') for (const x of [13, 14, 31, 32]) for (const y of [48, 52]) if (b.get(x, y)) b.set(x, y, c.mark); b.blob(22.5, 51, 6.6, 6.6, c.belly || c.light).outline(); p.put(b);
+  for (const m of [0, 1]) { const X = x => m ? 45 - x : x; for (const [x, y] of [[7, 42], [9, 42], [8, 44], [12, 60], [14, 60]]) p.set(X(x), y, '#f29bb0'); } return p;
 }
+/** a kitten curled up into a ball, 26x26: small enough to be thrown about on the menu */
+function ball(o) {
+  const c = COATS[o.coat], p = new Px(26, 26), belly = c.belly || c.light, b = new Px(26, 26), X = (m, x) => m ? 25 - x : x;
+  for (const m of [0, 1]) b.poly([[X(m, 2.8), 10], [X(m, 3), 3], [X(m, 4.2), 2], [X(m, 6.2), 2.6], [X(m, 11), 6.6], [X(m, 10), 11]], c.base); b.shade(c.base, c.dark, c.light, 1); for (const m of [0, 1]) b.poly([[X(m, 4.6), 8.4], [X(m, 5), 4], [X(m, 8.8), 7]], '#f6a5b4');
+  b.blob(12.5, 14, 10.3, 9.3, c.base, 2.3).shade(c.base, c.dark, c.light, 2); if (c.mark) for (const [x, y, w, h] of [[9, 5, 1, 2], [12, 4, 2, 4], [16, 5, 1, 2], [2, 12, 3, 1], [2, 15, 3, 1], [21, 12, 3, 1], [21, 15, 3, 1]]) for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) if (b.get(x + i, y + j)) b.set(x + i, y + j, c.mark);
+  p.put(b.blob(12.5, 16.6, 4.4, 2.9, belly).outline());
+  const t = new Px(26, 26); for (let i = 0; i <= 24; i++) { const a = .62 + i / 24 * 1.5; t.blob(12.5 + Math.cos(a) * 9, 14.3 + Math.sin(a) * 8.1, 2.2, 1.9, i > 19 ? belly : i % 8 > 5 && c.mark ? c.mark : c.base); } p.put(t.outline()); p.put(new Px(26, 26).blob(7.8, 21.4, 2.6, 1.9, belly).outline());
+  for (const m of [0, 1]) { for (const [x, y] of [[5, 14], [6, 13], [7, 12], [8, 12], [9, 13], [10, 14]]) p.set(X(m, x), y, K); p.rect(m ? 20 : 4, 16, 2, 1, '#f58ba0'); }
+  p.rect(12, 15, 2, 1, '#e0637c'); for (const [x, y] of [[10, 17], [11, 18], [12, 17], [13, 17], [14, 18], [15, 17]]) p.set(x, y, K); return p;
+}
+/** a paw held out to catch something, toe beans up, 24x20, reaching in from the left */
+const palm = (coat, sleeve, dark) => {
+  const c = COATS[coat], p = new Px(24, 20), q = new Px(24, 20); p.put(new Px(24, 20).line(0, 19, 8, 13, sleeve, 8).shade(sleeve, dark, null, 2).outline());
+  q.blob(14, 10.4, 7.2, 5.4, c.base, 2.3); for (const [x, y] of [[8.6, 6], [14, 4], [19.4, 6]]) q.blob(x, y, 2.7, 2.7, c.base); q.shade(c.base, c.dark, c.light, 1).outline().blob(14, 11.6, 3.6, 2.3, '#ff9fb5'); for (const [x, y] of [[8, 5], [13, 3], [18, 5]]) q.rect(x, y, 2, 2, '#ff9fb5'); return p.put(q).canvas();
+};
 /* loaf: head on a bread-shaped body */
 function loaf(o) { const c = COATS[o.coat], p = new Px(46, 64), b = new Px(46, 64); b.blob(22.5, 52, 16, 9, c.base, 2.8).each((x, y, v) => v && y > 58 ? '' : undefined).shade(c.base, c.dark, c.light, 2); if (c.pat === 'tabby') for (const x of [9, 12, 33, 36]) for (let y = 46; y < 52; y++) if (b.get(x, y)) b.set(x, y, c.mark); if (c.pat === 'cow') b.each((x, y, v) => v && Math.abs(x - 22.5) > 9 ? c.mark : undefined); if (c.pat === 'calico') b.each((x, y, v) => v && x > 29 ? c.mark : v && x < 14 ? c.mark2 : undefined); b.outline(); return p.put(b); }
 
 const cache = new Map();
-/** cat({coat, eyes, mouth, hat, face:[...], pose:'sit'|'fly'|'loaf'|'head', wear, scrub, armR, ...}) -> 46x64 canvas (46x46 for 'head') */
+/** cat({coat, eyes, mouth, hat, face:[...], pose:'sit'|'fly'|'loaf'|'head'|'ball', wear, scrub, armR, ...}) -> 46x64 canvas (46x46 for 'head', 26x26 for 'ball') */
 function cat(o) {
-  const k = JSON.stringify(o); if (cache.has(k)) return cache.get(k);
+  const k = JSON.stringify(o); if (cache.has(k)) return cache.get(k); if (o.pose === 'ball') { const cv = ball(o).canvas(); cache.set(k, cv); return cv; }
   const h = head(o); (o.face || []).forEach(f => WEAR[f](h, 6, 13));
   let p;
   if (o.pose === 'head') p = h; else { p = ({ fly, loaf }[o.pose] || sit)(o); p.put(h, 0, o.pose === 'loaf' ? 5 : 0); }
@@ -254,5 +275,5 @@ const PROPS = {
   scope: p => { lay(p, q => q.rect(31, 46, 14, 3, '#41508c').rect(41, 34, 3, 12, '#6c7cbd').line(38, 33, 42, 34, '#6c7cbd', 2).rect(32, 42, 9, 2, '#aeb9cc')); lay(p, q => q.line(36, 28, 38, 37, '#f2f5fb', 3).line(35, 26, 36, 28, '#41508c', 3)); p.rect(34, 41, 4, 1, '#ff8fb5'); },
   megaphone: p => { lay(p, q => q.poly([[33, 36], [44, 29], [44, 47], [33, 42]], '#fdfdff').shade('#fdfdff', '#c9d1e6', null, 2).rect(43, 28, 3, 20, '#e8495b').rect(31, 36, 3, 6, '#e8495b').rect(35, 42, 3, 5, '#41508c')); },
 };
-window.WM = Object.assign(window.WM || {}, { Px, K, COATS, STREET, OUTFIT, cat, HATS, PROPS });
+window.WM = Object.assign(window.WM || {}, { Px, K, COATS, STREET, OUTFIT, cat, palm, HATS, PROPS });
 })();

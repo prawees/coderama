@@ -39,21 +39,23 @@ WM.cardFrame = (name, tint, crowd) => {
   for (let i = 0; i < 9; i++) { const c = i % 2 ? '#fff' : C.red, x = i * 20; G.rect(x, 0, 20, 24, c); G.rect(x + 1, 24, 18, 2, c); G.rect(x + 3, 26, 14, 1, c); G.rect(x, 0, 20, 3, i % 2 ? '#d5dcee' : C.red2); }
   const w = G.tw(name, 1) + 22; G.box(90 - w / 2, 45, w, 21, C.gold, { hi: '#fff0b3', lo: '#d6931c', drop: true }); G.txt(name, 90, 60, { al: 'c', b: true, c: K });
   WM.floor(0, 288, 180, 32); G.rect(0, 287, 180, 1, K); crowd.slice(0, 4).forEach((c, i) => G.img(WM.cat(Object.assign({ pose: 'head' }, c)), i * 45 - 1, 278));
-  G.box(8, 250, 164, 22, '#fff', { lo: '#c3cde2', drop: true }); const a = 'เวรแมว', n = G.tw(a, 1), x = 90 - G.tw(WM.SITE.name, 1) / 2; G.txt(a, x, 265, { b: true, c: C.red2 }); G.txt(WM.SITE.name.slice(a.length), x + n, 265, { b: true, c: K });
+  G.txt(WM.SITE.name, 90, 268, { al: 'c', c: 'rgba(255,255,255,.78)', s: G.sm });   // small on purpose: the result is the point, the address is for whoever asks
 };
 const K = C.K;
 const paw = WM.paw = (x, y, c, z = 1) => { G.rect(x + 3 * z, y + 5 * z, 6 * z, 4 * z, c); G.rect(x + 4 * z, y + 4 * z, 4 * z, z, c); for (const [a, b] of [[0, 3], [3, 0], [7, 0], [10, 3]]) G.rect(x + a * z, y + b * z, 2 * z, 3 * z, c); };
 
 /* ---------- share page: hold the picture to save it ---------- */
-const sheet = document.getElementById('sheet'), $ = q => sheet.querySelector(q), ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1), touch = ios || matchMedia('(pointer: coarse)').matches; let back = null;
+const sheet = document.getElementById('sheet'), $ = q => sheet.querySelector(q), ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1), touch = ios || matchMedia('(pointer: coarse)').matches,
+  inApp = /; wv\)|\bLine\/|FBA[NV]|Instagram|musical_ly|Bytedance|TikTok/i.test(navigator.userAgent);   // browsers inside chat apps ignore downloads
+let back = null;
 const close = () => { sheet.hidden = true; $('img').removeAttribute('src'); if (back) back.focus && back.focus(); };
 sheet.addEventListener('click', e => { if (e.target === sheet) close(); }); addEventListener('keydown', e => { if (e.key === 'Escape' && !sheet.hidden) { e.stopImmediatePropagation(); close(); } }, true);
-sheet.tabIndex = -1; $('.x').onclick = close; $('.how').textContent = touch ? 'กดค้างที่รูปเพื่อบันทึก' : 'เอาไปอวดได้เลย'; $('.url span').textContent = WM.SITE.name;
+sheet.tabIndex = -1; $('.x').onclick = close; $('.how').textContent = touch ? 'กดค้างที่รูปเพื่อเซฟ' : 'เอาไปอวดได้เลย';
 /* inside a claude.ai artifact files are saved through the host page, which may take its time to answer or never do */
 const host = window.claude && window.claude.use ? Promise.resolve(window.claude.use('downloads')).catch(() => null) : null; let turn = 0;
 /** run a drawing function on a new canvas, k real pixels per game pixel */
-WM.paint = (w, h, k, draw, ink) => { const c = document.createElement('canvas'); c.width = w * k; c.height = h * k; const x = c.getContext('2d'); x.setTransform(k, 0, 0, k, 0, 0); G.onto(x, w, h, draw, k); if (ink) ink(x); return c; };
-/** WM.share({draw, text, file, ink}): draw() paints a 180x320 card, ink(ctx) adds smooth lines at full size, text is what gets copied or sent along */
+WM.paint = (w, h, k, draw, ink) => { const c = document.createElement('canvas'); c.width = w * k; c.height = h * k; const x = c.getContext('2d'); x.setTransform(k, 0, 0, k, 0, 0); G.onto(x, w, h, draw, k); if (ink) G.onto(x, w, h, () => ink(x), k); return c; };
+/** WM.share({draw, text, file, ink}): draw() paints a 180x320 card, ink(ctx) adds smooth lines at full size, text is what คัดลอกผล copies */
 WM.share = async ({ draw, text, file, ink }) => {
   const b = WM.paint(180, 320, 6, draw, ink);
   const blob = await new Promise(r => b.toBlob(r, 'image/png')); if (!blob) return;
@@ -61,11 +63,13 @@ WM.share = async ({ draw, text, file, ink }) => {
   const im = $('img'); im.src = await new Promise(r => { const q = new FileReader(); q.onload = () => r(q.result); q.readAsDataURL(blob); }); im.alt = text;
   const msg = $('p'), send = $('.send'), save = $('.save'), f = new File([blob], (file || 'wenmaew') + '.png', { type: 'image/png' }), mine = ++turn, link = WM.link(G.name === 'hub' ? '' : G.name);
   const copy = (q, t, ok) => { $(q).onclick = async () => { try { await navigator.clipboard.writeText(t); msg.textContent = ok; WM.A.sfx.coin(); } catch (_) { msg.textContent = 'เครื่องนี้คัดลอกไม่ได้'; } }; };
-  msg.textContent = 'PNG 1080x1920 พอดีสตอรี่ IG'; copy('.copy', text, 'คัดลอกแล้ว ไปวางในกรุ๊ปรุ่นได้เลย'); copy('.url', link, 'คัดลอกลิงก์แล้ว แปะในสติกเกอร์ลิงก์ได้เลย');
+  msg.textContent = 'ขนาดพอดีสตอรี่ IG'; copy('.copy', text, 'คัดลอกแล้ว เอาไปแปะในแชตได้เลย'); copy('.url', link, 'คัดลอกลิงก์แล้ว');
   let can = false; try { can = !window.claude && !!navigator.canShare && navigator.canShare({ files: [f] }); } catch (_) {}
-  send.hidden = !can; send.onclick = async () => { try { await navigator.share({ files: [f], text }); } catch (e) { if (e.name !== 'AbortError') msg.textContent = 'ส่งตรง ๆ ไม่ได้ กดค้างที่รูปแทนนะ'; } };
-  if (host) { save.hidden = true; host.then(d => { if (d && mine === turn) { save.hidden = false; save.onclick = () => d.save({ filename: f.name, data: blob }).then(() => { msg.textContent = 'บันทึกรูปแล้ว'; }, () => { msg.textContent = 'ยังไม่ได้บันทึก กดค้างที่รูปแทนก็ได้'; }); } }); }
-  else { save.hidden = ios || (touch && can); save.onclick = () => { const l = document.createElement('a'), u = URL.createObjectURL(blob); l.href = u; l.download = f.name; l.click(); setTimeout(() => URL.revokeObjectURL(u), 9000); msg.textContent = 'บันทึกรูปแล้ว'; }; }
+  /* on an iPhone only the phone's own menu can put a picture in the photo album, and Instagram is in the same menu. Only the picture goes in: with text
+     beside it some apps drop out of the menu. Elsewhere a download does it */
+  const menu = can && (ios || inApp); if (menu) msg.textContent = 'กดเซฟรูป แล้วเลือกบันทึกภาพหรือ IG ในเมนู'; send.hidden = !menu; send.onclick = async () => { try { await navigator.share({ files: [f] }); } catch (e) { if (e.name !== 'AbortError') msg.textContent = 'เปิดเมนูไม่ได้ กดค้างที่รูปแทนนะ'; } };
+  if (host) { save.hidden = true; host.then(d => { if (d && mine === turn) { save.hidden = false; save.onclick = () => d.save({ filename: f.name, data: blob }).then(() => { msg.textContent = 'เซฟรูปแล้ว'; }, () => { msg.textContent = 'ยังไม่ได้เซฟ กดค้างที่รูปแทนก็ได้'; }); } }); }
+  else { save.hidden = ios || inApp; save.onclick = () => { const l = document.createElement('a'), u = URL.createObjectURL(blob); l.href = u; l.download = f.name; l.click(); setTimeout(() => URL.revokeObjectURL(u), 9000); msg.textContent = touch ? 'เซฟแล้ว ดูในแกลเลอรีหรือโฟลเดอร์ดาวน์โหลด' : 'เซฟรูปแล้ว'; }; }
   try { await im.decode(); } catch (_) {} back = document.activeElement; sheet.hidden = false; sheet.scrollTop = 0; sheet.focus({ preventScroll: true });
 };
 })();

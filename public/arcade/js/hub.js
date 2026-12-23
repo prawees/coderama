@@ -4,30 +4,36 @@ const WM = window.WM, G = WM.G, C = G.C, K = C.K, cat = WM.cat;
 /** #yon, #laimue, #khian, #chapo open a game; #laimue-<ink> opens someone else's handwriting */
 const parse = () => { const h = location.hash.slice(1), k = h.indexOf('-'); return k < 0 ? [h, ''] : [h.slice(0, k), h.slice(k + 1)]; };
 WM.route = first => { const [h, arg] = parse(); WM.go(WM.scenes[h] ? h : 'hub', arg, first); };
-addEventListener('hashchange', () => { const [h, arg] = parse(); if (WM.scenes[h || 'hub'] && (h !== G.name || arg)) WM.go(h || 'hub', arg); });
+addEventListener('hashchange', () => { const [h, arg] = parse(), to = h || 'hub'; if (WM.scenes[to] && (to !== G.name || arg)) WM.go(to, arg); });
 
 /* hospital loudspeaker. Add your own: one line each, deadpan, nobody gets hurt */
 WM.NEWS = [
-  'ใครลืมแมวไว้ที่ ER กรุณามารับด้วยค่ะ', 'ลิฟต์ตัวที่สองใช้ได้แล้ว ตัวที่หนึ่งเสียแทน', 'คุณหมอเจ้าของรองเท้าข้างซ้าย ติดต่อห้องผ่าตัด 3', 'กาแฟหน้าตึกหมดแล้วค่ะ ขอให้โชคดี',
-  'แมวส้มไม่ใช่เจ้าหน้าที่ กรุณาอย่าปรึกษาเคส', 'หมอนที่หายไปจากห้องพักแพทย์ เราเห็นนะคะ', 'ใบแล็บที่หาอยู่ แมวนอนทับไว้ค่ะ', 'ข้าวกล่องในตู้เย็นชั้นสอง เจ้าของรู้แล้วว่าแมวตัวไหน',
-  'ปากกาที่ยืมไปเมื่อปี 1 คืนได้แล้วนะคะ', 'ประชุมบ่ายโมงเลื่อนเป็นบ่ายโมงครึ่ง ของเมื่อวาน', 'ห้ามพูดว่าเวรนี้เงียบ ฝ่าฝืนต้องอยู่เวรแทน', 'น้องแมวบนเครื่องถ่ายเอกสาร ลงมาก่อนลูก', 'ล้อเล่นทุกแผนกเท่ากันนะคะ ตัวจริงใจดีกว่านี้เยอะ'];
+  'ใครลืมแมวไว้ที่ ER กรุณามารับด้วยค่ะ', 'ลิฟต์ตัวที่สองใช้ได้แล้ว ตัวที่หนึ่งเสียแทน', 'คุณหมอเจ้าของรองเท้าข้างซ้าย กรุณาติดต่อห้องผ่าตัด 3', 'กาแฟหน้าตึกหมดแล้วค่ะ ขอให้โชคดี',
+  'แมวส้มไม่ใช่หมอ กรุณาอย่าปรึกษาเคสกับน้องค่ะ', 'ใครหยิบหมอนไปจากห้องพักแพทย์ กล้องเห็นนะคะ', 'ใบแล็บที่คุณหมอหาอยู่ แมวนอนทับอยู่ค่ะ', 'ข้าวกล่องที่หายจากตู้เย็น เจ้าของรู้แล้วนะคะว่าใครกิน',
+  'ปากกาที่ยืมไปเมื่อปี 1 คืนได้แล้วนะคะ', 'ประชุมบ่ายโมงเลื่อนเป็นบ่ายสอง แล้วก็เลื่อนเป็นพรุ่งนี้ค่ะ', 'ห้ามพูดว่า “เวรนี้เงียบจัง” ใครพูดต้องอยู่เวรแทนเพื่อน', 'น้องแมวบนเครื่องถ่ายเอกสาร ลงมาก่อนลูก', 'ล้อเล่นทุกแผนกเท่ากันนะคะ ตัวจริงใจดีกว่านี้เยอะ'];
 /* and one for whoever is stuck here over the new year, Bangkok time */
 const eve = new Date(Date.now() + 7 * 36e5), NEWYEAR = eve.getUTCMonth() === 11 ? eve.getUTCDate() > 19 : eve.getUTCMonth() === 0 && eve.getUTCDate() < 5;
 if (NEWYEAR) WM.NEWS.push('ใครอยู่เวรปีใหม่ แมวอยู่เป็นเพื่อนนะคะ');
 
 const GAMES = [
   { id: 'yon', th: 'โยนเคส', sub: ['เคสนี้แผนกไหน', 'แผนกไหนดี'], c: '#cf3d51', d: '#8f2436',
-    art: (x, y, t, w, h) => { const f = (t * .8) % 1; G.img(cat({ coat: 'cow', hat: 'guard', pose: 'head', eyes: 'happy' }), x + w - 42, y + Math.min(9, h - 41)); G.img(cat({ coat: 'orange', pose: 'fly', eyes: 'wow', mouth: 'o' }), x - 6 + f * 16, y - 4 - Math.sin(f * 3.14) * 9, { r: -.5 + f * 1.1 }); },
-    stat: () => { const v = WM.save.get('yon'); return v && v.day === WM.day() ? [`เวรนี้ ${v.marks.filter(m => m === 1).length}/12`, 1] : ['เวรวันนี้รออยู่', 0]; } },
+    /* two departments playing catch with the patient, who is having a lovely time */
+    art: (x, y, t, w, h) => {
+      const T = .95, n = Math.floor(t / T), f = t / T % 1, toR = n % 2 === 0, u = toR ? f : 1 - f, arc = 4 * f * (1 - f), rest = y + h - 20, up = Math.min(24, h - 34), give = (near, at) => Math.round(near ? (at < .12 ? 3 - at * 40 : at < .3 ? -2 : 0) : 0), L = WM.palms || (WM.palms = [WM.palm('manee', '#3fae9a', '#2b8577'), WM.palm('konja', '#f7f9ff', '#c8d1e6')]);
+      const late = 1 - f, l = toR ? give(1, f) : late < .1 ? 2 : 0, r = toR ? (late < .1 ? 2 : 0) : give(1, f);
+      G.img(L[0], x - 1, y + h - 15 + l); G.img(L[1], x + w - 23, y + h - 15 + r, { flip: true });
+      G.img(cat({ coat: 'orange', pose: 'ball' }), x + 13 + (w - 26) * u - 13, rest - 13 - up * arc + (f < .1 || late < .1 ? 1 : 0), { r: (toR ? 1 : -1) * (f - .5) * 1.1 * arc });
+    },
+    stat: () => { const v = WM.save.get('yon'); return v && v.day === WM.day() ? [`วันนี้ได้ ${v.marks.filter(m => m === 1).length}/12`, 1] : ['วันนี้มี 12 เคส', 0]; } },
   { id: 'laimue', th: 'ลายมือหมอ', sub: ['อ่านให้ออกก่อนเช้า', 'อ่านออกไหม'], c: '#3572b6', d: '#1f4a7e',
     art: (x, y, t, w, h) => { G.box(x + 1, y + 7, 44, 47, '#fdfdf6', { lo: '#dfe0d2' }); G.rect(x + 2, y + 8, 42, 6, '#d5e6fa'); const n = Math.floor((t * 26) % 74); for (let i = 0; i < Math.min(n, 48); i++) { const q = i / 48; G.rect(x + 6 + q * 33, y + 30 + Math.sin(i * .62) * 7 * (1 - q * .7), 2, 2, '#1c2f86'); } G.img(cat({ coat: 'silver', face: ['glasses'], pose: 'head', eyes: n > 50 ? 'dizzy' : 'side', mouth: n > 50 ? 'o' : 'flat' }), x + w - 44, y + Math.min(11, h - 40)); },
-    stat: () => { const v = WM.save.get('rd'); return v && v.day === WM.day() ? [`ได้ ${v.pts}/100`, 1] : ['คืนนี้มี 10 ใบ', 0]; } },
-  { id: 'chapo', th: 'แมวเฉพาะทาง', sub: ['รู้เลยว่าต่ออะไร', 'ต่ออะไรดี'], c: '#7a5ec2', d: '#4b368a',
+    stat: () => { const v = WM.save.get('rd'); return v && v.day === WM.day() ? [`คืนนี้ได้ ${v.pts}/100`, 1] : ['คืนนี้มี 10 ใบ', 0]; } },
+  { id: 'chapo', th: 'แมวเฉพาะทาง', sub: ['เราเป็นแมวแผนกไหน', 'แมวแผนกไหน'], c: '#7a5ec2', d: '#4b368a',
     art: (x, y, t, w) => { const L = ['ortho', 'cardio', 'ped', 'uro', 'ob', 'gi', 'skin', 'prevent', 'surg', 'neuro'], n = L.length, i = Math.floor(t / 1.6) % n, f = Math.min(1, (t / 1.6 % 1) * 5), pop = id => { const c = WM.SPECS[id].cat; return cat(Object.assign({}, c)); }; G.img(pop(L[(i + 1) % n]), x + w - 49, y - 3); G.img(pop(L[i]), x - 1, y - 3 + (1 - G.ease.back(f)) * 14); },
-    stat: () => { const n = Object.keys(WM.save.get('cats', {})).length, all = Object.keys(WM.SPECS).length; return n ? [`เจอ ${n}/${all} ตัว`, 1] : [`มีแมว ${all} ตัว`, 0]; } }];
+    stat: () => { const n = Object.keys(WM.save.get('cats', {})).length, all = Object.keys(WM.SPECS).length; return n ? [`เจอแล้ว ${n}/${all} ตัว`, 1] : [`มีแมว ${all} ตัว`, 0]; } }];
 
 WM.scenes.hub = () => {
-  const s = { title: 'เวรแมว' }, born = G.t, order = WM.rng((Math.random() * 1e9) | 0).mix(WM.NEWS); if (NEWYEAR) order.unshift(...order.splice(order.findIndex(n => n.includes('ปีใหม่')), 1)); let credits = false, ask = false, walk = [], next = 0;
+  const s = { title: 'เวรแมว by Code Rama' }, born = G.t, order = WM.rng((Math.random() * 1e9) | 0).mix(WM.NEWS); if (NEWYEAR) order.unshift(...order.splice(order.findIndex(n => n.includes('ปีใหม่')), 1)); let credits = false, ask = false, walk = [], next = 0;
   /* cats that stroll past, now and then */
   s.update = dt => { if (G.t > next && walk.length < 3) { next = G.t + 2.6 + Math.random() * 3; const d = Math.random() < .5 ? 1 : -1, id = Object.keys(WM.SPECS)[(Math.random() * 12) | 0]; if (!walk.some(w => w.id === id)) walk.push({ id, d, x: d > 0 ? -48 : G.W + 2, v: 17 + Math.random() * 16, hop: 0 }); } for (const w of walk) { w.x += w.d * w.v * dt; if (w.hop > 0) w.hop -= dt; } walk = walk.filter(w => w.x > -60 && w.x < G.W + 14); };
   const town = WM.rng(7), blocks = Array.from({ length: 14 }, (_, i) => ({ w: 13 + town() * 15 | 0, h: 16 + town() * 34 | 0, c: i % 3 ? '#1c2656' : '#222e66', seed: town() * 99 | 0 }));
@@ -47,9 +53,9 @@ WM.scenes.hub = () => {
     const ty = y + dn + Math.round(h / 2); G.txt('Code Rama ตัวเต็ม', tx, ty, { b: true, c: '#a83248' }); G.txt(L2.find(l => G.tw(l, 0, G.sm) <= x + w - 5 - tx) || L2[1], tx, ty + 11, { c: '#33406f', s: G.sm }); G.zone('full', x, y, w, h + 3, () => { ask = true; WM.A.sfx.bell(); });
   };
   s.draw = () => {
-    const W = G.W, H = G.H, foot = 52, fh = 33, tight = H < 312, top = tight ? 67 : 77, gap = Math.min(82, Math.max(47, Math.floor((H - top - fh - 80) / 3))), h = Math.min(74, gap - 5), end = top + gap * 3 + fh, spare = H - 18 - end, extra = Math.max(0, Math.floor((spare - 74) / 2)), y0 = top + extra, tall = spare - extra >= 66; sky(y0 + 8, H - foot + 14); G.rect(-9, H - foot + 14, W + 18, 2, K); WM.floor(-9, H - foot + 16, W + 18, foot);
+    const W = G.W, H = G.H, foot = 52, fh = 33, tight = H < 312, top = tight ? 76 : 87, gap = Math.min(82, Math.max(47, Math.floor((H - top - fh - 80) / 3))), h = Math.min(74, gap - 5), end = top + gap * 3 + fh, spare = H - 18 - end, extra = Math.max(0, Math.floor((spare - 74) / 2)), y0 = top + extra, tall = spare - extra >= 66; sky(y0 + 8, H - foot + 14); G.rect(-9, H - foot + 14, W + 18, 2, K); WM.floor(-9, H - foot + 16, W + 18, foot);
     /* title */
-    const ty = (tight ? 21 : 23) + Math.round(extra * .5), a = G.ease.back(G.cl((G.t - born) / .45)); WM.logo(W / 2, ty - (1 - a) * 50); if (!tight) G.txt('เกมสั้นสำหรับคนที่อยู่เวรกับแมว', W / 2, ty + 49, { al: 'c', c: '#dfe6ff', o: '#131b45', s: G.sm }); G.muteBtn();
+    const ty = (tight ? 21 : 23) + Math.round(extra * .5), a = G.ease.back(G.cl((G.t - born) / .45)); const dip = Math.round((1 - a) * -50); WM.logo(W / 2, ty + dip); if (!tight) G.txt('by Code Rama', W / 2, ty + 48 + dip, { al: 'c', c: C.gold, o: '#131b45', s: G.sm }); G.txt('อยู่เวรดึกกับแมวกันเถอะ', W / 2, ty + (tight ? 49 : 60) + dip, { al: 'c', c: '#dfe6ff', o: '#131b45', s: G.sm }); G.muteBtn();
     G.btn('cred', 4, 4, 20, 18, '', () => { credits = true; }, { skin: 'white', icon: (x, y) => { G.rect(x + 9, y + 4, 2, 2, K); G.rect(x + 8, y + 8, 3, 1, K); G.rect(x + 9, y + 8, 2, 6, K); G.rect(x + 8, y + 13, 4, 1, K); } });
     /* the three doors */
     GAMES.forEach((g, i) => {
@@ -60,7 +66,7 @@ WM.scenes.hub = () => {
     });
     const pf = G.ease.out(G.cl((G.t - born - .3) / .35)); fullDoor(6, y0 + 3 * gap + (1 - pf) * 90, W - 12, fh);
     /* cats on the floor, and what the loudspeaker has to say */
-    const fy = H - 20; for (const w of walk) { const up = w.hop > 0 ? Math.sin(w.hop / .45 * 3.14) * (tall ? 20 : 8) : Math.abs(Math.round(Math.sin(G.t * 9 + w.v) * 1.5)), c = WM.SPECS[w.id].cat; G.img(cat(tall ? c : { coat: c.coat, hat: c.hat, face: c.face, eyes: c.eyes, mouth: c.mouth, pose: 'head' }), w.x, (tall ? fy - 61 : fy - 41) - up, { flip: w.d < 0 }); G.zone('w' + w.id, w.x + 6, fy - (tall ? 48 : 32), 34, tall ? 46 : 32, () => { w.hop = .45; WM.A.sfx.meow(.9 + Math.random() * .6, .7); G.pop(['เมี้ยว', 'ว่าไง', 'ไม่ว่าง', 'ลงเวรแล้ว', 'ขอนอน'][(Math.random() * 5) | 0], G.cl(w.x + 23, 26, W - 26), fy - (tall ? 56 : 38), { l: .8 }); }); }
+    const below = y0 + 3 * gap + fh + 21, sink = Math.max(0, below - (H - 20 - (tall ? 54 : 34))), fy = H - 20 + sink; /* on a short screen the cats walk lower, so the sign above does not hide their eyes */ for (const w of walk) { const up = w.hop > 0 ? Math.sin(w.hop / .45 * 3.14) * (tall ? 20 : 8) : Math.abs(Math.sin(G.t * 9 + w.v)) * 1.8, c = WM.SPECS[w.id].cat; G.img(cat(tall ? c : { coat: c.coat, hat: c.hat, face: c.face, eyes: c.eyes, mouth: c.mouth, pose: 'head' }), w.x, (tall ? fy - 61 : fy - 41) - up, { flip: w.d < 0 }); G.zone('w' + w.id, w.x + 6, fy - (tall ? 48 : 32), 34, tall ? 46 : 32, () => { w.hop = .45; WM.A.sfx.meow(.9 + Math.random() * .6, .7); G.pop(['เมี้ยว', 'ว่าไง', 'ไม่ว่าง', 'ลงเวรแล้ว', 'ขอนอน'][(Math.random() * 5) | 0], G.cl(w.x + 23, 26, W - 26), fy - (tall ? 56 : 38), { l: .8 }); }); }
     /* everything else its maker has made */
     const ms = 'โปรเจคอื่นๆ prawees.com', mw = G.tw(ms, 0, G.sm) + 17, mx = Math.round(W - 7 - mw), my = y0 + 3 * gap + fh + 6 + (1 - pf) * 90, md = G.held('more') ? 1 : 0; G.box(mx, my + md, mw, 13, '#131b45', { hi: '#3b4a8c' }); G.txt(ms, mx + 5, my + 9 + md, { c: '#dfe6ff', s: G.sm }); for (let i = 0; i < 3; i++) for (const j of [-i, i]) G.rect(mx + mw - 6 - i, my + 6 + j + md, 1, 1, C.gold); G.zone('more', mx - 4, my - 4, mw + 8, 22, () => leave(MORE));
     const n = order[Math.floor((G.t - born) / 7) % order.length], full = 'ประกาศ: ' + n, lw = G.tw(full), f = ((G.t - born) % 7) / 7; G.rect(-9, H - 18, W + 18, 27, '#12142a'); G.rect(-9, H - 19, W + 18, 1, K); G.txt(full, lw < W - 10 ? W / 2 - lw / 2 : W + 6 - f * (lw + W + 12), H - 5, { c: C.gold }); if (credits) about(); if (ask) warn();
@@ -70,7 +76,7 @@ WM.scenes.hub = () => {
     const h = WM.talk('ann', 'พี่แอน', T, y); G.btn('go', 10, y + h + 12, w, 30, 'ไปเยินกัน', () => { ask = false; leave(FULL); }, { main: true, skin: 'red' }); G.btn('stay', 10, y + h + 50, w, 24, 'ขออยู่กับแมวก่อน', () => { ask = false; WM.A.sfx.meow(1.1, .8); }, { skin: 'white', b: false });
   };
   const about = () => {
-    const W = G.W, H = G.H, w = W - 16, k = H < 345 ? G.sm : 1, lh = b => b || k === 1 ? 16 : 12, B = [['เกมตลก ไม่ใช่คำแนะนำทางการแพทย์', 1], ['คนไข้จริงไม่ใช่แมว ถามอาจารย์ก่อนเสมอ', 0], ['ล้อเล่นทุกแผนกเท่ากัน', 1], ['ตัวจริงใจดีกว่านี้เยอะ และไม่มีแมวตัวไหนเจ็บจริง ทุกตัวได้ขนมหลังถ่ายทำ', 0], ['ลายมือไม่ถูกส่งไปไหน', 1], ['แมวเภสัชอ่านอยู่ในเครื่องคุณเอง', 0], ['แตกมาจาก Code Rama', 1], ['ฟอนต์ดัดแปลงจาก Chakra Petch (OFL)', 0]].map(([t, b]) => [G.wrap(t, w - 20, b, b ? 1 : k), b]), h = B.reduce((q, [l, b]) => q + l.length * lh(b) + (b ? 7 : 0), 0) + 50, y = Math.max(4, Math.round((H - h) / 2));
+    const W = G.W, H = G.H, w = W - 16, k = H < 345 ? G.sm : 1, lh = b => b || k === 1 ? 16 : 12, B = [['เกมตลก ไม่ใช่คำแนะนำทางการแพทย์', 1], ['คนไข้จริงไม่ใช่แมว ถามอาจารย์ก่อนเสมอ', 0], ['ล้อเล่นทุกแผนกเท่ากัน', 1], ['ตัวจริงใจดีกว่านี้เยอะ และไม่มีแมวตัวไหนเจ็บจริง ทุกตัวได้ขนมหลังถ่ายทำ', 0], ['ลายมือไม่ถูกส่งไปไหน', 1], ['แมวเภสัชอ่านอยู่ในเครื่องคุณเอง', 0], ['ต่อยอดมาจาก Code Rama', 1], ['ฟอนต์ดัดแปลงจาก Chakra Petch (OFL)', 0]].map(([t, b]) => [G.wrap(t, w - 20, b, b ? 1 : k), b]), h = B.reduce((q, [l, b]) => q + l.length * lh(b) + (b ? 7 : 0), 0) + 50, y = Math.max(4, Math.round((H - h) / 2));
     WM.dim(.72); G.zone('dim', 0, 0, W, H, () => { credits = false; }); G.box(8, y, w, h, '#fffdf4', { lo: '#e5dcc0', drop: true }); let yy = y + 12; for (const [l, b] of B) { if (b) yy += 7; G.lines(l, W / 2, Math.round(yy + (b || k === 1 ? 5 : 2)), lh(b), { al: 'c', b: !!b, c: b ? '#214f86' : K, s: b ? 1 : k }); yy += l.length * lh(b); } G.btn('ok', W / 2 - 40, y + h - 30, 80, 22, 'โอเค', () => { credits = false; }, { main: true });
   };
   s.key = k => { const g = GAMES[+k - 1]; if (g) { WM.go(g.id); return true; } if (k === 'Escape' && (credits || ask)) { credits = ask = false; return true; } };

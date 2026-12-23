@@ -13,6 +13,7 @@ for (const d in CASES) {
     if (/[—–;]/.test(c.q + c.why)) bad.push(`${at}: long dash or semicolon`); if ([...c.q.replace(/[\u0e31\u0e34-\u0e3a\u0e47-\u0e4e]/g, '')].length > 52) bad.push(`${at}: long question`);
   }
 }
-for (const d in DEPTS) { const q = DEPTS[d]; if (!CASES[d]) bad.push('no cases for ' + d); if ((q.no || []).length !== 3) bad.push(d + ' needs three refusals'); if (q.base && !DEPTS[q.base]) bad.push(d + ' has an unknown base'); }
+for (const d in DEPTS) { const q = DEPTS[d]; if (!CASES[d]) bad.push('no cases for ' + d); const no = q.no || [], claim = no.filter(s => s.endsWith('*'));
+  if (no.length < 3) bad.push(d + ' needs three refusals'); if (no.length === claim.length) bad.push(d + ': every refusal claims something about the patient, add one that is always true'); if (!claim.length !== !q.but) bad.push(d + ': `but` goes with the refusals that end in *'); if (q.base && !DEPTS[q.base]) bad.push(d + ' has an unknown base'); }
 if (process.argv[2] === 'list') for (const d in CASES) for (const c of CASES[d]) console.log(`${DEPTS[d].th} | ${c.q} | ${c.dx} | ${c.why} | ${[c.sub, ...(c.ok || [])].filter(Boolean).join(' ')}`);
 console.log(`${n} cases in ${Object.keys(CASES).length} departments: ` + Object.keys(CASES).map(d => d + ' ' + CASES[d].length).join(', ')); console.log(bad.length ? bad.join('\n') : 'no problems'); process.exitCode = bad.length ? 1 : 0;

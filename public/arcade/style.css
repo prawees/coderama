@@ -11,7 +11,7 @@ canvas { display: block; image-rendering: pixelated; -webkit-font-smoothing: ant
 #ink.on { visibility: visible; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .sheet[hidden] { display: none; }
-.sheet { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; padding: 10px 12px; background: rgba(13, 14, 26, .9); overflow: auto; -webkit-font-smoothing: antialiased; }
+.sheet { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; padding: 10px 12px; background: #12142a; overflow: auto; -webkit-font-smoothing: antialiased; }
 .sheet:focus { outline: none; }
 .sheet > div { width: min(350px, 100%); display: grid; gap: 9px; justify-items: stretch; text-align: center; }
 /* as large as the screen allows, always 9:16. user-select: none stops iPhones from picking out the text in the picture instead of offering to save it */
@@ -23,8 +23,7 @@ canvas { display: block; image-rendering: pixelated; -webkit-font-smoothing: ant
 .sheet button { flex: 1; min-height: 52px; padding: 6px 8px 10px; border: 4px solid var(--k); background: var(--gold); color: var(--k); font: bold 28px/1.2 'Rama Pixel', sans-serif; box-shadow: inset 0 4px #fff0b3, inset 0 -6px #d6931c; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .sheet button.alt { background: #fff; box-shadow: inset 0 -6px #c3cde2; }
 .sheet button.x { flex: none; min-height: 44px; padding: 2px 14px 6px; background: #3a4a86; color: #fff; box-shadow: inset 0 4px #6477bd, inset 0 -6px #232d57; }
-.sheet button.url { min-height: 44px; padding: 6px 10px 8px; background: #232d57; color: #ffe08a; font-size: 14px; box-shadow: inset 0 -4px #1a2146; }
-.sheet .url span { color: #fff; }
+.sheet button.url { justify-self: center; min-height: 44px; margin-top: -6px; padding: 6px 18px; border: 0; background: none; color: #8d98c2; font: 14px/20px 'Rama Pixel', sans-serif; box-shadow: none; }
 .sheet button:active { transform: translateY(2px); }
 .sheet button:focus-visible { outline: 4px solid #41a6f6; outline-offset: 2px; }
 /* claude.ai puts its own Share controls into these tags. Anywhere else they stay empty */
