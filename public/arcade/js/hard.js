@@ -45,9 +45,9 @@ WM.scenes.hard = () => {
   const land = (p, j) => {
     const k = p.to, d = slots[k], a = geo().at[k];
     if (p.no) { lives--; combo = 0; hate[d] = (hate[d] || 0) + 1; miss.push(Object.assign({}, p.c, { sent: d })); mood[d] = { k: 'no', t: G.t }; p.st = 'smack'; p.t = 0; p.arm = { d, k, t: 0, n: miss.length }; WM.A.sfx.boing(); return; }
-    score++; combo++; const plus = score <= 15 ? 2 : score <= 30 ? 1.5 : 1; clock = Math.min(START + 15, clock + plus); mood[d] = { k: 'yes', t: G.t }; G.pop('+' + plus, G.W / 2 + 21, 20, { c: '#8de0ab', l: .6, s: G.sm, vy: -10 });
-    const hw = G.tw(p.c.dx, 1, G.sm) / 2 + 4; G.pop(p.c.dx, G.cl(a.cx, hw, G.W - hw), a.dir ? a.y + a.h * .45 : a.y - 2, { c: '#fff', l: .8, s: G.sm, vy: -14 }); WM.A.sfx.ok(combo); G.buzz(12);
-    if (d === 'er') { selfs.push({ t: 0, coat: p.coat, look: p.c.look }); WM.A.sfx.swat(); G.pop('เราจัดการเอง!', G.cl(a.cx, 40, G.W - 40), a.y - 14, { c: C.gold, l: .8, s: G.sm, vy: -10 }); } else { G.burst(a.cx, a.cy, [D[d].c, '#fff', C.gold], 10, 90); WM.A.sfx.stamp(); }
+    score++; combo++; const plus = score <= 15 ? 2 : score <= 30 ? 1.5 : 1; clock = Math.min(START + 15, clock + plus); mood[d] = { k: 'yes', t: G.t }; G.pop('+' + plus, G.W / 2 + 21, 20, { at: 'clock', c: '#8de0ab', l: .6, s: G.sm, vy: -10 });
+    const hw = G.tw(p.c.dx, 1, G.sm) / 2 + 4; G.pop(p.c.dx, G.cl(a.cx, hw, G.W - hw), a.dir ? a.y + a.h * .45 : a.y - 2, { at: k, c: '#fff', l: .8, s: G.sm, vy: -14 }); WM.A.sfx.ok(combo); G.buzz(12);
+    if (d === 'er') { selfs.push({ t: 0, coat: p.coat, look: p.c.look }); WM.A.sfx.swat(); G.pop('เราจัดการเอง!', G.cl(a.cx, 40, G.W - 40), a.y - 14, { at: 'self', c: C.gold, l: .8, s: G.sm, vy: -14 }); } else { G.burst(a.cx, a.cy, [D[d].c, '#fff', C.gold], 10, 90); WM.A.sfx.stamp(); }
     p.st = 'gone'; p.t = 0; WM.A.rate = Math.min(1.4, 1.05 + score * .008); if (score % SWAP === 0) change();
   };
   /* some stalls change hands, but never the ones the patients on the floor are waiting for */

@@ -12,7 +12,7 @@ const tag = (c, x, y, ink) => { const n = nameOf(c.to, c.hard), dw = G.tw(c.dx, 
 /** what you missed, one fact each. page counts from 1, go(n) turns to the page that starts at item n - 1, go(0) leaves */
 const missPage = (L, page, go) => {
   const W = G.W, H = G.H; let y = 30, k = page - 1, n = 0; G.txt('เคสที่โดนตบ', W / 2, 19, { al: 'c', b: true, c: C.gold });
-  for (; k < L.length; k++) { const c = L[k], a = G.wrap(c.q, W - 28), b = G.wrap(c.why, W - 28), h = a.length * 18 + b.length * 16 + 35; if (n && y + h > H - 36) break; G.box(6, y, W - 12, h, '#fffdf4', { lo: '#e5dcc0' }); G.lines(a, 14, y + 17, 18, { c: '#5d6684' }); const yy = y + a.length * 18 + 6; tag(c, 13, yy, K); G.lines(b, 14, yy + 32, 16, { c: '#29366f' }); y += h + 5; n++; }
+  for (; k < L.length; k++) { const c = L[k], a = G.wrap(c.q, W - 28), b = G.wrap(c.why, W - 28), ga = G.grow(a, 18), h = a.length * 18 + ga + b.length * 16 + G.grow(b, 16) + 35; if (n && y + h > H - 36) break; G.box(6, y, W - 12, h, '#fffdf4', { lo: '#e5dcc0' }); G.lines(a, 14, y + 17, 18, { c: '#5d6684' }); const yy = y + a.length * 18 + ga + 6; tag(c, 13, yy, K); G.lines(b, 14, yy + 32, 16, { c: '#29366f' }); y += h + 5; n++; }
   const more = k < L.length; G.btn('back', 8, H - 29, more ? (W - 22) / 2 : W - 16, 22, 'กลับ', () => go(0), { skin: 'dark', b: false, main: !more }); if (more) G.btn('more', 14 + (W - 22) / 2, H - 29, (W - 22) / 2, 22, 'ต่อไป', () => go(k + 1), { main: true });
 };
 /** share card: the department that slapped you most */
@@ -85,7 +85,7 @@ WM.scenes.yon = () => {
     const d = slots[target], p = geo().at[target];
     if (!pt.no) {
       marks.push(1); combo++; mood[d] = { k: 'yes', t: G.t }; i++; t = 0; const up = target === 'UP';
-      const hw = G.tw(cs.dx, 1) / 2 + 5; G.pop(cs.dx, G.cl(p.cx, hw, G.W - hw), up ? p.y + p.h + 22 : target === 'DN' ? p.y - 4 : p.cy + 2, { c: '#fff', l: up ? 1.4 : .9 }); if (combo > 2) G.pop('x' + combo, G.W / 2, geo().mid - 26, { c: C.gold, s: 2, l: .6 });
+      const hw = G.tw(cs.dx, 1) / 2 + 5; G.pop(cs.dx, G.cl(p.cx, hw, G.W - hw), up ? p.y + p.h + 22 : target === 'DN' ? p.y - 4 : p.cy + 2, { at: target, c: '#fff', l: up ? 1.4 : .9 }); if (combo > 2) G.pop('x' + combo, G.W / 2, geo().mid - 26, { at: 'combo', c: C.gold, s: 2, l: .6 });
       if (up) { phase = 'self'; self = { t: 0, long: mode === 'daily' || marks.length < 12 }; WM.A.sfx.swat(); WM.A.sfx.ok(combo); G.buzz([15, 30, 15, 30, 15]); WM.say('เราจัดการเอง ' + cs.dx); return; }
       G.burst(p.cx, p.cy, [D[d].c, '#fff', C.gold], 16, 110); WM.A.sfx.ok(combo); WM.A.sfx.stamp(); G.buzz(12); phase = 'gone';
     } else { marks.push(0); combo = 0; lives--; hate[d] = (hate[d] || 0) + 1; miss.push(Object.assign({ sent: d }, cs)); mood[d] = { k: 'no', t: G.t }; wrong = d; arm = { d, k: target, t: 0, n: marks.length }; phase = 'smack'; t = 0; WM.A.sfx.boing(); }

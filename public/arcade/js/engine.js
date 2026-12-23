@@ -121,18 +121,25 @@ G.txt = (s, x, y, o = {}) => {
   g.drawImage(p, 0, 0, n, p.height, Math.round(x - (o.al === 'c' ? w / 2 : o.al === 'r' ? w : 0)) - dx, Math.round(y) - (3 * Q + BASE * q) / Q, n / Q, p.height / Q); return w;
 };
 /* Thai puts marks above and below its letters, so a deep one on this line can run into a high one on the next.
-   slip() finds the smallest step [sideways, down] that keeps the two lines apart. at = where line b starts, counted from where line a starts */
+   slip() finds the smallest step [sideways, down] that keeps the two lines apart. at = where line b starts, counted from where line a starts,
+   spare = how many pixels down it may still use */
 const slips = new Map();
 const slip = (a, b, bold, k, at, lh, left, spare) => {
   const A = bitmap(a, bold), B = bitmap(b, bold), on = (i, j) => i >= 0 && i < B.width && j >= 0 && B.ink[j * B.width + i];
   const cost = (s, down) => { const off = Math.round((at + s) / k), drop = Math.round((lh + down) / k); let n = 0; for (let j = drop - 1; j < TALL; j++) for (let i = 0; i < A.width; i++) if (A.ink[j * A.width + i]) { const x = i - off, y = j - drop; if (on(x, y)) n += 9; else if (on(x, y + 1) || on(x - 1, y) || on(x + 1, y)) n++; } return n; };
-  let best = [0, 0], low = 1e9; for (const d of spare ? [0, 1] : [0]) { for (const s of left ? [0, 1, 2, 3] : [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5]) { const n = cost(s, d), c = n * 4 + Math.abs(s) + d * 3; if (c < low) { low = c; best = [s, d]; } if (!n) break; } if (low < 14) break; } return best;
+  let best = [0, 0], low = 1e9; for (let d = 0; d <= spare && low > d * 3; d++) for (const s of left ? [0, 1, 2, 3] : [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5]) { const n = cost(s, d), c = n * 4 + Math.abs(s) + d * 3; if (c < low) { low = c; best = [s, d]; } if (!n) break; } return best;
 };
+/** where each line goes, [sideways, down], once marks that would touch are moved apart */
+const seat = (L, lh, o) => {
+  const k = o.s || 1, id = [o.al || '', o.b ? 1 : 0, k, lh, L.join('\n')].join('|'); let S = slips.get(id); if (S) return S; S = []; let down = 0;
+  L.forEach((l, j) => { const w = G.tw(l, o.b, k), at = Math.round(o.al === 'c' ? -w / 2 : o.al === 'r' ? -w : 0), [a, d] = j && l && L[j - 1] ? slip(L[j - 1], l, o.b, k, at - S[j - 1][0], lh, !o.al, 3 - down) : [0, 0]; down += d; S.push([at + a, down]); });
+  if (o.al) for (const q of S) q[1] -= down >> 1; if (slips.size > 900) slips.clear(); slips.set(id, S); return S;
+};
+/** how many pixels taller than L.length * lh these lines come out (0 to 3) */
+G.grow = (L, lh, o = {}) => { const S = seat(L, lh, o); return S.length ? S[S.length - 1][1] - S[0][1] : 0; };
 /** lines of text, lh apart, y = baseline of the first. o as for txt; cuts = how much of each line's width to show, cs = a colour for each line */
 G.lines = (L, x, y, lh, o = {}) => {
-  const k = o.s || 1, id = [o.al || '', o.b ? 1 : 0, k, lh, L.join('\n')].join('|'); let S = slips.get(id);
-  if (!S) { S = []; let down = 0; L.forEach((l, j) => { const w = G.tw(l, o.b, k), at = Math.round(o.al === 'c' ? -w / 2 : o.al === 'r' ? -w : 0), [a, d] = j && l && L[j - 1] ? slip(L[j - 1], l, o.b, k, at - S[j - 1][0], lh, !o.al, down < 2) : [0, 0]; down += d; S.push([at + a, down]); }); if (slips.size > 900) slips.clear(); slips.set(id, S); }
-  const q = Object.assign({}, o, { al: '' }); L.forEach((l, j) => { if (o.cuts) { if (o.cuts[j] === 0) return; q.cut = o.cuts[j]; } if (o.cs) q.c = o.cs[j]; G.txt(l, Math.round(x) + S[j][0], y + j * lh + S[j][1], q); });
+  const S = seat(L, lh, o), q = Object.assign({}, o, { al: '' }); L.forEach((l, j) => { if (o.cuts) { if (o.cuts[j] === 0) return; q.cut = o.cuts[j]; } if (o.cs) q.c = o.cs[j]; G.txt(l, Math.round(x) + S[j][0], y + j * lh + S[j][1], q); });
 };
 /** wrapped text; returns height used. lh = line height */
 G.para = (s, x, y, w, o = {}) => { const L = G.wrap(s, w, o.b, o.s), lh = (o.lh || 18) * (o.s || 1); G.lines(L, x, y, lh, o); return L.length * lh; };
@@ -181,7 +188,8 @@ G.bubble = (s, x, y, w, o = {}) => { const k = o.s || 1, L = G.wrap(s, w - (k < 
 /* ---------- juice ---------- */
 let parts = [], shake = 0, stop = 0, flash = null;
 G.burst = (x, y, cols, n = 14, sp = 90) => { if (calm) n = Math.min(n, 5); for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = sp * (.35 + Math.random() * .8); parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - sp * .5, l: .45 + Math.random() * .4, c: cols[i % cols.length], z: 1 + (Math.random() * 2 | 0), gr: 260 }); } };
-G.pop = (s, x, y, o = {}) => parts.push(Object.assign({ x, y, vx: 0, vy: -26, l: .85, txt: s, gr: 0 }, o));
+/** a word that floats up and fades. o.at names its place: a new one there takes the old one's place, so fast players never see two on top of each other */
+G.pop = (s, x, y, o = {}) => { if (o.at) parts = parts.filter(p => p.at !== o.at); parts.push(Object.assign({ x, y, vx: 0, vy: -26, l: .85, txt: s, gr: 0 }, o)); };
 G.puff = (x, y, n = 6) => { for (let i = 0; i < n; i++) parts.push({ x: x + (Math.random() - .5) * 18, y, vx: (Math.random() - .5) * 50, vy: -Math.random() * 18, l: .3 + Math.random() * .25, c: '#fff', z: 2 + (Math.random() * 2 | 0), gr: -20 }); };
 G.kick = m => { shake = Math.max(shake, calm ? 0 : m); };
 G.freeze = s => { stop = calm ? 0 : s; };
