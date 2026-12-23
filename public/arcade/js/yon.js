@@ -12,13 +12,13 @@ const tag = (c, x, y, ink) => { const n = nameOf(c.to, c.hard), dw = G.tw(c.dx, 
 /** what you missed, one fact each. page counts from 1, go(n) turns to the page that starts at item n - 1, go(0) leaves */
 const missPage = (L, page, go) => {
   const W = G.W, H = G.H; let y = 30, k = page - 1, n = 0; G.txt('เคสที่โดนตบ', W / 2, 19, { al: 'c', b: true, c: C.gold });
-  for (; k < L.length; k++) { const c = L[k], a = G.wrap(c.q, W - 28), b = G.wrap(c.why, W - 28), h = a.length * 17 + b.length * 16 + 35; if (n && y + h > H - 36) break; G.box(6, y, W - 12, h, '#fffdf4', { lo: '#e5dcc0' }); G.lines(a, 14, y + 17, 17, { c: '#5d6684' }); const yy = y + a.length * 17 + 6; tag(c, 13, yy, K); G.lines(b, 14, yy + 32, 16, { c: '#29366f' }); y += h + 5; n++; }
+  for (; k < L.length; k++) { const c = L[k], a = G.wrap(c.q, W - 28), b = G.wrap(c.why, W - 28), h = a.length * 18 + b.length * 16 + 35; if (n && y + h > H - 36) break; G.box(6, y, W - 12, h, '#fffdf4', { lo: '#e5dcc0' }); G.lines(a, 14, y + 17, 18, { c: '#5d6684' }); const yy = y + a.length * 18 + 6; tag(c, 13, yy, K); G.lines(b, 14, yy + 32, 16, { c: '#29366f' }); y += h + 5; n++; }
   const more = k < L.length; G.btn('back', 8, H - 29, more ? (W - 22) / 2 : W - 16, 22, 'กลับ', () => go(0), { skin: 'dark', b: false, main: !more }); if (more) G.btn('more', 14 + (W - 22) / 2, H - 29, (W - 22) / 2, 22, 'ต่อไป', () => go(k + 1), { main: true });
 };
 /** share card: the department that slapped you most */
 const hater = (d, hard) => {
   G.box(8, 149, 164, 100, '#fffdf4', { lo: '#e5dcc0' }); G.g.save(); G.g.beginPath(); G.g.rect(9, 150, 162, 97); G.g.clip();
-  if (d) { G.img(headOf(d, { eyes: 'angry', mouth: 'fang' }), 1, 158, { s: 2 }); G.txt('แผนกที่ไม่อยากเห็นหน้าเรา', 90, 162, { al: 'c', c: K, s: G.sm }); const n = nameOf(d, hard), k = G.tw(n, 1) * 2 <= 80 ? 2 : 1; G.txt(n, 131, k === 2 ? 192 : 186, { al: 'c', b: true, s: k, c: D[d].d }); G.bubble(D[d].no[0], 94, 200, 74, { c: C.red2, b: true, s: G.sm }); for (let j = 0; j < 5; j++) { G.rect(89 + j, 212 - j, 6 - j, 1, K); G.rect(89 + j, 212 + j, 6 - j, 1, K); G.rect(90 + j, 213 - j, 6, Math.max(0, 2 * j - 1), '#fff'); } }
+  if (d) { G.img(headOf(d, { eyes: 'angry', mouth: 'fang' }), 1, 158, { s: 2 }); G.txt('แผนกที่ไม่อยากเห็นหน้าเรา', 90, 162, { al: 'c', c: K, s: G.sm }); const n = nameOf(d, hard), tall = /[ิ-ื][่-๋]/.test(n) && /[ุู]/.test(n), k = tall ? 4 / 3 : G.tw(n, 1) * 2 <= 80 ? 2 : 1; G.txt(n, 131, k === 2 ? 192 : k > 1 ? 189 : 186, { al: 'c', b: true, s: k, c: D[d].d }); G.bubble(D[d].no[0], 94, 200, 74, { c: C.red2, b: true, s: G.sm }); for (let j = 0; j < 5; j++) { G.rect(89 + j, 212 - j, 6 - j, 1, K); G.rect(89 + j, 212 + j, 6 - j, 1, K); G.rect(90 + j, 213 - j, 6, Math.max(0, 2 * j - 1), '#fff'); } }
   else { G.img(WM.cat({ coat: 'orange', eyes: 'happy', mouth: 'open', hat: 'crown', wear: 'coat', armL: 1, armR: 1 }), 44, 160, { s: 2 }); G.txt('ไม่มีใครตบกลับเลย', 90, 165, { al: 'c', b: true, c: '#23754a' }); }
   G.g.restore();
 };
@@ -39,7 +39,7 @@ const daily = WM.yonDaily = day => {
   }
   return shift;
 };
-const RANK = [[12, 'อินเทิร์นในตำนาน', 'ส่งถูกหมดเลย พี่ขอเบอร์ไว้ปรึกษานะคะ'], [10, 'พยาบาลไว้ใจ', 'ดีมากค่ะ เกือบไม่ต้องโทรขอโทษใคร'], [7, 'พอฝากเวรได้', 'โอเคค่ะ ยังไม่มีใครร้องเรียน'], [4, 'โดนโทรตามทั้งคืน', 'สายไม่ว่างเลยนะคะคืนนี้'], [0, 'คนไข้เดินไปเองไวกว่า', 'พักก่อนนะคะ ปล่อยให้ป้ายบอกทางทำงาน']];
+const RANK = [[12, 'อินเทิร์นในตำนาน', 'ส่งถูกหมดเลย พี่ขอเบอร์ไว้ปรึกษานะคะ'], [10, 'พยาบาลไว้ใจ', 'ดีมากค่ะ เกือบไม่ต้องโทรขอโทษใคร'], [7, 'พอฝากเวรได้', 'โอเคค่ะ คืนนี้ยังไม่มีใครบ่น'], [4, 'โดนโทรตามทั้งคืน', 'สายไม่ว่างเลยนะคะคืนนี้'], [0, 'คนไข้เดินไปเองไวกว่า', 'พักก่อนนะคะ ปล่อยให้ป้ายบอกทางทำงาน']];
 const rank = n => RANK.find(r => n >= r[0]);
 
 WM.scenes.yon = () => {

@@ -71,7 +71,7 @@ function words(s) {
   return out;
 }
 /* compounds the browser's segmenter would happily cut in half */
-const GLUE = 'น้ำเกลือ เยื่อบุโพรงมดลูก ตอบสนอง อายุมาก อ่อนแรง บัตรคิว ทุกอย่าง ขวาร้ายซ้ายดี ตื่นมา ผ่าเฝือก แสงแฟลช ปวดกระบอกตา ฝังชิป โทรตาม แฟนบอกเลิก ท้องมานใหม่ สองชั่วโมง ข้างนึง ข้อมือ เหรียญสิบ หลอดอาหาร มะเร็งเยื่อบุ ลายมือ เภสัช ใบสั่งยา แมวส้ม อาจจะ ทั้งเวร เวรแมว หน่อยนะ'.split(' ');
+const GLUE = 'น้ำเกลือ เยื่อบุโพรงมดลูก ตอบสนอง อายุมาก อ่อนแรง บัตรคิว ทุกอย่าง ขวาร้ายซ้ายดี ตื่นมา ผ่าเฝือก แสงแฟลช ปวดกระบอกตา ฝังชิป โทรตาม แฟนบอกเลิก ท้องมานใหม่ สองชั่วโมง ข้างนึง ข้อมือ เหรียญสิบ หลอดอาหาร มะเร็งเยื่อบุ ลายมือ เภสัช ใบสั่งยา แมวส้ม อาจจะ ทั้งเวร เวรแมว หน่อยนะ นะคะ นะครับ คำแนะนำ ตัวไหน แผนกไหน ใช่ไหม ได้ไหม ไหมคะ ไหมครับ ล่ะคะ ล่ะครับ วันนี้ คืนนี้ ปลูกถ่าย ต้นเหตุ ไม้จิ้ม เบาหวาน หนาวสั่น เกล็ดเลือด คนไทย ส่วนบน เหงือกบวม รักษาตา ไม่สนิท ต้นขา น้อยกว่า ใหญ่ขึ้น เร็วมาก ทุกปี ไม่ขยับ เพิ่งลง ในสมอง ข้ามถนน กระแทกท้อง ไม่ขึ้น กระหม่อมตึง น้ำใส ในรอบปี'.split(' ');
 /* words that should not end a line, and words that should not start one */
 const LEAN = new Set('ไม่ จะ อย่า ห้าม ที่ ใช้ ต้อง ให้ ว่า และ กับ หรือ แต่ ถ้า ของ ใน จาก โดน ยัง ก็ การ ความ ผู้ เป็น คือ ใบ ตัว'.split(' ')), TRAIL = /^(ไหม|นะ|ค่ะ|คะ|ครับ|จ้ะ|เลย|แล้ว|ก่อน|ด้วย|อยู่|ได้|ไง|ขึ้น|ออก|กัน|เอง|มาก|ดี|อีก)/;
 function glued(para) { const T = words(para), cut = new Set(); let p = 0; for (const t of T) { p += t.length; cut.add(p); } para.replace(/\d[\d.,\/:]*(?=\s[\u0e00-\u0e7f%x])/g, (m, i) => { cut.delete(i + m.length); cut.delete(i + m.length + 1); return m; }); for (const q of GLUE) for (let i = para.indexOf(q); i >= 0; i = para.indexOf(q, i + 1)) for (let j = i + 1; j < i + q.length; j++) cut.delete(j); const out = []; let a = 0; for (const c of [...cut].sort((x, y) => x - y)) { out.push(para.slice(a, c)); a = c; } return out; }
@@ -118,7 +118,7 @@ const slips = new Map();
 const slip = (a, b, bold, k, at, lh, left, spare) => {
   const A = bitmap(a, bold), B = bitmap(b, bold), on = (i, j) => i >= 0 && i < B.width && j >= 0 && B.ink[j * B.width + i];
   const cost = (s, down) => { const off = Math.round((at + s) / k), drop = Math.round((lh + down) / k); let n = 0; for (let j = drop - 1; j < TALL; j++) for (let i = 0; i < A.width; i++) if (A.ink[j * A.width + i]) { const x = i - off, y = j - drop; if (on(x, y)) n += 9; else if (on(x, y + 1) || on(x - 1, y) || on(x + 1, y)) n++; } return n; };
-  let best = [0, 0], low = 1e9; for (const d of spare ? [0, 1] : [0]) { for (const s of left ? [0, 1, 2, 3] : [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5]) { const n = cost(s, d), c = n * 4 + Math.abs(s) + d * 3; if (c < low) { low = c; best = [s, d]; } if (!n) break; } if (low < 36) break; } return best;
+  let best = [0, 0], low = 1e9; for (const d of spare ? [0, 1] : [0]) { for (const s of left ? [0, 1, 2, 3] : [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5]) { const n = cost(s, d), c = n * 4 + Math.abs(s) + d * 3; if (c < low) { low = c; best = [s, d]; } if (!n) break; } if (low < 14) break; } return best;
 };
 /** lines of text, lh apart, y = baseline of the first. o as for txt; cuts = how much of each line's width to show, cs = a colour for each line */
 G.lines = (L, x, y, lh, o = {}) => {

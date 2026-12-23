@@ -9,8 +9,11 @@ addEventListener('hashchange', () => { const [h, arg] = parse(); if (WM.scenes[h
 /* hospital loudspeaker. Add your own: one line each, deadpan, nobody gets hurt */
 WM.NEWS = [
   'ใครลืมแมวไว้ที่ ER กรุณามารับด้วยค่ะ', 'ลิฟต์ตัวที่สองใช้ได้แล้ว ตัวที่หนึ่งเสียแทน', 'คุณหมอเจ้าของรองเท้าข้างซ้าย ติดต่อห้องผ่าตัด 3', 'กาแฟหน้าตึกหมดแล้วค่ะ ขอให้โชคดี',
-  'แมวส้มไม่ใช่เจ้าหน้าที่ กรุณาอย่าปรึกษาเคส', 'หมอนที่หายไปจากห้องพักแพทย์ เราเห็นนะคะ', 'วันนี้แล็บขอเลือดใหม่ เลือดเดิมแมวเขี่ยตก', 'ข้าวกล่องในตู้เย็นชั้นสอง ใครกินขอให้ท้องเสีย',
-  'ปากกาที่ยืมไปเมื่อปี 1 คืนได้แล้วนะคะ', 'ประชุมบ่ายโมงเลื่อนเป็นบ่ายโมงครึ่ง ของเมื่อวาน', 'ห้ามพูดว่าเวรนี้เงียบ ฝ่าฝืนต้องอยู่เวรแทน', 'น้องแมวบนเครื่องถ่ายเอกสาร ลงมาก่อนลูก'];
+  'แมวส้มไม่ใช่เจ้าหน้าที่ กรุณาอย่าปรึกษาเคส', 'หมอนที่หายไปจากห้องพักแพทย์ เราเห็นนะคะ', 'ใบแล็บที่หาอยู่ แมวนอนทับไว้ค่ะ', 'ข้าวกล่องในตู้เย็นชั้นสอง เจ้าของรู้แล้วว่าแมวตัวไหน',
+  'ปากกาที่ยืมไปเมื่อปี 1 คืนได้แล้วนะคะ', 'ประชุมบ่ายโมงเลื่อนเป็นบ่ายโมงครึ่ง ของเมื่อวาน', 'ห้ามพูดว่าเวรนี้เงียบ ฝ่าฝืนต้องอยู่เวรแทน', 'น้องแมวบนเครื่องถ่ายเอกสาร ลงมาก่อนลูก', 'ล้อเล่นทุกแผนกเท่ากันนะคะ ตัวจริงใจดีกว่านี้เยอะ'];
+/* and one for whoever is stuck here over the new year, Bangkok time */
+const eve = new Date(Date.now() + 7 * 36e5), NEWYEAR = eve.getUTCMonth() === 11 ? eve.getUTCDate() > 19 : eve.getUTCMonth() === 0 && eve.getUTCDate() < 5;
+if (NEWYEAR) WM.NEWS.push('ใครอยู่เวรปีใหม่ แมวอยู่เป็นเพื่อนนะคะ');
 
 const GAMES = [
   { id: 'yon', th: 'โยนเคส', sub: ['เคสนี้แผนกไหน', 'แผนกไหนดี'], c: '#cf3d51', d: '#8f2436',
@@ -24,7 +27,7 @@ const GAMES = [
     stat: () => { const n = Object.keys(WM.save.get('cats', {})).length, all = Object.keys(WM.SPECS).length; return n ? [`เจอ ${n}/${all} ตัว`, 1] : [`มีแมว ${all} ตัว`, 0]; } }];
 
 WM.scenes.hub = () => {
-  const s = { title: 'เวรแมว' }, born = G.t, order = WM.rng((Math.random() * 1e9) | 0).mix(WM.NEWS); let credits = false, ask = false, walk = [], next = 0;
+  const s = { title: 'เวรแมว' }, born = G.t, order = WM.rng((Math.random() * 1e9) | 0).mix(WM.NEWS); if (NEWYEAR) order.unshift(...order.splice(order.findIndex(n => n.includes('ปีใหม่')), 1)); let credits = false, ask = false, walk = [], next = 0;
   /* cats that stroll past, now and then */
   s.update = dt => { if (G.t > next && walk.length < 3) { next = G.t + 2.6 + Math.random() * 3; const d = Math.random() < .5 ? 1 : -1, id = Object.keys(WM.SPECS)[(Math.random() * 12) | 0]; if (!walk.some(w => w.id === id)) walk.push({ id, d, x: d > 0 ? -48 : G.W + 2, v: 17 + Math.random() * 16, hop: 0 }); } for (const w of walk) { w.x += w.d * w.v * dt; if (w.hop > 0) w.hop -= dt; } walk = walk.filter(w => w.x > -60 && w.x < G.W + 14); };
   const town = WM.rng(7), blocks = Array.from({ length: 14 }, (_, i) => ({ w: 13 + town() * 15 | 0, h: 16 + town() * 34 | 0, c: i % 3 ? '#1c2656' : '#222e66', seed: town() * 99 | 0 }));
@@ -67,8 +70,8 @@ WM.scenes.hub = () => {
     const h = WM.talk('ann', 'พี่แอน', T, y); G.btn('go', 10, y + h + 12, w, 30, 'ไปเยินกัน', () => { ask = false; leave(FULL); }, { main: true, skin: 'red' }); G.btn('stay', 10, y + h + 50, w, 24, 'ขออยู่กับแมวก่อน', () => { ask = false; WM.A.sfx.meow(1.1, .8); }, { skin: 'white', b: false });
   };
   const about = () => {
-    const W = G.W, H = G.H, w = W - 16, B = [['เกมตลก ไม่ใช่คำแนะนำทางการแพทย์', 1], ['คนไข้จริงไม่ใช่แมว ถามอาจารย์ก่อนเสมอ', 0], ['ลายมือไม่ถูกส่งไปไหน', 1], ['แมวเภสัชอ่านอยู่ในเครื่องคุณเอง', 0], ['แตกมาจาก Code Rama', 1], ['หมอกับพยาบาลชุดเดิม ฟอนต์ดัดแปลงจาก Chakra Petch (OFL)', 0]].map(([t, b]) => [G.wrap(t, w - 20, b), b]), h = B.reduce((q, [l, b]) => q + l.length * 16 + (b ? 6 : 0), 0) + 52, y = Math.max(26, (H - h) / 2);
-    WM.dim(.72); G.zone('dim', 0, 0, W, H, () => { credits = false; }); G.box(8, y, w, h, '#fffdf4', { lo: '#e5dcc0', drop: true }); let yy = y + 12; for (const [l, b] of B) { if (b) yy += 6; G.lines(l, W / 2, Math.round(yy + 5), 16, { al: 'c', b: !!b, c: b ? '#214f86' : K }); yy += l.length * 16; } G.btn('ok', W / 2 - 40, y + h - 30, 80, 22, 'โอเค', () => { credits = false; }, { main: true });
+    const W = G.W, H = G.H, w = W - 16, k = H < 345 ? G.sm : 1, lh = b => b || k === 1 ? 16 : 12, B = [['เกมตลก ไม่ใช่คำแนะนำทางการแพทย์', 1], ['คนไข้จริงไม่ใช่แมว ถามอาจารย์ก่อนเสมอ', 0], ['ล้อเล่นทุกแผนกเท่ากัน', 1], ['ตัวจริงใจดีกว่านี้เยอะ และไม่มีแมวตัวไหนเจ็บจริง ทุกตัวได้ขนมหลังถ่ายทำ', 0], ['ลายมือไม่ถูกส่งไปไหน', 1], ['แมวเภสัชอ่านอยู่ในเครื่องคุณเอง', 0], ['แตกมาจาก Code Rama', 1], ['ฟอนต์ดัดแปลงจาก Chakra Petch (OFL)', 0]].map(([t, b]) => [G.wrap(t, w - 20, b, b ? 1 : k), b]), h = B.reduce((q, [l, b]) => q + l.length * lh(b) + (b ? 7 : 0), 0) + 50, y = Math.max(4, Math.round((H - h) / 2));
+    WM.dim(.72); G.zone('dim', 0, 0, W, H, () => { credits = false; }); G.box(8, y, w, h, '#fffdf4', { lo: '#e5dcc0', drop: true }); let yy = y + 12; for (const [l, b] of B) { if (b) yy += 7; G.lines(l, W / 2, Math.round(yy + (b || k === 1 ? 5 : 2)), lh(b), { al: 'c', b: !!b, c: b ? '#214f86' : K, s: b ? 1 : k }); yy += l.length * lh(b); } G.btn('ok', W / 2 - 40, y + h - 30, 80, 22, 'โอเค', () => { credits = false; }, { main: true });
   };
   s.key = k => { const g = GAMES[+k - 1]; if (g) { WM.go(g.id); return true; } if (k === 'Escape' && (credits || ask)) { credits = ask = false; return true; } };
   WM.A.music('hub'); return s;
