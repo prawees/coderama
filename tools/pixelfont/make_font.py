@@ -56,7 +56,7 @@ def build(src,dst,family,style,fixes={}):
         glyf[g]=pen.glyph(); adv=hmtx[g][0]
         adv=0 if adv==0 else max(1,round(adv/U))
         if g in roomy: adv=max(adv,L+(len(bits[0]) if bits else 0)+1)   # rounding can glue Latin letters and digits together ("1/5" read as "V5")
-        hmtx[g]=(adv*U, L*U)
+        hmtx[g]=(adv*U, min((p[0] for p in glyf[g].getCoordinates(glyf)[0]),default=L*U))   # where the ink starts, not where the bitmap does: some bitmaps begin with an empty column
     rnd=lambda v:int(round(v/U))*U
     for lk in t['GPOS'].table.LookupList.Lookup:
         for st in lk.SubTable:

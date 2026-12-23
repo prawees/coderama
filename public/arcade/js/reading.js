@@ -3,7 +3,7 @@
    unreadable: then the right move is to phone the doctor, which is always safe. Orders live in data/orders.js, the handwriting is made by js/scrawl.js. */
 (() => {
 const WM = window.WM, G = WM.G, C = G.C, K = C.K, E = G.ease, I = WM.ink, N = 10;
-const HOUR = ['16:00', '18:20', '20:10', '22:00', '23:40', '00:50', '02:10', '03:30', '04:20', '05:40'], MESS = [.5, .75, .95, 1.1, 1.25, 1.35, 1.5, 1.6, 1.7, 1.9], LIMIT = [10, 9.5, 9, 8.5, 8, 8, 7.5, 7.5, 7, 7];
+const HOUR = ['16:00', '18:20', '20:10', '22:00', '23:40', '00:50', '02:10', '03:30', '04:35', '05:40'], MESS = [.5, .75, .95, 1.1, 1.25, 1.35, 1.5, 1.6, 1.7, 1.9], LIMIT = [10, 9.5, 9, 8.5, 8, 8, 7.5, 7.5, 7, 7];
 /* how an order ended: 1 read it, 5 read it after asking the patient, 2 phoned, 3 the pharmacist stopped it, 4 too slow */
 const PTS = { 1: 10, 5: 5, 2: 3, 3: 0, 4: 0 };
 /* afternoon, dusk, night, dawn */
@@ -51,7 +51,7 @@ const reading = () => {
   const pips = () => { const w = 10, g = 2, x0 = Math.round(G.W / 2 - (N * (w + g) - g) / 2); set.forEach((z, j) => G.box(x0 + j * (w + g), 7, w, 12, z.got ? MARK[z.got] : j === i ? '#fff' : '#7f8fb5')); };
   const pad = (x, y, w, h, n, head, hc) => {
     G.rect(x + 3, y + 4, w, h, 'rgba(18,20,42,.28)'); G.box(x, y, w, h, '#fdfdf6', { lo: '#dfe0d2' }); G.rect(x + 1, y + 1, w - 2, 19, hc || '#d5e6fa'); G.rect(x + 1, y + 20, w - 2, 1, hc ? K : '#8db4e0');
-    if (n > 3) { const a = x + w - 30, b = y + h - 24; for (let j = 0; j < 40; j++) { const u = j / 40 * 6.283; if (j % 9) G.rect(a + Math.cos(u) * 11, b + Math.sin(u) * 11, 2, 2, '#ecdcc0'); } } if (n > 6) WM.paw(x + 14, y + h - 24, '#e6e2d3'); if (head) G.txt(head, x + 7, y + 15, { b: true, c: hc ? '#fff' : '#2c5aa0' });
+    if (n > 3) { const a = x + w - 30, b = y + h - 24; for (let j = 0; j < 40; j++) { const u = j / 40 * 6.283; if (j % 9) G.rect(a + Math.cos(u) * 11, b + Math.sin(u) * 11, 2, 2, '#ecdcc0'); } } if (n > 6) WM.paw(x + 14, y + h - 24, '#e6e2d3'); if (head) G.txt(head, x + 7, y + (hc ? 15 : 17), { b: true, c: hc ? '#fff' : '#2c5aa0' });
   };
   /* the doctor's paw with a pen, resting on the nib. Drawn on the ink layer, so the hand covers the words like a real one does */
   const pw = {}, paw = coat => pw[coat] || (pw[coat] = (() => {
@@ -68,7 +68,7 @@ const reading = () => {
   s.draw = () => {
     if (phase === 'intro') return intro(); if (phase === 'end') return page ? list() : end(); if (!q) return;
     const p = geo(), told = phase === 'told', upto = told ? 1e9 : t * speed(), W = G.W; let ox = 0; if (!told && t < .16) ox = (1 - E.out(t / .16)) * W; wall(i); G.homeBtn(); G.muteBtn(); pips();
-    const name = q.b ? 'อ่านไม่ออก' : q.o.name + ' ' + q.o.sig, col = { 1: '#23754a', 5: '#8a5f0a', 2: '#214f86', 3: C.red2, 4: '#4a5166' }[q.got]; let big = name; if (told && G.tw(name, 1) > p.w - 14) big = q.o.name; pad(p.x + ox, p.y, p.w, p.h, i, told ? big : 'ใบสั่งยา', told ? col : null); if (!told) G.txt(`${HOUR[i]} น.`, p.x + p.w - 7 + ox, p.y + 15, { al: 'r', b: true, c: i > 5 ? C.red2 : '#2c5aa0' });
+    const name = q.b ? 'อ่านไม่ออก' : q.o.name + ' ' + q.o.sig, col = { 1: '#23754a', 5: '#8a5f0a', 2: '#214f86', 3: C.red2, 4: '#4a5166' }[q.got]; let big = name; if (told && G.tw(name, 1) > p.w - 14) big = q.o.name; pad(p.x + ox, p.y, p.w, p.h, i, told ? big : 'ใบสั่งยา', told ? col : null); if (!told) G.txt(`${HOUR[i]} น.`, p.x + p.w - 7 + ox, p.y + 17, { al: 'r', b: true, c: i > 5 ? C.red2 : '#2c5aa0' });
     /* clock: the queue runs out */
     const f = left / LIMIT[i], bx = p.x + 6, bw = p.w - 12, by = p.y + p.h - 7; G.rect(bx + ox, by, bw, 3, '#e3e4d6'); G.rect(bx + ox, by, Math.round(bw * f), 3, f > .5 ? '#46b574' : f > .25 ? '#f0a02e' : C.red);
     const done = t > write(); I.crisp(c => { const tip = inkAll(c, q, { x: p.x + ox, y: p.y, w: p.w, h: p.h }, upto); nib = tip; if (!told && tip) hand(c, tip, q.doc.coat, done ? (i === 9 ? 1 : 1 - E.in(G.cl((t - write()) / .3))) : 1); }); if (i === 9 && !told && done) { const z = Math.floor(t * 2) % 3; if (nib) G.txt('z'.repeat(1 + z), Math.min(W - 34, nib[0] + 22), Math.max(p.y + 32, nib[1] - 36 - z), { b: true, c: '#5a6ba8' }); }
@@ -109,7 +109,7 @@ const reading = () => {
   /* ---------- the door ---------- */
   const DEMO = ['Losec', 'Metformin', 'Hydroxyzine', 'Ceftriaxone'].map((n, j) => WM.scrawl(n, 41 + j * 13, .5 + j * .45));
   const intro = () => {
-    const W = G.W, H = G.H, sp = G.cl((H - 300) / 70), T = 2.1, at = Math.floor((G.t - since) / T) % DEMO.length, u = (G.t - since) % T, z = DEMO[at], v = old(); wall([0, 2, 5, 9][at]); G.homeBtn(); G.muteBtn(); G.txt('ลายมือหมอ', W / 2, 58 + Math.round(sp * 6), { al: 'c', b: true, s: G.tw('ลายมือหมอ', 1) * 3 <= W - 8 && H > 330 ? 3 : 2, c: '#fff', o: K, sh: '#2c5aa0' }); let y = 68 + Math.round(sp * 10); const p = { x: 8, y, w: W - 16, h: Math.round(62 + sp * 12) }; pad(p.x, p.y, p.w, p.h, [0, 2, 5, 9][at], 'ใบสั่งยา'); G.txt(['16:00', '20:10', '00:50', '05:40'][at] + ' น.', p.x + p.w - 7, p.y + 15, { al: 'r', b: true, c: at > 1 ? C.red2 : '#2c5aa0' });
+    const W = G.W, H = G.H, sp = G.cl((H - 300) / 70), T = 2.1, at = Math.floor((G.t - since) / T) % DEMO.length, u = (G.t - since) % T, z = DEMO[at], v = old(); wall([0, 2, 5, 9][at]); G.homeBtn(); G.muteBtn(); G.txt('ลายมือหมอ', W / 2, 58 + Math.round(sp * 6), { al: 'c', b: true, s: G.tw('ลายมือหมอ', 1) * 3 <= W - 8 && H > 330 ? 3 : 2, c: '#fff', o: K, sh: '#2c5aa0' }); let y = 68 + Math.round(sp * 10); const p = { x: 8, y, w: W - 16, h: Math.round(62 + sp * 12) }; pad(p.x, p.y, p.w, p.h, [0, 2, 5, 9][at], 'ใบสั่งยา'); G.txt(['16:00', '20:10', '00:50', '05:40'][at] + ' น.', p.x + p.w - 7, p.y + 17, { al: 'r', b: true, c: at > 1 ? C.red2 : '#2c5aa0' });
     const upto = u * 430, k = Math.min((p.w - 26) / z.w, (p.h - 28) / z.h, .95); I.crisp(c => { const tip = I.pen(c, z, p.x + 12, p.y + 22 + (p.h - 25 - z.h * k) / 2, k, '#1c2f86', upto); if (tip) hand(c, tip, DOCS[at].coat, upto > z.len ? 1 - E.in(G.cl((upto - z.len) / 130)) : 1); });
     y += p.h + 7 + Math.round(sp * 5); y += WM.talk('ann', 'พี่แอน', 'อ่านเองได้ 10\nขอคำใบ้เหลือ 5\nโทรถามหมอได้ 3\nห้ามเดานะคะ', y, { since }) + 7 + Math.round(sp * 6); G.btn('go', 8, y, W - 16, 29, v.day === day ? 'อ่านชุดใหม่' : `อ่านเวรคืนที่ ${day}`, begin, { main: true, pulse: true }); y += 35 + Math.round(sp * 4); G.btn('self', 8, y, W - 16, 22, 'เขียนเอง ให้แมวอ่าน', () => WM.go('khian'), { skin: 'dark', b: false }); y += 27; if (v.day === day && H - y > 14) G.txt(`คืนนี้ได้ ${v.pts}/100 ใน ${v.secs} วิ`, W / 2, Math.min(H - 4, y + 12), { al: 'c', c: '#fff', o: K });
   };

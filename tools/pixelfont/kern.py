@@ -18,6 +18,15 @@ LATIN = ''.join(chr(c) for c in range(33, 127)) + '“”…→'
 DOT = 100
 
 
+def square(f):
+    """say where the ink of each glyph starts. If the metrics disagree with the outline, some browsers move the letter and some do not"""
+    n = 0
+    for g in f.getGlyphOrder():
+        s, (adv, lsb) = f['glyf'][g], f['hmtx'][g]
+        if s.numberOfContours and lsb != s.xMin: f['hmtx'][g] = (adv, s.xMin); n += 1
+    return n
+
+
 def dots(f, g):
     """leftmost and rightmost dot of every row of a glyph, counted from its origin"""
     pen = RecordingPen(); f.getGlyphSet()[g].draw(pen); pts, edges = [], []
@@ -82,7 +91,7 @@ if __name__ == '__main__':
     for weight, name in ((400, 'Regular'), (700, 'Bold')):
         f = TTFont(os.path.join(src, f'RamaPixel-{name}.ttf'))
         assert 'kern' not in [r.FeatureTag for r in f['GPOS'].table.FeatureList.FeatureRecord], 'already kerned'
-        add(f); f.save(os.path.join(out, f'RamaPixel-{name}.ttf')); f.flavor = 'woff2'; w = os.path.join(out, f'RamaPixel-{name}.woff2'); f.save(w)
+        print(name, 'letters put back in place:', square(f)); add(f); f.save(os.path.join(out, f'RamaPixel-{name}.ttf')); f.flavor = 'woff2'; w = os.path.join(out, f'RamaPixel-{name}.woff2'); f.save(w)
         b = base64.b64encode(open(w, 'rb').read()).decode()
         css, n = re.subn(rf'(font-weight:{weight};[^}}]*?base64,)[A-Za-z0-9+/=]+', lambda m: m[1] + b, css); assert n == 1
     open(os.path.join(out, 'font.css'), 'w', encoding='utf8').write(css)
