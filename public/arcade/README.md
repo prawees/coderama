@@ -9,13 +9,21 @@ Inside the main app it is served at `/arcade/index.html`.
 
 | | You do | It takes | What people post |
 |---|---|---|---|
-| **โยนเคส** | Read one line, fling the patient cat to the right department. Wrong department slaps it back. | 12 cases, about a minute | Score grid, plus the department that never wants to see you again |
-| **ลายมือหมอ** | The system is down. Write five drug names with your finger before the pharmacist grabs the pad. A cat then really tries to read them. | About 45 seconds | Your own handwriting, and what the cat dispensed |
-| **แมวเฉพาะทาง** | Eight microgames of four seconds each. Hammer! Suture! Don't press! | About a minute | Which of 13 specialty cats you are, and who you should never share a shift with |
+| **โยนเคส** | Read one line, fling the patient cat to the right department. Wrong department slaps it back. Some cases belong to the ER cat itself: เราจัดการเอง! | 12 cases, about a minute | Score grid, plus the department that never wants to see you again |
+| **ลายมือหมอ** | Ten scribbled orders from 16:00 to 05:40, and the hand gets worse by the hour. Read the drug name before the queue gives up. | About a minute and a half | A score out of 100, and the order that beat you, as a puzzle for your friends |
+| **แมวเฉพาะทาง** | Six microgames of a few seconds each and four quick questions, while the specialties fight over you. | About a minute | Which of 25 cats you are, who to share a shift with, and what beats you |
+
+**And three modes further in**
+
+- **เวรยาว**, in โยนเคส: no end, three lives, faster and faster.
+- **โหมดยากสุดสุด** (`#hard`): two patients at a time, three lives, a 60 second clock that every right call tops up a little. No เมด and ศัลย์ to hide behind, only the services you would really have to phone. The stalls change hands while you play.
+- **เขียนเองบ้าง** (`#khian`), in ลายมือหมอ: you write five drug names with your finger, and a cat really tries to read them. The result can be sent as a link that carries the strokes, so a friend can try too.
+
+In ลายมือหมอ a right answer is 10 points. The patient cat will tell you what it came in with, but then the order is worth 5. Phoning the doctor is always safe and gives 3. A wrong or late answer gives nothing. Nobody gets hurt: the pharmacist cat catches it.
 
 ## ช่วยกันทำ (no coding needed)
 
-Most of the fun is in three text files. Edit one, refresh the page, done.
+Most of the fun is in a few text files. Edit one, refresh the page, done.
 
 **Add a case** to `data/cases.js`:
 
@@ -23,9 +31,19 @@ Most of the fun is in three text files. Edit one, refresh the page, done.
 { q: '3 ขวบ กลืนเหรียญสิบ แล้วขอเงินคืน', dx: 'กลืนเหรียญ', why: 'X-ray ก่อนว่าค้างหลอดอาหารไหม ถ่านกระดุมคือด่วนมาก', ok: ['ent', 'surg'] },
 ```
 
-`q` has to be readable in two seconds (about 60 characters). `why` is one fact, not a lecture. `ok` lists other departments that would also be right.
+`q` has to be readable in two seconds (about 60 characters). `why` is one fact, not a lecture. `ok` lists other departments that would also be right, so be generous: a slap has to be deserved. Cases for the services of โหมดยากสุดสุด (cardio, neuro, ICU, rehab and so on) are in `data/wards.js`, same format.
 
-**Add a drug** to `data/drugs.js`:
+Then run `node tools/cats/cases.js`. It checks every case and complains in plain words. `node tools/cats/cases.js list` prints all 378 for proofreading.
+
+**Add an order to read** to `data/orders.js`:
+
+```
+Losec|(20) 1x1 ac|แสบกลางอก ทุกครั้งที่กินหมูกระทะ|ac คือก่อนอาหาร ยาลดกรดชอบท้องว่าง|Lasix,Lorazepam,Loratadine
+```
+
+Name, the rest of the order, what the patient says (this is the hint, so it has to settle the matter), how you could have known, and three wrong choices that start alike.
+
+**Add a drug to write** to `data/drugs.js`:
 
 ```
 Losec|ยาลดกรด|1
@@ -35,12 +53,16 @@ Name, what it is for, and which round it appears in (1 is short, 5 is cruel, 0 m
 
 **Add a hospital announcement** to `WM.NEWS` in `js/hub.js`. One line, deadpan, nobody gets hurt.
 
-**Change a specialty cat** in `data/specialties.js`: its line, its strength, its price, its best and worst shift partner.
+**Change a specialty cat** in `data/specialties.js`: its line, its strength, its price, its shift partner and its weakness.
+
+**Add a question** to `data/asks.js`. Three answers, none of them wrong, each with a mutter from the committee and the traits it shows. Afterwards `node tools/cats/norm.js` prints a new `WM.NORM` table, so that no cat wins just because its traits are common.
 
 ### House style
 
 - One joke per line, said with a straight face. พี่แอน is never excited.
 - Tease the system and ourselves. Never the patient, never a real hospital, never a real person.
+- Every specialty gets teased the same amount. When one says no, it is because the patient belongs somewhere better, never because it is lazy.
+- No deaths, no politics, no payment schemes, no jokes about who outranks whom.
 - If a med student has to stop and think about the wording, cut the wording.
 - Specialty jokes should be ones that specialty would laugh at.
 
@@ -55,20 +77,25 @@ js/art.js             WM.cat({...}) draws every cat from parts: coat, hat, face,
 js/audio.js           all sound is synthesised, there are no audio files
 js/ui.js              dialog box, streaks, share card and share sheet
 js/hub.js             front page
-js/yon.js             โยนเคส            data/cases.js
-js/laimue.js          ลายมือหมอ         data/drugs.js   js/reader.js   data/reader-weights.js
-js/chapo.js           แมวเฉพาะทาง       data/specialties.js   js/micro.js
+js/logo.js            the เวรแมว wordmark
+js/yon.js             โยนเคส            data/cases.js   js/punch.js (the slap)
+js/hard.js            โหมดยากสุดสุด     data/wards.js
+js/reading.js         ลายมือหมอ         data/orders.js   js/scrawl.js (makes the handwriting)   data/pen.js (letter shapes)
+js/laimue.js          เขียนเองบ้าง      data/drugs.js   js/reader.js   data/reader-weights.js
+js/chapo.js           แมวเฉพาะทาง       data/specialties.js   data/asks.js   js/micro.js
 art/                  หมอบ๊อบ and พี่แอน, cut from Code Rama's own sprites
 fonts/                Rama Pixel, a Thai pixel font derived from Chakra Petch
 ```
 
-A game is a scene: `WM.scenes.name = arg => ({ title, update(dt), draw(), down(x, y), move(x, y), up(x, y) })`. Draw with `G.txt`, `G.box`, `G.btn`, `G.img`. The canvas is about 180 to 260 pixels wide and 300 to 460 tall, scaled up by whole pixels (a small laptop window is the exception: under 2x it scales freely, so the game fills the height), so lay things out from `G.W` and `G.H`.
+A game is a scene: `WM.scenes.name = arg => ({ title, update(dt), draw(), down(x, y), move(x, y), up(x, y) })`. Draw with `G.txt`, `G.box`, `G.btn`, `G.img`, and use `G.lines` for anything that wraps: it nudges a line sideways when Thai marks would run into the line above. The canvas is about 180 to 260 pixels wide and 300 to 460 tall, scaled up by whole pixels (a small laptop window is the exception: under 2x it scales freely, so the game fills the height), so lay things out from `G.W` and `G.H`.
 
 A microgame is one object in `js/micro.js` with `init`, `draw`, `score`, `note` and whichever of `tick`, `down`, `move`, `up` it needs. Adding one takes about ten lines.
 
 ## The cat that reads
 
-`js/reader.js` runs a small neural network (83,923 numbers, 119 KB) in the browser. It turns finger strokes into a 160 by 32 image, reads it letter by letter, then asks which drug on the list fits best. It accepts half a word followed by a squiggle, because that is how doctors write. It is never told which word you were asked to write. Handwriting is not uploaded anywhere.
+`js/reader.js` runs a small neural network (83,923 numbers, 119 KB) in the browser. It turns finger strokes into a 160 by 32 image, reads it letter by letter, then asks which drug on the list fits best. It accepts half a word followed by a squiggle, because that is how doctors write. It is never told which word you were asked to write. Handwriting is not uploaded anywhere: the game makes no requests at all once the page has loaded, and it keeps working with the network off.
+
+The scribbles in the reading game need no network of either kind. `js/scrawl.js` draws neat letters and then runs the pen path through a filter, because a fast hand cannot turn corners.
 
 How often it dispenses the right drug, tested on letters from writers it never trained on:
 
@@ -82,9 +109,9 @@ Training scripts and how to redo it: [`tools/reader`](../../tools/reader/README.
 
 ## What is not proven yet
 
-- **The medicine needs a clinician's read-through.** 132 cases and 17 look-alike drug pairs were written for quick recall and laughs. Treat them as a draft until someone qualified has checked them.
-- **Balance is a guess.** Which cat you get was evened out against a simulated player (`WM.PAR` and `WM.BIAS` in `data/specialties.js`). Real scores should replace that.
-- **iPhone Safari has not been tested**, only Chromium at phone sizes.
+- **The medicine needs a clinician's read-through.** 378 cases, 55 orders and 17 look-alike drug pairs were written for quick recall and laughs. Treat them as a draft until someone qualified has checked them.
+- **Balance is a guess.** Which cat you get was evened out against simulated players (`tools/cats/norm.js`), each cat winning 4 to 4.5% of the time. Real players will differ.
+- **No real iPhone has been tested.** Every screen was checked in Chromium at seven phone and laptop sizes, and in WebKitGTK, which shares its engine with Safari, at iPhone size.
 - **There is no server**, so there is no leaderboard and the game does not pretend to have one. Every player gets the same daily shift because it is computed from the date.
 
 ## Next, if you want something to pick up
@@ -92,19 +119,19 @@ Training scripts and how to redo it: [`tools/reader`](../../tools/reader/README.
 1. Faculty versus faculty: post daily scores to Code Rama's existing Firebase and rank medical schools. Probably the strongest reason for people to come back.
 2. Friday special in โยนเคส: twelve cases sent in by players that week.
 3. More microgames, and a boss round for each specialty cat.
-4. A "read my handwriting" duel by link. The link format already exists (`#laimue-...` carries the strokes themselves), and works once this is hosted on its own address.
 
 ## Ideas we dropped
 
 - **Rare-answer daily quiz.** Krillion, MedRare, Zebra and Medical Krillion already do it. A Thai version would be the fifth copy.
 - **Merge-the-patients puzzle.** Fun, but it is Suika Game with a stethoscope.
 - **Internship lottery simulator.** One good laugh, no second round.
+- **Shorthand as a reading puzzle.** Gregg outlines for medical terms look great, but nobody in Thailand writes them. The scribbles are hurried ordinary letters instead.
 
 ## Credits
 
 - Doctor and nurse sprites, dialog style and tone: Code Rama.
 - The เวรแมว wordmark: letter shapes start from Mali Bold (Cadson Demak, SIL Open Font License 1.1), redrawn as cats.
-- Rama Pixel: derived from Chakra Petch, SIL Open Font License 1.1, see `fonts/OFL.txt`. Rebuild with `tools/pixelfont/make_font.py`.
+- Rama Pixel: derived from Chakra Petch, SIL Open Font License 1.1, see `fonts/OFL.txt`. Rebuild with `tools/pixelfont/make_font.py`, then `kern.py`, which closes the gaps that look like spaces.
 - Reader training data: letters by real writers from EMNIST (NIST Special Database 19), in the per-writer edition published with TensorFlow Federated, and handwriting fonts from Google Fonts. None of that data ships with the game.
 
 เกมตลก ไม่ใช่คำแนะนำทางการแพทย์

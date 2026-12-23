@@ -1,6 +1,6 @@
 # How the pharmacist cat learned to read
 
-`public/arcade/js/reader.js` runs a small network in the browser. This folder holds everything used to train it. You only need this if you want a better reader. Adding a drug to the game needs no training.
+This is the cat in เขียนเองบ้าง (`#khian`), where the player writes and the cat reads. `public/arcade/js/reader.js` runs a small network in the browser. This folder holds everything used to train it. You only need this if you want a better reader. Adding a drug to the game needs no training.
 
 ## What it does
 

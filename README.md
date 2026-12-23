@@ -17,9 +17,9 @@ Combining classic RPG progression with high-fidelity medical decision-making, pl
 
 Three short games with cats, spun off from Code Rama's art and humour. Play at [เวรแมว.prawees.com](https://xn--y3cdlc5ji.prawees.com/). Nothing to install: you can also open [`public/arcade/index.html`](public/arcade/index.html) in a browser, or visit `/arcade/index.html` while the app is running.
 
-- **โยนเคส**: fling the patient cat to the right department. The wrong one slaps it back.
-- **ลายมือหมอ**: write drug names before the pharmacist grabs the pad, then watch a cat try to read them.
-- **แมวเฉพาะทาง**: eight tiny games decide which specialty cat you are.
+- **โยนเคส**: fling the patient cat to the right department. The wrong one slaps it back. โหมดยากสุดสุด has 31 departments, two patients at a time and a clock.
+- **ลายมือหมอ**: read ten scribbled orders before the queue gives up, or write your own and watch a cat try to read them.
+- **แมวเฉพาะทาง**: ten quick rounds decide which of 25 cats you are.
 
 Adding a case, a drug or a joke is one line in a text file. See [`public/arcade/README.md`](public/arcade/README.md).
 
