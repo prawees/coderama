@@ -1,64 +1,65 @@
 /* ลายมือหมอ, reading: the orders a doctor scribbles and the patient cat who carries them to the pharmacy window.
 
-   name | the rest of the order | what the patient says | how you could have known | wrong choices that start with the same letter
+   name | the rest of the order | what the patient says | how you could have known | three wrong choices
 
    Rules for a new line
-   - The patient's words, the dose and the timing together must leave one right answer among the choices.
-   - Doses are ordinary adult starting doses in Thai practice, written the way they are written on a Thai order sheet:
-     ac before food, pc after food, hs at bedtime, prn when needed, 1x3 one tablet three times a day.
-   - The joke is never about being ill. Keep the patient line under 45 characters, the reason under 45. */
+   - Wrong choices start with the same letter (V for W, they look alike in this hand).
+   - What the patient says is the hint. It costs points, so it has to settle the matter: one choice left, no doubt.
+   - Doses are ordinary adult starting doses in Thai practice, written the way a Thai order sheet has them: strength in brackets,
+     (20) 1x1 ac. ac before food, pc after food, hs at bedtime, prn when needed, 1x3 one tablet three times a day.
+   - The joke is never about being ill. Keep the hint under 45 characters, the reason under 45. */
 (() => {
 WM.ORDERS = `
-Losec|20 mg 1x1 ac|แสบกลางอก ทุกครั้งที่กินหมูกระทะ|ac คือก่อนอาหาร ยาลดกรดชอบท้องว่าง|Lasix,Lorazepam,Loratadine
-Lasix|40 mg 1x1 pc|ขาบวม กดแล้วบุ๋ม นอนราบไม่ได้|น้ำเกินก็ต้องขับออก|Losec,Loratadine,Lorazepam
-Loratadine|10 mg 1x1 pc|แพ้ขนแมว ซึ่งก็คือขนตัวเอง|10 mg แก้แพ้แบบไม่ค่อยง่วง|Lorazepam,Losec,Lasix
-Lorazepam|0.5 mg 1xhs|พรุ่งนี้ผ่าตัด คืนนี้ตาค้างเลย|0.5 mg ก่อนนอน ช่วยคลายกังวล|Loratadine,Losec,Lasix
-Metformin|500 mg 1x2 pc|เจาะน้ำตาลปลายนิ้วได้ 240|เบาหวาน กินหลังอาหารจะได้ไม่มวนท้อง|Metronidazole,Methimazole,Metoprolol
-Metronidazole|400 mg 2x3 pc|ถ่ายเป็นมูกเลือด แล็บเจอตัวอะมีบา|อะมีบาต้องตัวนี้ และห้ามกินกับเหล้า|Metformin,Methimazole,Metoprolol
-Methimazole|5 mg 3x1 pc|กินเก่งแต่ผอมลง คอโต ใจสั่น|ไทรอยด์เป็นพิษ นี่คือยาต้านไทรอยด์|Metformin,Metronidazole,Metoprolol
-Amlodipine|5 mg 1x1 pc|ความดัน 160 มาสามนัดแล้ว|5 mg วันละครั้ง ยาความดันตัวยอดฮิต|Amoxicillin,Amitriptyline,Allopurinol
-Amitriptyline|10 mg 1xhs|ปวดหัวไมเกรนเดือนละสิบวัน|ขนาดน้อย ๆ ก่อนนอน ใช้กันไมเกรน|Amlodipine,Amoxicillin,Allopurinol
-Amoxicillin|500 mg 1x3 pc|เจ็บคอ มีหนองที่ทอนซิล ไม่ไอเลย|สงสัยสเตรปโตคอคคัส กินให้ครบ|Amlodipine,Amitriptyline,Allopurinol
-Augmentin|1 g 1x2 pc|ไปกัดคนมา เขาฝากมาเอายาให้หน่อย|แผลแมวกัดติดเชื้อง่าย ตัวนี้คุมได้|Aspirin,Allopurinol,Atenolol
-Allopurinol|100 mg 1x1 pc|เกาต์หายปวดแล้ว แต่ยูริกยังสูง|ลดยูริกระยะยาว ตรวจ HLA-B*5801 ก่อน|Amlodipine,Atenolol,Amitriptyline
-Aspirin|81 mg 1x1 pc|เคยเป็นสโตรก หมอให้กินทุกวัน|81 mg คือกันเกล็ดเลือด ไม่ใช่แก้ปวด|Atenolol,Allopurinol,Amlodipine
-Colchicine|0.6 mg 1x2 pc|นิ้วโป้งเท้าบวมแดง หลังคืนกินเบียร์|เกาต์กำเริบ เลข 0.6 คือลายเซ็นยานี้|Cetirizine,Cephalexin,Clonazepam
-Cetirizine|10 mg 1xhs|จามเก้าครั้งติดกัน ทุกเช้า|แก้แพ้ กินก่อนนอนเพราะอาจง่วง|Colchicine,Cephalexin,Clonazepam
-Clonazepam|0.5 mg 1xhs|ละเมอเตะคนข้าง ๆ ทุกคืน|ฝันแล้วขยับตาม 0.5 mg ก่อนนอนช่วยได้|Colchicine,Cetirizine,Cephalexin
-Carvedilol|6.25 mg 1x2 pc|หัวใจบีบได้แค่ 30% เหนื่อยง่าย|หัวใจล้มเหลว เริ่มน้อย ๆ แล้วค่อยเพิ่ม|Carbamazepine,Cetirizine,Cephalexin
-Carbamazepine|200 mg 1x2 pc|แปรงฟันทีไร เหมือนไฟช็อตหน้า|ปวดเส้นประสาทหน้า ตรวจ HLA-B*1502 ก่อน|Carvedilol,Colchicine,Cephalexin
-Celebrex|200 mg 1x1 pc|ปวดเข่า แต่กระเพาะไม่ค่อยดี|แก้ปวดอักเสบที่กัดกระเพาะน้อยกว่า|Cerebyx,Cetirizine,Cephalexin
-Digoxin|0.25 mg 1x1 pc|หัวใจเต้นมั่ว นับจังหวะไม่ถูกเลย|AF ตัวที่ใช้ 0.25 mg มีตัวนี้แหละ|Diazepam,Domperidone,Doxycycline
-Domperidone|10 mg 1x3 ac|คลื่นไส้ กินสองคำก็อิ่มแล้ว|ก่อนอาหารสามมื้อ ให้กระเพาะขยับก่อน|Doxycycline,Donepezil,Digoxin
-Doxycycline|100 mg 1x2 pc|เดินป่ามา มีไข้ เจอแผลไหม้ดำ ๆ|ไข้รากสาดใหญ่จากตัวไรอ่อน|Domperidone,Donepezil,Digoxin
+Losec|(20) 1x1 ac|แสบกลางอก ทุกครั้งที่กินหมูกระทะ|ac คือก่อนอาหาร ยาลดกรดชอบท้องว่าง|Lasix,Lorazepam,Loratadine
+Lasix|(40) 1x1 pc|ขาบวม กดแล้วบุ๋ม นอนราบไม่ได้|น้ำเกินก็ต้องขับออก|Losec,Loratadine,Lorazepam
+Loratadine|(10) 1x1 pc|แพ้ขนแมว ซึ่งก็คือขนตัวเอง|10 mg แก้แพ้แบบไม่ค่อยง่วง|Lorazepam,Losec,Lasix
+Lorazepam|(0.5) 1xhs|พรุ่งนี้ผ่าตัด คืนนี้ตาค้างเลย|0.5 mg ก่อนนอน ช่วยคลายกังวล|Loratadine,Losec,Lasix
+Metformin|(500) 1x2 pc|เจาะน้ำตาลปลายนิ้วได้ 240|เบาหวาน กินหลังอาหารจะได้ไม่มวนท้อง|Metronidazole,Methimazole,Metoprolol
+Metronidazole|(400) 2x3 pc|ถ่ายเป็นมูกเลือด แล็บเจอตัวอะมีบา|อะมีบาต้องตัวนี้ และห้ามกินกับเหล้า|Metformin,Methimazole,Metoprolol
+Methimazole|(5) 3x1 pc|กินเก่งแต่ผอมลง คอโต ใจสั่น|ไทรอยด์เป็นพิษ นี่คือยาต้านไทรอยด์|Metformin,Metronidazole,Metoprolol
+Amlodipine|(5) 1x1 pc|ความดัน 160 มาสามนัดแล้ว|5 mg วันละครั้ง ยาความดันตัวยอดฮิต|Amoxicillin,Amitriptyline,Allopurinol
+Amitriptyline|(10) 1xhs|ปวดหัวไมเกรนเดือนละสิบวัน|ขนาดน้อย ๆ ก่อนนอน ใช้กันไมเกรน|Amlodipine,Amoxicillin,Allopurinol
+Amoxicillin|(500) 1x3 pc|เจ็บคอ มีหนองที่ทอนซิล ไม่ไอเลย|สงสัยสเตรปโตคอคคัส กินให้ครบ|Amlodipine,Amitriptyline,Allopurinol
+Augmentin|(1 g) 1x2 pc|ไปกัดคนมา เขาฝากมาเอายาให้หน่อย|แผลแมวกัดติดเชื้อง่าย ตัวนี้คุมได้|Aspirin,Allopurinol,Atenolol
+Allopurinol|(100) 1x1 pc|เกาต์หายปวดแล้ว แต่ยูริกยังสูง|ลดยูริกระยะยาว ตรวจ HLA-B*5801 ก่อน|Amlodipine,Atenolol,Amitriptyline
+Aspirin|(81) 1x1 pc|เคยเป็นสโตรก หมอให้กินทุกวัน|81 mg คือกันเกล็ดเลือด ไม่ใช่แก้ปวด|Atenolol,Allopurinol,Amlodipine
+Colchicine|(0.6) 1x2 pc|นิ้วโป้งเท้าบวมแดง หลังคืนกินเบียร์|เกาต์กำเริบ เลข 0.6 คือลายเซ็นยานี้|Cetirizine,Cephalexin,Clonazepam
+Cetirizine|(10) 1xhs|จามเก้าครั้งติดกัน ทุกเช้า|แก้แพ้ กินก่อนนอนเพราะอาจง่วง|Colchicine,Cephalexin,Clonazepam
+Clonazepam|(0.5) 1xhs|ละเมอเตะคนข้าง ๆ ทุกคืน|ฝันแล้วขยับตาม 0.5 mg ก่อนนอนช่วยได้|Colchicine,Cetirizine,Cephalexin
+Carvedilol|(6.25) 1x2 pc|หัวใจบีบได้แค่ 30% เหนื่อยง่าย|หัวใจล้มเหลว เริ่มน้อย ๆ แล้วค่อยเพิ่ม|Carbamazepine,Cetirizine,Cephalexin
+Carbamazepine|(200) 1x2 pc|แปรงฟันทีไร เหมือนไฟช็อตหน้า|ปวดเส้นประสาทหน้า ตรวจ HLA-B*1502 ก่อน|Carvedilol,Colchicine,Cephalexin
+Celebrex|(200) 1x1 pc|ปวดเข่า แต่กระเพาะไม่ค่อยดี|แก้ปวดอักเสบที่กัดกระเพาะน้อยกว่า|Cerebyx,Cetirizine,Cephalexin
+Digoxin|(0.25) 1x1 pc|หัวใจเต้นมั่ว นับจังหวะไม่ถูกเลย|AF ตัวที่ใช้ 0.25 mg มีตัวนี้แหละ|Diazepam,Domperidone,Doxycycline
+Domperidone|(10) 1x3 ac|คลื่นไส้ กินสองคำก็อิ่มแล้ว|ก่อนอาหารสามมื้อ ให้กระเพาะขยับก่อน|Doxycycline,Donepezil,Digoxin
+Doxycycline|(100) 1x2 pc|เดินป่ามา มีไข้ เจอแผลไหม้ดำ ๆ|ไข้รากสาดใหญ่จากตัวไรอ่อน|Domperidone,Donepezil,Digoxin
 Diazepam|10 mg IV stat|เพื่อนชักมาหกนาทีแล้ว ยังไม่หยุด|เกิน 5 นาที ต้องหยุดชักด้วยยา|Digoxin,Dopamine,Dobutamine
-Enalapril|5 mg 1x1 pc|ความดันสูง เบาหวานด้วย ไตเริ่มรั่ว|กลุ่ม ACE inhibitor ช่วยถนอมไต|Erythromycin,Ethambutol,Eltroxin
-Eltroxin|50 mcg 1x1 ac|ง่วง หนาว อ้วนขึ้นทั้งที่กินน้อย|ไทรอยด์ต่ำ หน่วยเป็น mcg กินท้องว่าง|Enalapril,Erythromycin,Ethambutol
-Fluoxetine|20 mg 1x1 pc|เศร้ามาหลายสัปดาห์ หมอชวนเริ่มยา|ต้านเศร้า รอ 2-4 สัปดาห์ถึงเริ่มเห็นผล|Furosemide,Fluconazole,Ferrous
-Ferrous|200 mg 1x3 pc|ซีด เหนื่อยง่าย ประจำเดือนมาเยอะ|ธาตุเหล็ก อึดำไม่ต้องตกใจ|Fluoxetine,Furosemide,Fluconazole
-Gabapentin|300 mg 1xhs|เท้าแสบร้อน เหมือนเหยียบถ่าน|ปวดเส้นประสาทจากเบาหวาน|Glipizide,Gemfibrozil,Griseofulvin
-Glipizide|5 mg 1x1 ac|เบาหวาน ยาตัวเดียวเอาไม่อยู่แล้ว|กินก่อนอาหารครึ่งชั่วโมง|Gabapentin,Gemfibrozil,Griseofulvin
-Hydroxyzine|25 mg 1xhs|คันทั้งตัว จนไม่ได้นอน|แก้คัน กินแล้วง่วง เลยให้ก่อนนอน|Hydralazine,Haloperidol,Heparin
-Hydralazine|25 mg 1x3 pc|กินยาความดันสองตัวแล้วยังสูง|วันละสามครั้ง ตัวนี้ขยายหลอดเลือด|Hydroxyzine,Haloperidol,Heparin
-Ibuprofen|400 mg 1x3 pc|ปวดประจำเดือนจนตัวงอ|แก้ปวดเกร็ง กินหลังอาหารทันที|Insulin,Isoniazid,Itraconazole
+Enalapril|(5) 1x1 pc|ความดันสูง เบาหวานด้วย ไตเริ่มรั่ว|กลุ่ม ACE inhibitor ช่วยถนอมไต|Erythromycin,Ethambutol,Eltroxin
+Eltroxin|(50 mcg) 1x1 ac|ง่วง หนาว อ้วนขึ้นทั้งที่กินน้อย|ไทรอยด์ต่ำ หน่วยเป็น mcg กินท้องว่าง|Enalapril,Erythromycin,Ethambutol
+Fluoxetine|(20) 1x1 pc|เศร้ามาหลายสัปดาห์ หมอชวนเริ่มยา|ต้านเศร้า รอ 2-4 สัปดาห์ถึงเริ่มเห็นผล|Furosemide,Fluconazole,Ferrous
+Ferrous|(200) 1x3 pc|ซีด เหนื่อยง่าย ประจำเดือนมาเยอะ|ธาตุเหล็ก อึดำไม่ต้องตกใจ|Fluoxetine,Furosemide,Fluconazole
+Gabapentin|(300) 1xhs|เท้าแสบร้อน เหมือนเหยียบถ่าน|ปวดเส้นประสาทจากเบาหวาน|Glipizide,Gemfibrozil,Griseofulvin
+Glipizide|(5) 1x1 ac|เบาหวาน ยาตัวเดียวเอาไม่อยู่แล้ว|กินก่อนอาหารครึ่งชั่วโมง|Gabapentin,Gemfibrozil,Griseofulvin
+Hydroxyzine|(25) 1xhs|คันทั้งตัว จนไม่ได้นอน|แก้คัน กินแล้วง่วง เลยให้ก่อนนอน|Hydralazine,Haloperidol,Heparin
+Hydralazine|(25) 1x3 pc|กินยาความดันสองตัวแล้วยังสูง|วันละสามครั้ง ตัวนี้ขยายหลอดเลือด|Hydroxyzine,Haloperidol,Heparin
+Ibuprofen|(400) 1x3 pc|ปวดประจำเดือนจนตัวงอ|แก้ปวดเกร็ง กินหลังอาหารทันที|Insulin,Isoniazid,Itraconazole
 Morphine|3 mg IV prn|ขาหัก ปวดสิบเต็มสิบ|3 mg เข้าเส้น แล้วเฝ้าการหายใจ|Metformin,Methimazole,Metoprolol
-Naproxen|250 mg 1x2 pc|ปวดบ่าไหล่ อ่านหนังสือทั้งคืน|แก้ปวดอักเสบ กินหลังอาหาร|Norfloxacin,Nifedipine,Nortriptyline
-Omeprazole|20 mg 1x1 ac|จุกลิ้นปี่ตอนหิว กินแล้วดีขึ้น|ลดกรด กินก่อนอาหารครึ่งชั่วโมง|Oseltamivir,Ofloxacin,Ondansetron
-Oseltamivir|75 mg 1x2 pc|ไข้สูงเมื่อวาน ตรวจไข้หวัดใหญ่ขึ้นสองขีด|ต้านไวรัส เริ่มใน 48 ชั่วโมงได้ผลดีสุด|Omeprazole,Ofloxacin,Ondansetron
-Oxytocin|10 u IM stat|เพิ่งคลอดลูกสี่ตัว เมื่อกี้เลย|ฉีดหลังคลอดทันที กันตกเลือด|Omeprazole,Ondansetron,Oseltamivir
-Paracetamol|500 mg 1 tab prn|ตัวร้อน ปวดหัว เพิ่งเป็นวันแรก|prn คือกินเมื่อมีอาการ|Prednisolone,Propranolol,Praziquantel
-Prednisolone|5 mg 2x3 pc|หอบกำเริบ พ่นยาแล้วค่อยยังชั่ว|สเตียรอยด์ระยะสั้น กินให้ครบ|Propranolol,Paracetamol,Praziquantel
-Praziquantel|600 mg 4 tab hs|ชอบก้อยปลาดิบ แล็บเจอไข่พยาธิ|พยาธิใบไม้ตับ กินครั้งเดียวก่อนนอน|Prednisolone,Paracetamol,Propranolol
-Plavix|75 mg 1x1 pc|เพิ่งใส่ขดลวดหัวใจ หมอห้ามหยุดยา|ต้านเกล็ดเลือด กันขดลวดตัน|Plasil,Prednisolone,Propranolol
-Plasil|10 mg 1x3 ac|คลื่นไส้ อาเจียน กินอะไรไม่ลง|ก่อนอาหารสามมื้อ จะได้กินข้าวได้|Plavix,Prednisolone,Propranolol
+Naproxen|(250) 1x2 pc|ปวดบ่าไหล่ อ่านหนังสือทั้งคืน|แก้ปวดอักเสบ กินหลังอาหาร|Norfloxacin,Nifedipine,Nortriptyline
+Omeprazole|(20) 1x1 ac|จุกลิ้นปี่ตอนหิว กินแล้วดีขึ้น|ลดกรด กินก่อนอาหารครึ่งชั่วโมง|Oseltamivir,Ofloxacin,Ondansetron
+Oseltamivir|(75) 1x2 pc|ไข้สูงเมื่อวาน ตรวจไข้หวัดใหญ่ขึ้นสองขีด|ต้านไวรัส เริ่มใน 48 ชั่วโมงได้ผลดีสุด|Omeprazole,Ofloxacin,Ondansetron
+Oxytocin|10 unit IM stat|เพิ่งคลอดลูกสี่ตัว เมื่อกี้เลย|ฉีดหลังคลอดทันที กันตกเลือด|Omeprazole,Ondansetron,Oseltamivir
+Paracetamol|(500) 1 tab prn|ตัวร้อน ปวดหัว เพิ่งเป็นวันแรก|prn คือกินเมื่อมีอาการ|Prednisolone,Propranolol,Praziquantel
+Prednisolone|(5) 2x3 pc|หอบกำเริบ พ่นยาแล้วค่อยยังชั่ว|สเตียรอยด์ระยะสั้น กินให้ครบ|Propranolol,Paracetamol,Praziquantel
+Praziquantel|(600) 4 tab hs|ชอบก้อยปลาดิบ แล็บเจอไข่พยาธิ|พยาธิใบไม้ตับ กินครั้งเดียวก่อนนอน|Prednisolone,Paracetamol,Propranolol
+Plavix|(75) 1x1 pc|เพิ่งใส่ขดลวดหัวใจ หมอห้ามหยุดยา|ต้านเกล็ดเลือด กันขดลวดตัน|Plasil,Prednisolone,Propranolol
+Plasil|(10) 1x3 ac|คลื่นไส้ อาเจียน กินอะไรไม่ลง|ก่อนอาหารสามมื้อ จะได้กินข้าวได้|Plavix,Prednisolone,Propranolol
 Salbutamol|2 puff prn|เจอฝุ่น PM ทีไร หายใจดังวี้ด|puff คือสูด ยาตัวนี้เลยต้องเป็นยาพ่น|Simvastatin,Senokot,Sertraline
 Senokot|2 tab hs|ไม่ถ่ายมาห้าวันแล้ว|กินก่อนนอน เช้ามาได้เรื่อง|Simvastatin,Salbutamol,Sertraline
-Simvastatin|20 mg 1xhs|LDL 190 แต่ยังตัดใจจากหมูกรอบไม่ได้|ยาลดไขมันตัวนี้กินก่อนนอน|Senokot,Salbutamol,Sertraline
-Tamsulosin|0.4 mg 1xhs|ฉี่ไม่พุ่ง คืนนึงตื่นห้ารอบ|ต่อมลูกหมากโต เลข 0.4 คือตัวนี้|Tramadol,Trazodone,Transamin
-Tramadol|50 mg 1x3 prn|ปวดแผลผ่าตัด พาราเอาไม่อยู่|แก้ปวดที่แรงกว่าพารา กินเมื่อปวด|Trazodone,Tamsulosin,Transamin
-Trazodone|50 mg 1xhs|นอนไม่หลับมาเป็นเดือนแล้ว|ก่อนนอน ขนาดน้อย ช่วยให้หลับ|Tramadol,Tamsulosin,Transamin
-Transamin|500 mg 2x3 pc|ประจำเดือนมามาก จนต้องลาเรียน|ช่วยให้เลือดหยุด กินเฉพาะวันที่มามาก|Tramadol,Trazodone,Tamsulosin
-Warfarin|3 mg 1xhs|ใส่ลิ้นหัวใจเทียมมา ได้ยินเสียงติ๊ก ๆ|กันลิ่มเลือดเกาะลิ้น แล้วนัดเจาะ INR|Verapamil,Valproate,Voltaren
+Simvastatin|(20) 1xhs|LDL 190 แต่ยังตัดใจจากหมูกรอบไม่ได้|ยาลดไขมันตัวนี้กินก่อนนอน|Senokot,Salbutamol,Sertraline
+Tamsulosin|(0.4) 1xhs|ฉี่ไม่พุ่ง คืนนึงตื่นห้ารอบ|ต่อมลูกหมากโต เลข 0.4 คือตัวนี้|Tramadol,Trazodone,Transamin
+Tramadol|(50) 1x3 prn|ปวดแผลผ่าตัด พาราเอาไม่อยู่|แก้ปวดที่แรงกว่าพารา กินเมื่อปวด|Trazodone,Tamsulosin,Transamin
+Trazodone|(50) 1xhs|นอนไม่หลับมาเป็นเดือนแล้ว|ก่อนนอน ขนาดน้อย ช่วยให้หลับ|Tramadol,Tamsulosin,Transamin
+Transamin|(500) 2x3 pc|ประจำเดือนมามาก จนต้องลาเรียน|ช่วยให้เลือดหยุด กินเฉพาะวันที่มามาก|Tramadol,Trazodone,Tamsulosin
+Warfarin|(3) 1xhs|ใส่ลิ้นหัวใจเทียมมา ได้ยินเสียงติ๊ก ๆ|กันลิ่มเลือดเกาะลิ้น แล้วนัดเจาะ INR|Verapamil,Valproate,Voltaren
 Adrenaline|0.5 mg IM stat|กินกุ้งไป หน้าบวม หายใจไม่ออก|แพ้รุนแรง ฉีดกล้ามต้นขาทันที|Atropine,Adenosine,Amiodarone
 Atropine|1 mg IV stat|ชีพจร 36 หน้ามืด ลุกไม่ไหว|หัวใจช้าจนมีอาการ ตัวนี้ช่วยเร่ง|Adrenaline,Adenosine,Amiodarone
 Adenosine|6 mg IV push|ใจสั่น ชีพจร 190 เท่ากันทุกจังหวะ|SVT ดันยาเร็ว ๆ แล้วไล่ด้วยน้ำเกลือ|Atropine,Adrenaline,Amiodarone
