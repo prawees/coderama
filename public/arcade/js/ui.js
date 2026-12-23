@@ -12,7 +12,7 @@ WM.talk = (who, name, text, y, o = {}) => {
   const g = G.g; g.save(); g.beginPath(); g.rect(13, y + 7, 42, h - 14); g.clip();
   if (who === 'ann' || who === 'bob') { const n = o.since === undefined ? 99 : (G.t - o.since) * 45, talk = n < text.length && Math.floor(G.t * 9) % 2; G.person(who === 'ann' ? 10 + (talk ? 1 : 0) : 0, 10, y + 5 + (talk ? 1 : 0) + Math.max(0, (h - 62) / 2), { s: 2 }); } else G.img(who, 11, y + h - 51);
   g.restore(); G.txt(name, 63, y + 15, { b: true, c: '#ffd24a' });
-  let left = o.since === undefined || G.calm ? 1e9 : Math.floor((G.t - o.since) * 45); L.forEach((l, i) => { const s = left >= l.length ? l : clean(l.slice(0, Math.max(0, left))); left -= l.length; if (s) G.txt(s, 63, y + 32 + i * 17, { c: '#fff' }); });
+  let left = o.since === undefined || G.calm ? 1e9 : Math.floor((G.t - o.since) * 45); L.forEach((l, i) => { const s = left >= l.length ? l : clean(l.slice(0, Math.max(0, left))); left -= l.length; if (s) G.txt(l, 63, y + 32 + i * 17, { c: '#fff', cut: s === l ? undefined : G.tw(s) }); });
   return h;
 };
 /* never show half a Thai syllable while typing */
@@ -52,7 +52,7 @@ $('.x').onclick = close; $('.how').textContent = touch ? 'กดค้างท�
 /* inside a claude.ai artifact files are saved through the host page, which may take its time to answer or never do */
 const host = window.claude && window.claude.use ? Promise.resolve(window.claude.use('downloads')).catch(() => null) : null; let turn = 0;
 /** run a drawing function on a new canvas, k real pixels per game pixel */
-WM.paint = (w, h, k, draw, ink) => { const c = document.createElement('canvas'); c.width = w * k; c.height = h * k; const x = c.getContext('2d'); x.setTransform(k, 0, 0, k, 0, 0); G.onto(x, w, h, draw); if (ink) ink(x); return c; };
+WM.paint = (w, h, k, draw, ink) => { const c = document.createElement('canvas'); c.width = w * k; c.height = h * k; const x = c.getContext('2d'); x.setTransform(k, 0, 0, k, 0, 0); G.onto(x, w, h, draw, k); if (ink) ink(x); return c; };
 /** WM.share({draw, text, file, ink}): draw() paints a 180x320 card, ink(ctx) adds smooth lines at full size, text is what gets copied or sent along */
 WM.share = async ({ draw, text, file, ink }) => {
   const b = WM.paint(180, 320, 6, draw, ink);

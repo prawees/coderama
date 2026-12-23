@@ -2,8 +2,8 @@
 :root { color-scheme: dark; --k: #14121f; --paper: #fffdf4; --night: #1a1c2c; --panel: #29366f; --gold: #ffcf4a; }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--night); color: #f4f4f4; font: 28px/1.3 'Rama Pixel', sans-serif; }
-body { display: grid; place-items: center; height: 100dvh; background: conic-gradient(#1d2033 25%, #212540 0 50%, #1d2033 0 75%, #212540 0) 0 0 / 48px 48px; }
-#stage { position: relative; line-height: 0; opacity: 0; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+body { height: 100dvh; background: conic-gradient(#1d2033 25%, #212540 0 50%, #1d2033 0 75%, #212540 0) 0 0 / 48px 48px; }
+#stage { position: absolute; line-height: 0; opacity: 0; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 .ready #stage { opacity: 1; }
 canvas { display: block; image-rendering: pixelated; -webkit-font-smoothing: antialiased; }
 #px.soft { image-rendering: auto; }

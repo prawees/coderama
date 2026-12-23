@@ -4,12 +4,15 @@ const WM = window.WM, K = WM.K;
 const stage = document.getElementById('stage');
 const cv = document.createElement('canvas'), screen = cv.getContext('2d'); let g = screen;
 const ink = document.createElement('canvas'), ig = ink.getContext('2d');   // full-resolution layer, only for handwriting
-let R = 1;   // canvas pixels per game pixel: art stays chunky, but text can be drawn at two thirds of its size and still be sharp
+/* Sharp on every screen: one game pixel and one dot of small text must both cover whole screen pixels, or the browser smears them.
+   screen pixels per game pixel: [canvas pixels per game pixel, size of small text]. Sizes that are missing here use the next one down */
+const FIT = { 1: [1, 1], 2: [2, 1 / 2], 3: [3, 2 / 3], 4: [4, 3 / 4], 5: [5, 3 / 5], 6: [3, 2 / 3], 8: [4, 3 / 4], 9: [3, 2 / 3], 10: [5, 3 / 5], 12: [3, 2 / 3], 15: [3, 2 / 3], 18: [3, 2 / 3] };
+let R = 1, Q = 1;   // canvas pixels per game pixel: on the screen, and on whatever is being drawn on right now
 cv.id = 'px'; ink.id = 'ink'; stage.append(cv, ink);
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const G = WM.G = { W: 180, H: 320, S: 1, t: 0, sm: 2 / 3, get g() { return g; }, ig, cv, ink, scene: null, name: '', calm };
-/** run fn with every G.* drawing call redirected to another canvas (used for share cards) */
-G.onto = (ctx, w, h, fn) => { const k = [g, G.W, G.H]; g = ctx; g.imageSmoothingEnabled = false; G.W = w; G.H = h; try { fn(); } finally { [g, G.W, G.H] = k; } };
+/** run fn with every G.* drawing call redirected to another canvas (used for share cards). z = its pixels per game pixel */
+G.onto = (ctx, w, h, fn, z = 6) => { const k = [g, G.W, G.H, Q, G.sm]; g = ctx; g.imageSmoothingEnabled = false; G.W = w; G.H = h; Q = z; G.sm = Math.max(1, Math.round(z * 2 / 3)) / z; try { fn(); } finally { [g, G.W, G.H, Q, G.sm] = k; } };
 
 /* palette sampled from public/assets/er_bg.jpg and tileset.jpg */
 G.C = { K, floor: '#c6d9f9', floor2: '#b4ccf3', line: '#9dbce9', shine: '#eef6fd', wall: '#faf1da', wall2: '#e9dcc0', teal: '#9cd9cd', trim: '#68a0d0', deep: '#1d3f63', wood: '#c08050', wood2: '#985840', sheet: '#f2f2fa', sheet2: '#d3dbec', bed: '#3b84ba', bed2: '#2c668f', red: '#d9475a', red2: '#a83248', green: '#3fae6a', green2: '#2b7f4b', gold: '#ffd24a', gold2: '#d99a1f', ink: '#1a1c2c', night: '#29366f', paper: '#fffdf4', dim: '#6d7694', pink: '#f7a1b8' };
@@ -17,11 +20,13 @@ G.C = { K, floor: '#c6d9f9', floor2: '#b4ccf3', line: '#9dbce9', shine: '#eef6fd
 /* ---------- size ---------- */
 function resize() {
   const dpr = window.devicePixelRatio || 1, vw = innerWidth, vh = innerHeight, cw = Math.min(vw, vh * .66);
-  // whole pixels wherever they fit twice. Below that (a 1366x768 laptop, say) rounding down would halve the game, so scale freely and smooth the edges
-  const f = Math.min(cw * dpr / 180, vh * dpr / 312) + 1e-6, soft = f < 2, s = soft ? f : Math.floor(f);
-  G.S = s; G.W = Math.max(180, Math.floor(cw * dpr / s + .001)); G.H = Math.max(300, Math.floor(vh * dpr / s + .001)); G.css = s / dpr;
-  R = soft ? 4 : s < 6 ? s : s % 4 ? 3 : 4; cv.width = G.W * R; cv.height = G.H * R; ink.width = Math.round(G.W * s); ink.height = Math.round(G.H * s); cv.classList.toggle('soft', soft);
+  // whole pixels wherever they fit twice. In a smaller window rounding down would halve the game, so scale freely and smooth the edges
+  const f = Math.min(cw * dpr / 180, vh * dpr / 300) + 1e-6, soft = f < 2; let s = f; if (!soft) for (s = Math.floor(f); !FIT[s];) s--;
+  [R, G.sm] = soft ? FIT[4] : FIT[s]; Q = R; G.S = s; G.W = Math.max(180, Math.floor(cw * dpr / s + .001)); G.H = Math.max(300, Math.floor(vh * dpr / s + .001)); G.css = s / dpr;
+  cv.width = G.W * R; cv.height = G.H * R; ink.width = Math.round(G.W * s); ink.height = Math.round(G.H * s); cv.classList.toggle('soft', soft);
   for (const c of [cv, ink]) { c.style.width = G.W * s / dpr + 'px'; c.style.height = G.H * s / dpr + 'px'; }
+  // centred, but never on half a screen pixel
+  stage.style.left = Math.max(0, Math.floor((vw * dpr - G.W * s) / 2)) / dpr + 'px'; stage.style.top = Math.max(0, Math.floor((vh * dpr - G.H * s) / 2)) / dpr + 'px';
   screen.imageSmoothingEnabled = false; G.scene && G.scene.resize && G.scene.resize();
 }
 addEventListener('resize', resize);
@@ -66,7 +71,7 @@ function words(s) {
   return out;
 }
 /* compounds the browser's segmenter would happily cut in half */
-const GLUE = 'น้ำเกลือ เยื่อบุโพรงมดลูก ตอบสนอง อายุมาก อ่อนแรง บัตรคิว ทุกอย่าง ขวาร้ายซ้ายดี ตื่นมา ผ่าเฝือก แสงแฟลช ปวดกระบอกตา ฝังชิป โทรตาม แฟนบอกเลิก ท้องมานใหม่ สองชั่วโมง ข้างนึง ข้อมือ เหรียญสิบ หลอดอาหาร มะเร็งเยื่อบุ ลายมือ เภสัช ใบสั่งยา แมวส้ม'.split(' ');
+const GLUE = 'น้ำเกลือ เยื่อบุโพรงมดลูก ตอบสนอง อายุมาก อ่อนแรง บัตรคิว ทุกอย่าง ขวาร้ายซ้ายดี ตื่นมา ผ่าเฝือก แสงแฟลช ปวดกระบอกตา ฝังชิป โทรตาม แฟนบอกเลิก ท้องมานใหม่ สองชั่วโมง ข้างนึง ข้อมือ เหรียญสิบ หลอดอาหาร มะเร็งเยื่อบุ ลายมือ เภสัช ใบสั่งยา แมวส้ม อาจจะ ทั้งเวร เวรแมว หน่อยนะ'.split(' ');
 /* words that should not end a line, and words that should not start one */
 const LEAN = new Set('ไม่ จะ อย่า ห้าม ที่ ใช้ ต้อง ให้ ว่า และ กับ หรือ แต่ ถ้า ของ ใน จาก โดน ยัง ก็ การ ความ ผู้ เป็น คือ ใบ ตัว'.split(' ')), TRAIL = /^(ไหม|นะ|ค่ะ|คะ|ครับ|จ้ะ|เลย|แล้ว|ก่อน|ด้วย|อยู่|ได้|ไง|ขึ้น|ออก|กัน|เอง|มาก|ดี|อีก)/;
 function glued(para) { const T = words(para), cut = new Set(); let p = 0; for (const t of T) { p += t.length; cut.add(p); } para.replace(/\d[\d.,\/:]*(?=\s[\u0e00-\u0e7f%x])/g, (m, i) => { cut.delete(i + m.length); cut.delete(i + m.length + 1); return m; }); for (const q of GLUE) for (let i = para.indexOf(q); i >= 0; i = para.indexOf(q, i + 1)) for (let j = i + 1; j < i + q.length; j++) cut.delete(j); const out = []; let a = 0; for (const c of [...cut].sort((x, y) => x - y)) { out.push(para.slice(a, c)); a = c; } return out; }
@@ -81,13 +86,31 @@ G.wrap = (s, w, b, k = 1) => {
   }
   wc.set(id, out); return out;
 };
-/** txt('สวัสดี', x, y, {c, al:'c'|'r', b:bold, s:scale, o:outline, sh:shadow}) - y is the baseline */
+/* A browser smooths the edges of letters, which smears a pixel font. So each string is read back once as a grid of dots,
+   and from then on it is drawn as solid squares: the same crisp letters on every phone. */
+const DOT = 4, PAD = 3, BASE = 19, TALL = 27, rd = document.createElement('canvas'), rx = rd.getContext('2d', { willReadFrequently: true }), dots = new Map(), done = new Map();
+/* newest last; what falls out gives its memory back at once, because iPhones count every canvas */
+const keep = (m, id, v, max) => { m.set(id, v); if (m.size > max) { const [k, o] = m.entries().next().value; m.delete(k); o.width = o.height = 0; } return v; };
+const blank = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+/** a string as a bitmap, one pixel per font dot */
+const bitmap = (s, b) => {
+  const id = (b ? 1 : 0) + s, old = dots.get(id); if (old) return old; const w = G.tw(s, b) + PAD * 2, W = w * DOT; rd.width = W; rd.height = TALL * DOT; rx.font = font(b, DOT); rx.fillText(s, PAD * DOT, BASE * DOT);
+  const a = rx.getImageData(0, 0, W, TALL * DOT).data, c = blank(w, TALL), x = c.getContext('2d'), im = x.createImageData(w, TALL), d = new Uint32Array(im.data.buffer);
+  for (let j = 0; j < TALL; j++) for (let i = 0; i < w; i++) if (a[((j * DOT + 2) * W + i * DOT + 2) * 4 + 3] > 120) d[j * w + i] = 0xffffffff;
+  x.putImageData(im, 0, 0); return keep(dots, id, c, 600);
+};
+/** the finished picture of a piece of text: shadow, outline and letters in one, at the size of the canvas it goes on */
+const EDGE = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
+const picture = (s, q, o) => {
+  const id = [Q, q, o.b ? 1 : 0, o.c || '#fff', o.o || '', o.sh || '', s].join('|'), old = done.get(id); if (old) { done.delete(id); done.set(id, old); return old; }
+  const m = bitmap(s, o.b), e = 3 * Q, w = m.width * q + e * 2, h = TALL * q + e * 2, c = blank(w, h), x = c.getContext('2d'); rd.width = w; rd.height = h; rx.imageSmoothingEnabled = false;
+  const layer = (col, at) => { rx.globalCompositeOperation = 'source-over'; rx.clearRect(0, 0, w, h); for (const [i, j] of at) rx.drawImage(m, e + i, e + j, m.width * q, TALL * q); rx.globalCompositeOperation = 'source-in'; rx.fillStyle = col; rx.fillRect(0, 0, w, h); x.drawImage(rd, 0, 0); };
+  if (o.sh) layer(o.sh, o.o ? [[0, 2 * q], [-Q, 2 * Q], [Q, 2 * Q]] : [[q, q]]); if (o.o) layer(o.o, EDGE.map(([i, j]) => [i * Q, j * Q])); layer(o.c || '#fff', [[0, 0]]); return keep(done, id, c, 180);
+};
+/** txt('สวัสดี', x, y, {c, al:'c'|'r', b:bold, s:scale, o:outline, sh:shadow, cut:show only this much of its width}) - y is the baseline */
 G.txt = (s, x, y, o = {}) => {
-  s = String(s); const k = o.s || 1, w = G.tw(s, o.b, k); x = Math.round(x - (o.al === 'c' ? w / 2 : o.al === 'r' ? w : 0)); y = Math.round(y);
-  const c = o.g || g; c.font = font(o.b, k); c.textBaseline = 'alphabetic'; c.textAlign = 'left';
-  if (o.sh) { c.fillStyle = o.sh; c.fillText(s, x + (o.o ? 0 : k), y + k * (o.o ? 2 : 1)); if (o.o) for (const d of [-1, 1]) c.fillText(s, x + d, y + 2); }
-  if (o.o) { c.fillStyle = o.o; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) if (i || j) c.fillText(s, x + i, y + j); }
-  c.fillStyle = o.c || '#fff'; c.fillText(s, x, y); return w;
+  s = String(s); const k = o.s || 1, w = G.tw(s, o.b, k); if (!s.trim()) return w; const q = Math.max(1, Math.round(k * Q)), p = picture(s, q, o), dx = (3 * Q + PAD * q) / Q, n = o.cut === undefined ? p.width : Math.min(p.width, Math.round((dx + o.cut) * Q)); if (n < 1) return w;
+  g.drawImage(p, 0, 0, n, p.height, Math.round(x - (o.al === 'c' ? w / 2 : o.al === 'r' ? w : 0)) - dx, Math.round(y) - (3 * Q + BASE * q) / Q, n / Q, p.height / Q); return w;
 };
 /** multi-line; returns height used. lh = line height */
 G.para = (s, x, y, w, o = {}) => { const L = G.wrap(s, w, o.b, o.s), lh = (o.lh || 18) * (o.s || 1); L.forEach((l, i) => G.txt(l, x, y + i * lh, o)); return L.length * lh; };
@@ -178,5 +201,5 @@ function frame(n) {
 /** small round-corner icon buttons shared by every game */
 G.homeBtn = () => { G.btn('home', 4, 4, 20, 18, '', () => WM.go('hub'), { skin: 'white', icon: (x, y) => { for (let i = 0; i < 4; i++) G.rect(x + 9 - i, y + 5 + i, 2 + i * 2, 1, K); G.rect(x + 6, y + 9, 8, 5, K); G.rect(x + 9, y + 11, 2, 3, '#fff'); } }); };
 G.muteBtn = () => { G.btn('mute', G.W - 24, 4, 20, 18, '', () => WM.A.toggle(), { skin: 'white', icon: (x, y) => { G.rect(x + 4, y + 7, 3, 4, K); G.rect(x + 7, y + 6, 1, 6, K); G.rect(x + 8, y + 5, 1, 8, K); if (WM.A.on) { G.rect(x + 11, y + 7, 1, 4, K); G.rect(x + 13, y + 6, 1, 6, K); G.rect(x + 15, y + 5, 1, 8, K); } else for (let i = 0; i < 5; i++) { G.rect(x + 11 + i, y + 7 + i, 1, 1, '#d9475a'); G.rect(x + 15 - i, y + 7 + i, 1, 1, '#d9475a'); } } }); };
-WM.boot = async () => { resize(); try { await Promise.all([document.fonts.load("14px 'Rama Pixel'", 'กA'), document.fonts.load("bold 14px 'Rama Pixel'", 'กA'), staff.decode ? staff.decode() : 0]); } catch (_) {} mc.clear(); wc.clear(); WM.route(true); document.body.classList.add('ready'); requestAnimationFrame(frame); };
+WM.boot = async () => { resize(); try { await Promise.all([document.fonts.load("14px 'Rama Pixel'", 'กA'), document.fonts.load("bold 14px 'Rama Pixel'", 'กA'), staff.decode ? staff.decode() : 0]); } catch (_) {} mc.clear(); wc.clear(); dots.clear(); done.clear(); WM.route(true); document.body.classList.add('ready'); requestAnimationFrame(frame); };
 })();
