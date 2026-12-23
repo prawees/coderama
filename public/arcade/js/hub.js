@@ -1,7 +1,7 @@
 /* The corridor: pick a game, listen to the announcements, bother the cats. */
 (() => {
 const WM = window.WM, G = WM.G, C = G.C, K = C.K, cat = WM.cat;
-/** #yon, #laimue, #chapo open a game; #laimue-<ink> opens someone else's handwriting */
+/** #yon, #laimue, #khian, #chapo open a game; #laimue-<ink> opens someone else's handwriting */
 const parse = () => { const h = location.hash.slice(1), k = h.indexOf('-'); return k < 0 ? [h, ''] : [h.slice(0, k), h.slice(k + 1)]; };
 WM.route = first => { const [h, arg] = parse(); WM.go(WM.scenes[h] ? h : 'hub', arg, first); };
 addEventListener('hashchange', () => { const [h, arg] = parse(); if (WM.scenes[h || 'hub'] && (h !== G.name || arg)) WM.go(h || 'hub', arg); });
@@ -16,9 +16,9 @@ const GAMES = [
   { id: 'yon', th: 'โยนเคส', sub: ['เคสนี้แผนกไหน', 'แผนกไหนดี'], c: '#d9475a', d: '#8f2436',
     art: (x, y, t, w, h) => { const f = (t * .8) % 1; G.img(cat({ coat: 'cow', hat: 'guard', pose: 'head', eyes: 'happy' }), x + w - 42, y + Math.min(9, h - 41)); G.img(cat({ coat: 'orange', pose: 'fly', eyes: 'wow', mouth: 'o' }), x - 6 + f * 16, y - 4 - Math.sin(f * 3.14) * 9, { r: -.5 + f * 1.1 }); },
     stat: () => { const v = WM.save.get('yon'); return v && v.day === WM.day() ? [`เวรนี้ ${v.marks.filter(m => m === 1).length}/12`, 1] : ['เวรวันนี้รออยู่', 0]; } },
-  { id: 'laimue', th: 'ลายมือหมอ', sub: ['เขียนให้แมวอ่าน', 'ให้แมวอ่าน'], c: '#3f7fc4', d: '#214f86',
+  { id: 'laimue', th: 'ลายมือหมอ', sub: ['อ่านให้ออกก่อนเช้า', 'อ่านออกไหม'], c: '#3f7fc4', d: '#214f86',
     art: (x, y, t, w, h) => { G.box(x + 1, y + 7, 44, 47, '#fdfdf6', { lo: '#dfe0d2' }); G.rect(x + 2, y + 8, 42, 6, '#d5e6fa'); const n = Math.floor((t * 26) % 74); for (let i = 0; i < Math.min(n, 48); i++) { const q = i / 48; G.rect(x + 6 + q * 33, y + 30 + Math.sin(i * .62) * 7 * (1 - q * .7), 2, 2, '#1c2f86'); } G.img(cat({ coat: 'silver', face: ['glasses'], pose: 'head', eyes: n > 50 ? 'dizzy' : 'side', mouth: n > 50 ? 'o' : 'flat' }), x + w - 44, y + Math.min(11, h - 40)); },
-    stat: () => { const v = WM.save.get('lm'); return v ? [['ศาสตราจารย์', 'ระดับสตาฟ', 'เรสซิเดนท์', 'อินเทิร์น', 'เอ็กซ์เทิร์น', 'นศพ. ปี 1'][v.ok], 1] : ['ใบสั่งยา 5 ใบ', 0]; } },
+    stat: () => { const v = WM.save.get('rd'); return v && v.day === WM.day() ? [`อ่านออก ${v.ok}/10`, 1] : ['คืนนี้มี 10 ใบ', 0]; } },
   { id: 'chapo', th: 'แมวเฉพาะทาง', sub: ['รู้เลยว่าต่ออะไร', 'ต่ออะไรดี'], c: '#8a6fd0', d: '#523c94',
     art: (x, y, t, w) => { const L = ['ortho', 'skin', 'ped', 'surg', 'ob', 'radio'], i = Math.floor(t / 1.6) % 6, f = Math.min(1, (t / 1.6 % 1) * 5), pop = id => { const c = WM.SPECS[id].cat; return cat(Object.assign({}, c)); }; G.img(pop(L[(i + 1) % 6]), x + w - 49, y - 3); G.img(pop(L[i]), x - 1, y - 3 + (1 - G.ease.back(f)) * 14); },
     stat: () => { const n = Object.keys(WM.save.get('cats', {})).length; return n ? [`เจอ ${n}/13 ตัว`, 1] : ['มีแมว 13 ตัว', 0]; } }];

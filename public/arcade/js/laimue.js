@@ -1,4 +1,4 @@
-/* ลายมือหมอ: the system is down, so write five prescriptions by hand before the pharmacist snatches the pad.
+/* ลายมือหมอ, the other way round: the system is down, so write five prescriptions by hand before the pharmacist snatches the pad.
    Then a cat really tries to read them (js/reader.js). The worse your handwriting, the more senior you must be. */
 (() => {
 const WM = window.WM, G = WM.G, C = G.C, K = C.K, E = G.ease, INK = '#1c2f86';
@@ -34,8 +34,8 @@ const pack = items => items.map(it => { const b = box(it) || { x: 0, y: 0, w: 1,
 const unpack = t => { const o = []; let p = 0; const r = () => B.indexOf(t[p++]), who = () => { const k = t.slice(p, p += 3); return names().find(q => key(q) === k); }; try { while (p < t.length && o.length < 5) { const d = who(), g = who(), n = r(), s = []; if (!d || n < 0) return null; for (let i = 0; i < n; i++) { const m = r(), q = []; for (let j = 0; j < m; j++) { const v = r() << 6 | r(); if (v < 0) return null; q.push([v >> 5, v & 31, 1.5]); } if (q.length) s.push(q); } o.push({ d, got: g || null, s }); } } catch (_) { return null; } return o.length ? o : null; };
 WM.laimueCode = { pack, unpack, looksLike, box };
 
-WM.scenes.laimue = arg => {
-  const day = WM.day(), s = { title: 'ลายมือหมอ | เวรแมว' }, guest = arg && unpack(arg);
+WM.scenes.khian = arg => {
+  const day = WM.day(), s = { title: 'เขียนให้แมวอ่าน | เวรแมว' }, guest = arg && unpack(arg);
   let phase = guest ? 'guest' : 'intro', since = G.t, t = 0, i = 0, items = [], words = [], cur = null, pen = null, left = 1, full = 1, started = false, res = null, view = null, queue = 40 + (day * 7) % 50, idle = 0, fr = null, scr = 0, first = true;
   const pick = () => { const r = first && !(WM.save.get('lm') || {}).day ? WM.rng(day * 131 + 5) : first && WM.save.get('lm').day !== day ? WM.rng(day * 131 + 5) : WM.rng((Math.random() * 1e9) | 0); return [1, 2, 3, 4, 5].map(l => r.pick(WM.DRUGS.filter(d => d.lv === l)).name); };
   const geo = () => { const W = G.W, H = G.H, top = 88, bh = 34, h = Math.min(150, H - top - bh - 10), y = top + Math.max(0, Math.floor((H - top - bh - 8 - h) * .4)); return { x: 6, y, w: W - 12, h, top: y + 21, bh, by: Math.min(H - bh - 1, y + h + 9) }; };
@@ -47,7 +47,7 @@ WM.scenes.laimue = arg => {
     const it = cur, b = box(it); it.w = G.W - 12; let r = null; if (b && (b.w > 16 || b.h > 16)) { try { r = WM.read(it.s.map(q => q.map(([x, y]) => [x, y])), names()); } catch (e) { r = null; } }
     it.raw = r ? r.raw : ''; it.got = r && r.ok ? r.best : null; it.ok = it.got === it.d; it.like = it.got ? null : looksLike(it, (it.s.length + i * 3 + Math.round(b ? b.w : 0)) % 5); items.push(it); view = { it, t0: G.t }; phase = 'read'; t = 0;
   };
-  const finish = () => { phase = 'end'; since = G.t; const ok = items.filter(q => q.ok).length, lasa = items.find(q => q.got && !q.ok && WM.PAIRS.some(p => p.includes(q.d) && p.includes(q.got))); res = { ok, items, lasa, bad: lasa || items.find(q => q.got && !q.ok) }; first = false; const old = WM.save.get('lm') || {}; WM.save.set('lm', { day, ok: Math.min(ok, old.ok === undefined ? 9 : old.ok), last: ok }); WM.played('laimue'); WM.A.music('hub'); WM.A.rate = 1; WM.A.sfx.fanfare(); WM.say('ลายมือระดับ ' + RANK[ok][0]); };
+  const finish = () => { phase = 'end'; since = G.t; const ok = items.filter(q => q.ok).length, lasa = items.find(q => q.got && !q.ok && WM.PAIRS.some(p => p.includes(q.d) && p.includes(q.got))); res = { ok, items, lasa, bad: lasa || items.find(q => q.got && !q.ok) }; first = false; const old = WM.save.get('lm') || {}; WM.save.set('lm', { day, ok: Math.min(ok, old.ok === undefined ? 9 : old.ok), last: ok }); WM.played('khian'); WM.A.music('hub'); WM.A.rate = 1; WM.A.sfx.fanfare(); WM.say('ลายมือระดับ ' + RANK[ok][0]); };
   s.exit = () => crisp(null);
 
   /* ---------- update + input ---------- */
@@ -105,7 +105,7 @@ WM.scenes.laimue = arg => {
   const plan = (y, w, total, list, k = 1) => { const wide = list.map(it => G.tw(it.got || it.like[0], 0, k) > w * .5), u = total / wide.reduce((q, z) => q + (z ? 1.6 : 1), 0); let yy = y; return list.map((it, j) => { const h = u * (wide[j] ? 1.6 : 1), o = { it, wide: wide[j], y: Math.round(yy), h: Math.round(h) }; yy += h; return o; }); };
   const rows = (x, y, w, total, list, k = 1) => plan(y, w, total, list, k).forEach(({ it, wide, y, h }, j) => { const c = it.ok ? '#23754a' : it.got ? C.red2 : '#6b3fa0'; if (j) G.rect(x + 6, y - 1, w - 12, 1, '#e3e4d6'); mark(x + w - 20, Math.round(y + (h - 15) / 2), it); G.txt(it.got || it.like[0], x + w - 25, wide ? y + h - 7 : y + h / 2 + (k < 1 ? 3 : 4), { al: 'r', c, s: k, b: k < 1 }); });
   const inkRows = (c, x, y, w, total, list, k = 1) => plan(y, w, total, list, k).forEach(({ it, wide, y, h }) => wide ? fitInk(c, it, x + 7, y + 3, w - 40, h - 22) : fitInk(c, it, x + 7, y + 3, w - 38 - G.tw(it.got || it.like[0], k < 1, k), h - 7));
-  const text = () => { const [n] = RANK[res.ok], b = res.bad, l = WM.link('laimue'); return [`ลายมือหมอ 🐱💊`, `ระดับ: ${n}`, `${items.map(q => q.ok ? '✅' : q.got ? '❌' : '❓').join('')} แมวเภสัชอ่านออก ${res.ok}/5`, b ? `เขียน ${b.d} ได้ ${b.got} (${WM.mixup(b.d, b.got)})` : '', l].filter(Boolean).join('\n'); };
+  const text = () => { const [n] = RANK[res.ok], b = res.bad, l = WM.link('khian'); return [`ลายมือหมอ ฉบับเขียนเอง 🐱💊`, `ระดับ: ${n}`, `${items.map(q => q.ok ? '✅' : q.got ? '❌' : '❓').join('')} แมวเภสัชอ่านออก ${res.ok}/5`, b ? `เขียน ${b.d} ได้ ${b.got} (${WM.mixup(b.d, b.got)})` : '', l].filter(Boolean).join('\n'); };
   const CARD = [8, 126, 164, 121];   // where the five lines of handwriting sit on the share card
   const card = () => { const [n, d, col] = RANK[res.ok], glad = res.ok > 3, k = G.tw(n, 1) * 2 <= 164 ? 2 : 1; WM.cardFrame('ลายมือหมอ ระดับ', col, [{ coat: 'calico', hat: 'nurse', eyes: 'side' }, Object.assign({}, CAT, { eyes: glad ? 'happy' : 'dizzy', mouth: glad ? 'open' : 'o' }), { coat: 'cow', eyes: 'sleepy' }, { coat: 'orange', eyes: 'open' }]); G.txt(n, 90, 94, { al: 'c', b: true, s: k, c: '#fff', o: K, sh: K }); G.txt(d, 90, 108, { al: 'c', c: '#fff', s: G.sm, o: K }); G.box(8, 114, 164, 135, '#fdfdf6', { lo: '#dfe0d2' }); G.txt('แมวอ่านได้ว่า', 146, 125, { al: 'r', c: '#5d6785', s: G.sm }); rows(...CARD, items, G.sm); };
   const end = () => {
@@ -129,11 +129,11 @@ WM.scenes.laimue = arg => {
   };
   const friendEnd = () => {
     crisp(null); const W = G.W, H = G.H, n = fr.items.length, cat = fr.items.filter(q => q.got === q.d).length, a = fr.ok, m = a > cat ? 'อ่านเก่งกว่าแมวเภสัช ห้องยารับสมัครอยู่นะ' : a === cat ? 'เก่งเท่าแมวพอดี ซึ่งก็แล้วแต่จะคิด' : 'แมวอ่านเก่งกว่า ไม่เป็นไรค่ะ แมวฝึกมา'; pharmacy(0); G.homeBtn(); G.muteBtn(); G.txt('อ่านออก', W / 2, 52, { al: 'c', b: true, c: '#1d3f63', o: '#fff' }); G.txt(`${a}/${n}`, W / 2, 98, { al: 'c', b: true, s: 3, c: '#fff', o: K, sh: K }); G.txt(`แมวเภสัชอ่านออก ${cat}/${n}`, W / 2, 122, { al: 'c', c: K, o: '#fff' }); const y = 134, h = WM.talk('ann', 'พี่แอน', m, y, { since });
-    G.btn('mine', W / 2 - 66, y + h + 14, 132, 30, guest ? 'ถึงตาคุณเขียน' : 'ถึงตาเพื่อนเขียน', () => { first = false; if (guest) { try { history.replaceState(null, '', '#laimue'); } catch (_) {} } begin(); }, { main: true, pulse: true }); if (res) G.btn('bk', W / 2 - 66, y + h + 54, 132, 22, 'กลับไปดูผล', () => { phase = 'end'; since = G.t - 9; }, { skin: 'dark', b: false });
+    G.btn('mine', W / 2 - 66, y + h + 14, 132, 30, guest ? 'ถึงตาคุณเขียน' : 'ถึงตาเพื่อนเขียน', () => { first = false; if (guest) { try { history.replaceState(null, '', '#khian'); } catch (_) {} } begin(); }, { main: true, pulse: true }); if (res) G.btn('bk', W / 2 - 66, y + h + 54, 132, 22, 'กลับไปดูผล', () => { phase = 'end'; since = G.t - 9; }, { skin: 'dark', b: false });
   };
   const demo = [[[[4, 2], [5, 22], [6, 40], [16, 41], [24, 39]], [[33, 24], [28, 30], [31, 39], [38, 36], [39, 27], [33, 24], [40, 27]], [[52, 23], [46, 26], [51, 31], [52, 37], [44, 39]], [[57, 32], [65, 28], [61, 23], [56, 30], [60, 39], [68, 36]], [[80, 24], [72, 28], [73, 38], [84, 34], [96, 37], [112, 33], [132, 36]]]].map(q => ({ s: q.map(z => z.map(([x, y]) => [x, y, 1.9])) }))[0];
   const intro = () => {
-    const W = G.W, H = G.H, a = (G.t - since) % 4.2, short = H < 345; desk(); G.homeBtn(); G.muteBtn(); G.txt('ลายมือหมอ', W / 2, short ? 60 : 66, { al: 'c', b: true, s: !short && G.tw('ลายมือหมอ', 1) * 3 <= W - 8 ? 3 : 2, c: '#fff', o: K, sh: '#2c5aa0' }); const y = short ? 72 : 80, h = short ? 62 : 74; pad(8, y, W - 16, h, true);
+    const W = G.W, H = G.H, a = (G.t - since) % 4.2, short = H < 345; desk(); G.homeBtn(); G.muteBtn(); G.txt('เขียนเองบ้าง', W / 2, short ? 60 : 66, { al: 'c', b: true, s: !short && G.tw('เขียนเองบ้าง', 1) * 3 <= W - 8 ? 3 : 2, c: '#fff', o: K, sh: '#2c5aa0' }); const y = short ? 72 : 80, h = short ? 62 : 74; pad(8, y, W - 16, h, true);
     const cap = lm => G.wrap(lm ? `ตำแหน่งสูงสุด: ${RANK[lm.ok][0]}` : 'แมวอ่านจากลายเส้นจริง ไม่ได้ดูเฉลย', W - 14), lm = WM.save.get('lm'), cl = cap(lm), top = y + h + 9, bh = WM.talk('ann', 'พี่แอน', 'ระบบล่มค่ะ คืนนี้เขียนใบสั่งยาเองนะคะ เภสัชเป็นแมว', top, { since }), g = Math.max(8, (H - top - bh - 34 - cl.length * 16) / 3); G.btn('go', W / 2 - 66, top + bh + g, 132, 30, 'หยิบปากกา', begin, { main: true, pulse: true }); cl.forEach((l, j) => G.txt(l, W / 2, Math.min(H - 5 - (cl.length - 1 - j) * 16, top + bh + g + 34 + g * .5 + 10 + j * 16), { al: 'c', c: '#fff', o: '#6b4022' }));
     crisp(c => { const n = a * 22; let k = 0; const z = short ? .85 : 1, part = { s: demo.s.map(q => q.filter(() => k++ < n).map(([x, y, w]) => [x, y * z, w])).filter(q => q.length) }; if (part.s.length) drawInk(c, part, W / 2 - 66, y + (short ? 21 : 23)); });
   };

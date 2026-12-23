@@ -37,7 +37,7 @@ WM.dim = a => { G.g.globalAlpha = a; G.rect(-9, -9, G.W + 18, G.H + 18, '#12142a
 WM.cardFrame = (name, tint, crowd) => {
   G.rect(0, 0, 180, 320, tint); for (let y = -20; y < 340; y += 24) for (let x = -20; x < 200; x += 24) paw(x + ((y / 24 & 1) ? 12 : 0), y, 'rgba(255,255,255,.07)');
   for (let i = 0; i < 9; i++) { const c = i % 2 ? '#fff' : C.red, x = i * 20; G.rect(x, 0, 20, 24, c); G.rect(x + 1, 24, 18, 2, c); G.rect(x + 3, 26, 14, 1, c); G.rect(x, 0, 20, 3, i % 2 ? '#d5dcee' : C.red2); }
-  const w = G.tw(name, 1) + 22; G.box(90 - w / 2, 47, w, 19, C.gold, { hi: '#fff0b3', lo: '#d6931c', drop: true }); G.txt(name, 90, 60, { al: 'c', b: true, c: K });
+  const w = G.tw(name, 1) + 22; G.box(90 - w / 2, 45, w, 21, C.gold, { hi: '#fff0b3', lo: '#d6931c', drop: true }); G.txt(name, 90, 60, { al: 'c', b: true, c: K });
   WM.floor(0, 288, 180, 32); G.rect(0, 287, 180, 1, K); crowd.slice(0, 4).forEach((c, i) => G.img(WM.cat(Object.assign({ pose: 'head' }, c)), i * 45 - 1, 278));
   G.box(8, 250, 164, 22, '#fff', { lo: '#c3cde2', drop: true }); const a = 'เวรแมว', n = G.tw(a, 1), x = 90 - G.tw(WM.SITE.name, 1) / 2; G.txt(a, x, 265, { b: true, c: C.red2 }); G.txt(WM.SITE.name.slice(a.length), x + n, 265, { b: true, c: K });
 };
