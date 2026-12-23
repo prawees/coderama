@@ -70,7 +70,7 @@ M.chok = { cmd: 'ช็อก!', hint: 'แตะตอนเข็มเข้�
   }, score: s => s.hit === null ? .08 : cl(1.02 - s.hit / .24), note: s => s.hit === null ? 'รอจังหวะช็อกนานไป จนหมดเวลา' : s.hit < .035 ? 'ช็อกตรงจังหวะเป๊ะ' : s.hit < .1 ? 'ช็อกทันจังหวะพอดี' : 'ช็อกผิดจังหวะ สะดุ้งกันทั้งห้อง' };
 
 /* anaesthesia: hold to keep the gas in the green */
-M.lab = { cmd: 'หลับ!', hint: 'กดค้างเพื่อขึ้น ปล่อยเพื่อลง ให้อยู่ในช่องเขียว', dur: 5, bg: '#7f889c', spec: 'anes',
+M.lab = { cmd: 'หลับ!', hint: 'กดค้างให้อยู่ในช่องเขียว', dur: 5, bg: '#7f889c', spec: 'anes',
   init(s) { s.v = .25; s.dv = 0; s.in = 0; s.ph = Math.random() * 6; s.tot = 0; }, zone: s => .52 + .22 * Math.sin(s.t * 1.5 + s.ph), tick(s, dt) { s.dv += ((G.ptr.down ? 1.05 : -.95) - s.dv) * Math.min(1, dt * 7); s.v = cl(s.v + s.dv * dt * .85); s.ok = Math.abs(s.v - this.zone(s)) < .14; if (s.t > .5) { s.tot += dt; if (s.ok) s.in += dt; } if (s.ok && Math.floor(s.t * 2.2) !== Math.floor((s.t - dt) * 2.2)) S.beep(); },
   draw(s, z) { const x = z.cx + 46, y = z.cy - 70, h = 150, q = this.zone(s), low = s.v < q; G.box(x, y, 30, h, '#2a2f4a'); G.rect(x + 2, y + 2 + (h - 4) * (1 - q - .14), 26, (h - 4) * .28, '#46b574'); G.rect(x + 2, y + 2 + (h - 4) * (1 - q - .05), 26, (h - 4) * .1, '#8df0b4'); const vy = y + 2 + (h - 4) * (1 - s.v); G.rect(x - 7, vy - 4, 44, 9, K); G.rect(x - 6, vy - 3, 42, 7, s.ok ? '#fff' : C.gold); G.img(cat({ coat: 'smoke', pose: 'head', hat: 'night', eyes: s.ok ? 'shut' : low ? 'wow' : 'dizzy', mouth: s.ok ? 'w' : low ? 'o' : 'flat' }), z.cx - 78, z.cy - 44, { s: 2 }); if (s.ok) for (let i = 0; i < 3; i++) { const f = (G.t * .7 + i * .33) % 1; G.txt('z', z.cx - 4 + f * 16, z.cy - 34 - f * 26, { b: true, c: '#fff', o: K }); } label(s.ok ? 'หลับสบาย' : low ? 'ตื่นกลางคัน!' : 'ลึกไป!', z.cx - 32, z.cy + 72); },
   score: s => cl(s.in / Math.max(s.tot, .5) / .82), note: s => `คุมแก๊สให้อยู่ในช่องเขียวได้ ${Math.round(s.in / Math.max(s.tot, .5) * 100)}%` };
@@ -100,7 +100,7 @@ M.leng = { cmd: 'เล็ง!', hint: 'กดค้างแล้วลาก�
 
 /* ent: get the bean out without touching the walls. The bean moves as far as your finger does, so press anywhere and your thumb never covers it */
 const TUBE = 13, SLACK = 7;   // half the width of the canal, and how far the bean may stray from the middle of it
-M.khib = { cmd: 'คีบ!', hint: 'ลากถั่วออกจากหู อย่าโดนขอบ', dur: 6.2, bg: '#7d9c35', spec: 'ent',
+M.khib = { cmd: 'คีบ!', hint: 'ลากถั่วออก อย่าโดนขอบ', dur: 6.2, bg: '#7d9c35', spec: 'ent',
   init(s, z) {
     s.u = 0; s.hit = 0; s.daze = 0; s.f = Math.random() < .5 ? 1 : -1; const g = Math.random() < .5 ? 1 : -1; s.P = Array.from({ length: 121 }, (_, i) => { const u = i / 120; return [z.cx + s.f * (66 - u * 134), z.cy + 4 + g * Math.cos(u * Math.PI * 3) * 36]; }); s.p = s.P[0].slice();
     const ox = z.cx - 86, oy = z.cy - 58, near = s.P.filter((_, i) => i % 2 === 0), p = new WM.Px(172, 124); p.each((x, y) => { let d = 1e9; for (const [a, b] of near) { const q = (a - ox - x) * (a - ox - x) + (b - oy - y) * (b - oy - y); if (q < d) d = q; } return d < TUBE * TUBE ? '#7a3341' : d < (TUBE + 2) * (TUBE + 2) ? '#5b2430' : d < (TUBE + 4) * (TUBE + 4) ? '#d98f7d' : undefined; }); s.map = p.canvas();
@@ -147,7 +147,7 @@ M.pum = { cmd: 'ปั๊ม!', hint: 'แตะตามจังหวะไ�
   note(s) { const r = this.rate(s); return !r ? 'ยืนมองหุ่นฝึก ลืมปั๊มหัวใจ' : `ปั๊มหัวใจ ${r} ครั้งต่อนาที ` + (r < 100 ? 'ช้าไปหน่อย' : r > 120 ? 'เร็วไปนิด' : 'พอดีเกณฑ์'); } };
 
 /* nephrology: pour to the line. Water can be added, never taken back */
-M.term = { cmd: 'เติม!', hint: 'กดค้างเติมน้ำ ปล่อยเมื่อถึงเส้นแดง', dur: 4.8, bg: '#c4583f', spec: 'nephro',
+M.term = { cmd: 'เติม!', hint: 'กดค้าง ปล่อยที่เส้นแดง', dur: 4.8, bg: '#c4583f', spec: 'nephro',
   init(s) { s.v = 0; s.f = 0; s.at = .5 + Math.random() * .36; s.end = null; s.went = false; }, ml: s => Math.round((s.v - s.at) * 250),
   tick(s, dt) { const on = G.ptr.down && s.end === null; if (on && !s.went) s.went = true; s.f += ((on ? .5 + s.v * .3 : 0) - s.f) * Math.min(1, dt * 14); s.v = Math.min(1.04, s.v + s.f * dt); if (on && Math.floor(s.t * 11) !== Math.floor((s.t - dt) * 11)) S.scratch();
     if (s.end === null && ((s.went && !G.ptr.down && s.f < .02 && s.v > s.at - .05) || s.v >= 1.04)) { s.end = s.t; const d = Math.abs(s.v - s.at); if (d < .06) { S.ok(d < .025 ? 5 : 2); G.burst(z0.cx, z0.cy, ['#fff', '#8fdcff'], 12, 110); } else S.boing(); } if (s.end !== null && s.t - s.end > .5) s.done = true; },

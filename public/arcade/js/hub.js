@@ -3,8 +3,9 @@
 const WM = window.WM, G = WM.G, C = G.C, K = C.K, cat = WM.cat;
 /** #yon, #laimue, #khian, #chapo open a game; #laimue-<ink> opens someone else's handwriting */
 const parse = () => { const h = location.hash.slice(1), k = h.indexOf('-'); return k < 0 ? [h, ''] : [h.slice(0, k), h.slice(k + 1)]; };
-WM.route = first => { const [h, arg] = parse(); WM.go(WM.scenes[h] ? h : 'hub', arg, first); };
-addEventListener('hashchange', () => { const [h, arg] = parse(), to = h || 'hub'; if (WM.scenes[to] && (to !== G.name || arg)) WM.go(to, arg); });
+const known = h => Object.keys(WM.scenes).includes(h);
+WM.route = first => { const [h, arg] = parse(); WM.go(known(h) ? h : 'hub', arg, first); };
+addEventListener('hashchange', () => { const [h, arg] = parse(), to = h || 'hub'; if (known(to) && (to !== G.name || arg)) WM.go(to, arg); });
 
 /* hospital loudspeaker. Add your own: one line each, deadpan, nobody gets hurt */
 WM.NEWS = [
@@ -28,7 +29,7 @@ const GAMES = [
   { id: 'laimue', th: 'ลายมือหมอ', sub: ['อ่านให้ออกก่อนเช้า', 'อ่านออกไหม'], c: '#3572b6', d: '#1f4a7e',
     art: (x, y, t, w, h) => { G.box(x + 1, y + 7, 44, 47, '#fdfdf6', { lo: '#dfe0d2' }); G.rect(x + 2, y + 8, 42, 6, '#d5e6fa'); const n = Math.floor((t * 26) % 74); for (let i = 0; i < Math.min(n, 48); i++) { const q = i / 48; G.rect(x + 6 + q * 33, y + 30 + Math.sin(i * .62) * 7 * (1 - q * .7), 2, 2, '#1c2f86'); } G.img(cat({ coat: 'silver', face: ['glasses'], pose: 'head', eyes: n > 50 ? 'dizzy' : 'side', mouth: n > 50 ? 'o' : 'flat' }), x + w - 44, y + Math.min(11, h - 40)); },
     stat: () => { const v = WM.save.get('rd'); return v && v.day === WM.day() ? [`คืนนี้ได้ ${v.pts}/100`, 1] : ['คืนนี้มี 10 ใบ', 0]; } },
-  { id: 'chapo', th: 'แมวเฉพาะทาง', sub: ['เราเป็นแมวแผนกไหน', 'แมวแผนกไหน'], c: '#7a5ec2', d: '#4b368a',
+  { id: 'chapo', th: 'แมวเฉพาะทาง', sub: ['เราเป็นแมวแผนกไหน', 'เป็นแมวแผนกไหน', 'แมวแผนกไหน'], c: '#7a5ec2', d: '#4b368a',
     art: (x, y, t, w) => { const L = ['ortho', 'cardio', 'ped', 'uro', 'ob', 'gi', 'skin', 'prevent', 'surg', 'neuro'], n = L.length, i = Math.floor(t / 1.6) % n, f = Math.min(1, (t / 1.6 % 1) * 5), pop = id => { const c = WM.SPECS[id].cat; return cat(Object.assign({}, c)); }; G.img(pop(L[(i + 1) % n]), x + w - 49, y - 3); G.img(pop(L[i]), x - 1, y - 3 + (1 - G.ease.back(f)) * 14); },
     stat: () => { const n = Object.keys(WM.save.get('cats', {})).length, all = Object.keys(WM.SPECS).length; return n ? [`เจอแล้ว ${n}/${all} ตัว`, 1] : [`มีแมว ${all} ตัว`, 0]; } }];
 
@@ -54,22 +55,22 @@ WM.scenes.hub = () => {
     const ty = y + dn + Math.round(h / 2); G.txt('Code Rama ตัวเต็ม', tx, ty, { b: true, c: '#a83248' }); G.txt(L2.find(l => G.tw(l, 0, G.sm) <= x + w - 5 - tx) || L2[1], tx, ty + 11, { c: '#33406f', s: G.sm }); G.zone('full', x, y, w, h + 3, () => { ask = true; WM.A.sfx.bell(); });
   };
   s.draw = () => {
-    const W = G.W, H = G.H, foot = 52, fh = 33, tight = H < 312, top = tight ? 76 : 87, gap = Math.min(82, Math.max(47, Math.floor((H - top - fh - 80) / 3))), h = Math.min(74, gap - 5), end = top + gap * 3 + fh, spare = H - 18 - end, extra = Math.max(0, Math.floor((spare - 74) / 2)), y0 = top + extra, tall = spare - extra >= 66; const ty = (tight ? 21 : 23) + Math.round(extra * .5), LINE = 'อยู่เวรดึกกับแมวกันเถอะ', half = Math.ceil(G.tw(LINE, 0, G.sm) / 2) + 4; sky(y0 + 8, H - foot + 14, [W / 2 - half, ty + 38, W / 2 + half, ty + (tight ? 55 : 66)]); G.rect(-9, H - foot + 14, W + 18, 2, K); WM.floor(-9, H - foot + 16, W + 18, foot);
+    const W = G.W, H = G.H, foot = 52, fh = 33, tight = H < 312, top = tight ? 76 : 87, gap = Math.min(82, Math.max(47, Math.floor((H - top - fh - 80) / 3))), h = Math.min(74, gap - 5), end = top + gap * 3 + fh, spare = H - 18 - end, extra = Math.max(0, Math.floor((spare - 74) / 2)), y0 = top + extra, tall = spare - extra >= 66; const ty = (tight ? 21 : 23) + Math.round(extra * .5), LINE = 'อยู่เวรดึกกับแมวกันเถอะ', half = Math.ceil(G.tw(LINE, 1, G.sm) / 2) + 4; sky(y0 + 8, H - foot + 14, [W / 2 - half, ty + 38, W / 2 + half, ty + (tight ? 55 : 66)]); G.rect(-9, H - foot + 14, W + 18, 2, K); WM.floor(-9, H - foot + 16, W + 18, foot);
     /* title */
-    const a = G.ease.back(G.cl((G.t - born) / .45)); const dip = Math.round((1 - a) * -50); WM.logo(W / 2, ty + dip); /* the shortest phones have one line for two texts, so they take turns */ const who = !tight || (G.t - born) % 8 < 3; if (who) G.txt('by Code Rama', W / 2, ty + (tight ? 49 : 48) + dip, { al: 'c', c: C.gold, o: '#131b45', s: G.sm }); if (!tight || !who) G.txt(LINE, W / 2, ty + (tight ? 49 : 60) + dip, { al: 'c', c: '#dfe6ff', o: '#131b45', s: G.sm }); G.muteBtn();
+    const a = G.ease.back(G.cl((G.t - born) / .45)); const dip = Math.round((1 - a) * -50); WM.logo(W / 2, ty + dip); /* the shortest phones have one line for two texts, so they take turns */ const who = !tight || (G.t - born) % 8 < 3; if (who) G.txt('by Code Rama', W / 2, ty + (tight ? 49 : 48) + dip, { al: 'c', b: true, c: C.gold, o: '#131b45', s: G.sm }); if (!tight || !who) G.txt(LINE, W / 2, ty + (tight ? 49 : 60) + dip, { al: 'c', b: true, c: '#eef2ff', o: '#131b45', s: G.sm }); G.muteBtn();
     G.btn('cred', 4, 4, 20, 18, '', () => { credits = true; }, { skin: 'white', icon: (x, y) => { G.rect(x + 9, y + 4, 2, 2, K); G.rect(x + 8, y + 8, 3, 1, K); G.rect(x + 9, y + 8, 2, 6, K); G.rect(x + 8, y + 13, 4, 1, K); } });
     /* the three doors */
     GAMES.forEach((g, i) => {
       const p = G.ease.out(G.cl((G.t - born - .08 * i) / .35)), x = 6 + (1 - p) * (i % 2 ? 1 : -1) * W, y = y0 + i * gap, dn = G.held(g.id) ? 2 : 0, w = W - 12, aw = Math.min(82, w - 98), tx = x + aw + 8, [st, on] = g.stat(); G.rect(x + 1, y + 4, w - 2, h, K); G.box(x, y + dn, w, h, g.c, { hi: 'rgba(255,255,255,.45)', lo: g.d });
       const q = G.g; q.save(); q.beginPath(); q.rect(x + 3, y + 3 + dn, aw, h - 7); q.clip(); G.rect(x + 3, y + 3 + dn, aw, h - 7, g.d); for (let j = 0; j < aw; j += 12) G.rect(x + 3 + j, y + 3 + dn, 6, h - 7, 'rgba(255,255,255,.06)'); g.art(x + 4, y + (h > 62 ? (h - 62) / 2 : (h - 62) * .12) + 3 + dn, G.t + i * .7, aw, h - 7 + (h > 62 ? 0 : Math.round((62 - h) * .12))); q.restore(); G.rect(x + aw + 3, y + 3 + dn, 1, h - 7, K);
-      const tw = w - aw - 9, lo = h < 46, yy = y + dn + (lo ? 14 : Math.round((h - 44) / 2) + 15); G.rect(x + aw + 4, yy - 14, w - aw - 7, 19, g.d); G.txt(g.th, tx, yy, { b: true, c: '#fff', sh: K }); G.txt(g.sub.find(q => G.tw(q, 0, G.sm) <= tw) || g.sub[1], tx, yy + (lo ? 13 : 14), { c: '#fff', s: G.sm });
+      const tw = w - aw - 9, lo = h < 46, yy = y + dn + (lo ? 14 : Math.round((h - 44) / 2) + 15); G.rect(x + aw + 4, yy - 14, w - aw - 7, 19, g.d); G.txt(g.th, tx, yy, { b: true, c: '#fff', sh: K }); G.txt(g.sub.find(q => G.tw(q, 1, G.sm) <= tw) || g.sub[g.sub.length - 1], tx, yy + (lo ? 13 : 14), { b: true, c: '#fff', s: G.sm });
       const sy = yy + (lo ? 25 : 27); G.rect(tx - 1, sy - 9, G.tw(st, 1, G.sm) + 8, 12, on ? 'rgba(18,20,42,.62)' : C.gold); G.txt(st, tx + 3, sy, { c: on ? '#ffe08a' : K, b: true, s: G.sm }); G.zone(g.id, x, y, w, h + 3, () => WM.go(g.id));
     });
     const pf = G.ease.out(G.cl((G.t - born - .3) / .35)); fullDoor(6, y0 + 3 * gap + (1 - pf) * 90, W - 12, fh);
     /* cats on the floor, and what the loudspeaker has to say */
     const below = y0 + 3 * gap + fh + 21, sink = Math.max(0, below - (H - 20 - (tall ? 54 : 34))), fy = H - 20 + sink; /* on a short screen the cats walk lower, so the sign above does not hide their eyes */ for (const w of walk) { const up = w.hop > 0 ? Math.sin(w.hop / .45 * 3.14) * (tall ? 20 : 8) : Math.abs(Math.sin(G.t * 9 + w.v)) * 1.8, c = WM.SPECS[w.id].cat; G.img(cat(tall ? c : { coat: c.coat, hat: c.hat, face: c.face, eyes: c.eyes, mouth: c.mouth, pose: 'head' }), w.x, (tall ? fy - 61 : fy - 41) - up, { flip: w.d < 0 }); G.zone('w' + w.id, w.x + 6, fy - (tall ? 48 : 32), 34, tall ? 46 : 32, () => { w.hop = .45; WM.A.sfx.meow(.9 + Math.random() * .6, .7); G.pop(['เมี้ยว', 'ว่าไง', 'ไม่ว่าง', 'ลงเวรแล้ว', 'ขอนอน'][(Math.random() * 5) | 0], G.cl(w.x + 23, 26, W - 26), fy - (tall ? 56 : 38), { l: .8 }); }); }
     /* everything else its maker has made */
-    const ms = 'โปรเจคอื่นๆ prawees.com', mw = G.tw(ms, 0, G.sm) + 17, mx = Math.round(W - 7 - mw), my = y0 + 3 * gap + fh + 6 + (1 - pf) * 90, md = G.held('more') ? 1 : 0; G.box(mx, my + md, mw, 13, '#131b45', { hi: '#3b4a8c' }); G.txt(ms, mx + 5, my + 9 + md, { c: '#dfe6ff', s: G.sm }); for (let i = 0; i < 3; i++) for (const j of [-i, i]) G.rect(mx + mw - 6 - i, my + 6 + j + md, 1, 1, C.gold); G.zone('more', mx - 4, my - 4, mw + 8, 22, () => leave(MORE));
+    const ms = 'โปรเจคอื่นๆ prawees.com', mw = G.tw(ms, 1, G.sm) + 17, mx = Math.round(W - 7 - mw), my = y0 + 3 * gap + fh + 6 + (1 - pf) * 90, md = G.held('more') ? 1 : 0; G.box(mx, my + md, mw, 13, '#131b45', { hi: '#3b4a8c' }); G.txt(ms, mx + 5, my + 9 + md, { b: true, c: '#dfe6ff', s: G.sm }); for (let i = 0; i < 3; i++) for (const j of [-i, i]) G.rect(mx + mw - 6 - i, my + 6 + j + md, 1, 1, C.gold); G.zone('more', mx - 4, my - 4, mw + 8, 22, () => leave(MORE));
     const n = order[Math.floor((G.t - born) / 7) % order.length], full = 'ประกาศ: ' + n, lw = G.tw(full), f = ((G.t - born) % 7) / 7; G.rect(-9, H - 18, W + 18, 27, '#12142a'); G.rect(-9, H - 19, W + 18, 1, K); G.txt(full, lw < W - 10 ? W / 2 - lw / 2 : W + 6 - f * (lw + W + 12), H - 5, { c: C.gold }); if (credits) about(); if (ask) warn();
   };
   const warn = () => {

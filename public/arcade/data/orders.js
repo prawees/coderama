@@ -26,7 +26,7 @@ Aspirin|(81) 1x1 pc|เคยเป็นสโตรก หมอให้ก�
 Colchicine|(0.6) 1x2 pc|นิ้วโป้งเท้าบวมแดง หลังคืนกินเบียร์|เกาต์กำเริบ เลข 0.6 คือลายเซ็นยานี้|Cetirizine,Cephalexin,Clonazepam
 Cetirizine|(10) 1xhs|จามเก้าครั้งติดกัน ทุกเช้า|แก้แพ้ กินก่อนนอนเพราะอาจง่วง|Colchicine,Cephalexin,Clonazepam
 Clonazepam|(0.5) 1xhs|ละเมอเตะคนข้าง ๆ ทุกคืน|ฝันแล้วขยับตาม 0.5 mg ก่อนนอนช่วยได้|Colchicine,Cetirizine,Cephalexin
-Carvedilol|(6.25) 1x2 pc|หัวใจบีบได้แค่ 30% เหนื่อยง่าย|หัวใจล้มเหลว เริ่มน้อย ๆ แล้วค่อยเพิ่ม|Carbamazepine,Cetirizine,Cephalexin
+Carvedilol|(6.25) 1x2 pc|หัวใจบีบได้แค่ 30% เหนื่อยง่าย|หัวใจล้มเหลว ยานี้ต้องค่อย ๆ เพิ่มขนาด|Carbamazepine,Cetirizine,Cephalexin
 Carbamazepine|(200) 1x2 pc|แปรงฟันทีไร เหมือนไฟช็อตหน้า|ปวดเส้นประสาทหน้า ตรวจ HLA-B*1502 ก่อน|Carvedilol,Colchicine,Cephalexin
 Celebrex|(200) 1x1 pc|ปวดเข่า แต่กระเพาะไม่ค่อยดี|แก้ปวดอักเสบที่กัดกระเพาะน้อยกว่า|Cerebyx,Cetirizine,Cephalexin
 Digoxin|(0.25) 1x1 pc|หัวใจเต้นมั่ว นับจังหวะไม่ถูกเลย|AF ตัวที่ใช้ 0.25 mg มีตัวนี้แหละ|Diazepam,Domperidone,Doxycycline
@@ -40,7 +40,7 @@ Ferrous|(200) 1x3 pc|ซีด เหนื่อยง่าย ประจำ
 Gabapentin|(300) 1xhs|เท้าแสบร้อน เหมือนเหยียบถ่าน|ปวดเส้นประสาทจากเบาหวาน|Glipizide,Gemfibrozil,Griseofulvin
 Glipizide|(5) 1x1 ac|เบาหวาน ยาตัวเดียวเอาไม่อยู่แล้ว|กินก่อนอาหารครึ่งชั่วโมง|Gabapentin,Gemfibrozil,Griseofulvin
 Hydroxyzine|(25) 1xhs|คันทั้งตัว จนไม่ได้นอน|แก้คัน กินแล้วง่วง เลยให้ก่อนนอน|Hydralazine,Haloperidol,Heparin
-Hydralazine|(25) 1x3 pc|กินยาความดันสองตัวแล้วยังสูง|วันละสามครั้ง ตัวนี้ขยายหลอดเลือด|Hydroxyzine,Haloperidol,Heparin
+Hydralazine|(25) 1x3 pc|กินยาความดันสามตัวแล้วยังสูง|วันละสามครั้ง ตัวนี้ขยายหลอดเลือด|Hydroxyzine,Haloperidol,Heparin
 Ibuprofen|(400) 1x3 pc|ปวดประจำเดือนจนตัวงอ|แก้ปวดเกร็ง กินหลังอาหารทันที|Insulin,Isoniazid,Itraconazole
 Morphine|3 mg IV prn|ขาหัก ปวดสิบเต็มสิบ|3 mg เข้าเส้น แล้วเฝ้าการหายใจ|Metformin,Methimazole,Metoprolol
 Naproxen|(250) 1x2 pc|ปวดบ่าไหล่ อ่านหนังสือทั้งคืน|แก้ปวดอักเสบ กินหลังอาหาร|Norfloxacin,Nifedipine,Nortriptyline
@@ -54,7 +54,7 @@ Plavix|(75) 1x1 pc|เพิ่งใส่ขดลวดหัวใจ หม
 Plasil|(10) 1x3 ac|คลื่นไส้ อาเจียน กินอะไรไม่ลง|ก่อนอาหารสามมื้อ จะได้กินข้าวได้|Plavix,Prednisolone,Propranolol
 Salbutamol|2 puff prn|เจอฝุ่น PM ทีไร หายใจดังวี้ด|puff คือสูด ยาตัวนี้เลยต้องเป็นยาพ่น|Simvastatin,Senokot,Sertraline
 Senokot|2 tab hs|ไม่ถ่ายมาห้าวันแล้ว|กินก่อนนอน เช้ามาได้เรื่อง|Simvastatin,Salbutamol,Sertraline
-Simvastatin|(20) 1xhs|LDL 190 แต่ยังตัดใจจากหมูกรอบไม่ได้|ยาลดไขมันตัวนี้กินก่อนนอน|Senokot,Salbutamol,Sertraline
+Simvastatin|(20) 1xhs|LDL 160 แต่ยังตัดใจจากหมูกรอบไม่ได้|ยาลดไขมันตัวนี้กินก่อนนอน|Senokot,Salbutamol,Sertraline
 Tamsulosin|(0.4) 1xhs|ฉี่ไม่พุ่ง คืนนึงตื่นห้ารอบ|ต่อมลูกหมากโต เลข 0.4 คือตัวนี้|Tramadol,Trazodone,Transamin
 Tramadol|(50) 1x3 prn|ปวดแผลผ่าตัด พาราเอาไม่อยู่|แก้ปวดที่แรงกว่าพารา กินเมื่อปวด|Trazodone,Tamsulosin,Transamin
 Trazodone|(50) 1xhs|นอนไม่หลับมาเป็นเดือนแล้ว|ก่อนนอน ขนาดน้อย ช่วยให้หลับ|Tramadol,Tamsulosin,Transamin

@@ -52,6 +52,8 @@ WM.scenes.yon = () => {
   let cs = null, pt = null, left = 0, full = 1, t = 0, since = G.t, target = null, wrong = null, drag = false, aim = null, card = null, arm = null, self = null, mood = {}, page = 0, res = done, teach = false, quip = 0, banner = null, wake = -1;
   const look = (extra, pose) => WM.cat(Object.assign({ coat: cs.coat, eyes: 'open', mouth: 'flat' }, cs.look, extra, pose && { pose }));
 
+  const SIGN = 1.3, HATER = { daily: 1.3, endless: .8 };   // how long a sign across the floor stays up, and when the angriest cat walks into the result page
+
   /* ---------- layout ---------- */
   const geo = () => {
     const W = G.W, H = G.H, y0 = 96, sw = Math.max(56, Math.min(74, Math.floor(W * .312))), rh = Math.floor((H - y0 - 2) / 3), sh = Math.min(76, rh - 4), mid = Math.round((y0 + 46 + H - 34) / 2) + 2, at = {};
@@ -108,10 +110,11 @@ WM.scenes.yon = () => {
   s.exit = () => {};
   s.update = dt => {
     t += dt; for (const k of open) shut[k] = Math.min(1, (shut[k] || 0) + dt * 3.4); const g = geo();
+    if (phase === 'end' && !page && res.worst) { const a = G.t - since - HATER[res.mode]; if (a >= 0 && a < dt) WM.A.sfx.meow(.75, 1); }
     if (arm) { arm.t += dt; if (arm.t > .72) arm = null; } if (self) self.t += dt;
     if (phase === 'enter' && t > .26) { phase = 'play'; t = 0; }
     if (phase === 'play' || phase === 'enter') {
-      if (!(teach && !drag) && !(banner && G.t - banner.t < .9)) { left -= dt; used += dt; } if (left < 2.2 && left > 0 && Math.floor(left * 3) !== Math.floor((left + dt) * 3)) WM.A.sfx.tick();
+      if (!(teach && !drag) && !(banner && G.t - banner.t < SIGN)) { left -= dt; used += dt; } if (left < 2.2 && left > 0 && Math.floor(left * 3) !== Math.floor((left + dt) * 3)) WM.A.sfx.tick();
       if (drag) { const dx = G.ptr.x - drag.x, dy = G.ptr.y - drag.y, d = Math.hypot(dx, dy), k = d ? Math.min(d, 46 + (d - 46) * .25) / d : 0; pt.x += (g.cx + dx * k - pt.x) * Math.min(1, dt * 26); pt.y += (g.mid + dy * k - pt.y) * Math.min(1, dt * 26); pt.r = G.cl((pt.x - g.cx) / 90, -.45, .45); const a = d > 12 ? aimAt(dx, dy) : null; if (a !== aim) { aim = a; if (a) WM.A.sfx.tick(); } }
       else { pt.x += (g.cx - pt.x) * Math.min(1, dt * 16); pt.y += (g.mid - pt.y) * Math.min(1, dt * 16); pt.r *= Math.pow(.001, dt); }
       if (left <= 0) giveUp();
@@ -124,6 +127,7 @@ WM.scenes.yon = () => {
     else if (phase === 'auto') { const p = g.at[target], q = Math.min(1, t / .34); pt.x = pt.x0 + (p.cx - pt.x0) * q; pt.y = pt.y0 + (p.cy - pt.y0) * q - Math.sin(q * 3.14) * 30; pt.r = 0; pt.k = 1 - q * .4; if (q >= 1) { i++; phase = 'gone'; t = .1; WM.A.sfx.stamp(); } }
   };
   s.down = (x, y) => {
+    if (phase === 'end' && !page) { since = Math.min(since, G.t - 9); return; }
     if (phase === 'dizzy' && t > .3) { t = 1.2; return; } if (phase !== 'play' && phase !== 'enter') return;
     const g = geo(), k = open.find(q => { const a = g.at[q]; return x >= a.x - 2 && x < a.x + a.w + 2 && y >= a.y && y < a.y + a.h; }); drag = { x, y, on: k, at: performance.now() }; if (!k && Math.hypot(x - g.cx, y - g.mid) < 34) { pt.sx = 1.12; WM.A.sfx.tap(); }
   };
@@ -203,7 +207,7 @@ WM.scenes.yon = () => {
     ground(); erDesk(); doorDn();['LT', 'RT', 'LM', 'RM', 'LB', 'RB'].forEach(stall); patient(); drawArm(); drawWord(); drawSelf(); ghost();
     if (teach && phase === 'play') G.lines(teach === 'er' ? ['แตะแมว ER', 'เราจัดการเอง!'] : ['ปัดแมวไป', 'แผนกที่ใช่'], G.W / 2, geo().at.UP.y + 74, 17, { al: 'c', b: true, c: '#fff', o: '#29366f' });
     if (phase === 'intro') return intro(); if (phase === 'end') return end(); drawCard(); hud();
-    if (banner && G.t - banner.t < .9) { const q = G.t - banner.t, k = q < .15 ? q / .15 : q > .75 ? (.9 - q) / .15 : 1, y = geo().mid - 6; G.rect(0, y - 15 * k, G.W, 30 * k, K); G.rect(0, y - 13 * k, G.W, 26 * k, '#29366f'); if (k > .8) G.txt(banner.s, G.W / 2, y + 6, { al: 'c', b: true, c: banner.c || C.gold }); }
+    if (banner && G.t - banner.t < SIGN) { const q = G.t - banner.t, k = q < .15 ? q / .15 : q > SIGN - .15 ? (SIGN - q) / .15 : 1, y = geo().mid - 6; G.rect(0, y - 15 * k, G.W, 30 * k, K); G.rect(0, y - 13 * k, G.W, 26 * k, '#29366f'); if (k > .8) G.txt(banner.s, G.W / 2, y + 6, { al: 'c', b: true, c: banner.c || C.gold }); }
   };
   /* attract mode: two departments slapping the same patient back and forth, which is the whole joke */
   const rally = y => {
@@ -228,14 +232,14 @@ WM.scenes.yon = () => {
     hater(d);
   };
   const end = () => {
-    WM.dim(.86); G.homeBtn(); G.muteBtn(); if (page) return missPage(res.miss, page, n => { page = n; if (!n) since = G.t - 9; }); const r = res, W = G.W, H = G.H, cx = W / 2, end = r.mode === 'endless', rk = rank(r.ok), gap = Math.min(10, Math.max(0, Math.floor((H - 312) / 7))); let y = 24 + gap;
-    G.txt(end ? 'หมดแรงแล้ว' : `จบเวรที่ ${r.day}`, cx, y + 12, { al: 'c', b: true, c: C.gold }); const q = G.cl((G.t - since) / .35); G.txt(end ? `${r.ok} ตัว` : `${r.ok}/12`, cx, y + (end ? 58 : 52) - (1 - E.back(q)) * 12, { al: 'c', b: true, s: 3, c: '#fff', o: K, sh: K }); y += (end ? 67 : 60) + gap;
-    G.txt(end ? (r.isBest ? 'สถิติใหม่!' : `สถิติของคุณ ${r.best} ตัว`) : `${rk[1]} (${r.secs} วิ)`, cx, y + 8, { al: 'c', c: '#dfe6ff', b: end && r.isBest }); y += 16 + gap;
-    if (!end) { r.marks.forEach((m, j) => { if (G.t - since > .25 + j * .05) tile(cx - 63 + (j % 6) * 21, y + (j > 5 ? 21 : 0), m); }); y += 44 + gap; }
-    if (r.worst) { const d = r.worst, x = Math.min(60, W - 10 - G.tw('ไม่อยากเห็นหน้าคุณ')); G.box(6, y, W - 12, 62, '#fffdf4', { lo: '#e5dcc0', drop: true }); G.img(headOf(d, { eyes: 'angry', mouth: 'fang' }), 9, y + 10); G.txt(D[d].th, x, y + 18, { b: true, c: D[d].d }); G.txt('ไม่อยากเห็นหน้าคุณ', x, y + 36, { c: K }); G.txt(`ตบกลับไป ${r.n} ที`, x, y + 54, { c: '#5d6684' }); y += 66 + gap; } else y += WM.talk('ann', 'พี่แอน', rk[2], y, { since }) + 6 + gap;
-    const by = Math.max(y, H - 102), half = (W - 22) / 2, n = r.miss.length; G.btn('share', 8, by, W - 16, 28, 'อวดลงสตอรี่', () => WM.share({ draw: drawShare, text: text(), file: 'yon-case' }), { main: true });
-    G.btn('ans', 8, by + 34, half, 21, missed(n, half), () => { if (n) { page = 1; } }, { skin: 'white', b: false }); G.btn('again', 14 + half, by + 34, half, 21, end ? 'เล่นใหม่' : 'เวรยาว', () => begin('endless'), { skin: 'dark', b: false });
-    if (WM.scenes.hard) G.btn('hard', 8, by + 60, W - 16, 23, 'โหมดยากสุดสุด', () => WM.go('hard'), { skin: 'red' }); if (!end && by + 100 <= H) { G.rect(-9, by + 86, W + 18, H, '#14121f'); G.txt(`เวรใหม่ในอีก ${WM.next()}`, cx, by + 97, { al: 'c', c: '#c3cdf0', s: G.sm }); }
+    WM.dim(.86); G.homeBtn(); G.muteBtn(); if (page) return missPage(res.miss, page, n => { page = n; if (!n) since = G.t - 9; }); const r = res, W = G.W, H = G.H, cx = W / 2, end = r.mode === 'endless', rk = rank(r.ok), gap = Math.min(10, Math.max(0, Math.floor((H - 312) / 7))), at = WM.steps(since), rise = WM.rise, d = HATER[r.mode]; let y = 24 + gap;
+    G.txt(end ? 'หมดแรงแล้ว' : `จบเวรที่ ${r.day}`, cx, y + 12, { al: 'c', b: true, c: C.gold }); G.txt(end ? `${r.ok} ตัว` : `${r.ok}/12`, cx, y + (end ? 58 : 52) - (1 - E.back(at(0, .35))) * 12, { al: 'c', b: true, s: 3, c: '#fff', o: K, sh: K }); y += (end ? 67 : 60) + gap;
+    const sub = end ? (r.isBest ? 'สถิติใหม่!' : `สถิติของคุณ ${r.best} ตัว`) : `${rk[1]} (${r.secs} วิ)`; rise(at(.45), () => G.txt(sub, cx, y + 8, { al: 'c', c: '#fff', b: G.tw(sub, 1) <= W - 6 }), 10); y += 16 + gap;
+    if (!end) { r.marks.forEach((m, j) => { if (at(.6 + j * .05) > 0) tile(cx - 63 + (j % 6) * 21, y + (j > 5 ? 21 : 0), m); }); y += 44 + gap; }
+    if (r.worst) { const w = r.worst, x = Math.min(60, W - 10 - G.tw('ไม่อยากเห็นหน้าคุณ')), y0 = y; rise(at(d), () => { G.box(6, y0, W - 12, 62, '#fffdf4', { lo: '#e5dcc0', drop: true }); G.img(headOf(w, { eyes: 'angry', mouth: 'fang' }), 9, y0 + 10); G.txt(D[w].th, x, y0 + 18, { b: true, c: D[w].d }); G.txt('ไม่อยากเห็นหน้าคุณ', x, y0 + 36, { c: K }); G.txt(`ตบกลับไป ${r.n} ที`, x, y0 + 54, { c: '#5d6684' }); }, 60); y += 66 + gap; } else { const y0 = y; rise(at(d), () => WM.talk('ann', 'พี่แอน', rk[2], y0, { since: since + d + .2 })); y += WM.talkH(rk[2]) + 6 + gap; }
+    const by = Math.max(y, H - 102), half = (W - 22) / 2, n = r.miss.length; rise(at(d + .5), () => G.btn('share', 8, by, W - 16, 28, 'อวดลงสตอรี่', () => WM.share({ draw: drawShare, text: text(), file: 'yon-case' }), { main: true }));
+    rise(at(d + .65), () => { G.btn('ans', 8, by + 34, half, 21, missed(n, half), () => { if (n) { page = 1; } }, { skin: 'white', b: false }); G.btn('again', 14 + half, by + 34, half, 21, end ? 'เล่นใหม่' : 'เวรยาว', () => begin('endless'), { skin: 'dark', b: false }); });
+    if (WM.scenes.hard) rise(at(d + .8), () => G.btn('hard', 8, by + 60, W - 16, 23, 'โหมดยากสุดสุด', () => WM.go('hard'), { skin: 'red' })); if (!end && by + 100 <= H && at(d + .8) > 0) { G.rect(-9, by + 86, W + 18, H, '#14121f'); G.txt(`เวรใหม่ในอีก ${WM.next()}`, cx, by + 97, { al: 'c', b: true, c: '#dfe6ff', s: G.sm }); }
   };
   if (phase !== 'intro') { slots = Object.assign({ LB: today.guest }, HOME_SLOTS); open = Object.keys(slots); res = done; since = G.t - 9; } open.forEach(k => { shut[k] = 1; });
   if (phase === 'intro') { slots = Object.assign({ LB: today.guest }, HOME_SLOTS); open = Object.keys(slots); open.forEach(k => { shut[k] = 1; }); } WM.A.music('hub');

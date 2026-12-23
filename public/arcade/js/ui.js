@@ -5,9 +5,11 @@ const WM = window.WM, G = WM.G, C = G.C;
 /** the hospital floor: pale blue tiles with a wax shine */
 WM.floor = (x, y, w, h) => { G.rect(x, y, w, h, C.floor); for (let i = Math.floor(x / 20) * 20; i < x + w; i += 20) G.rect(i, y, 1, h, C.line); for (let j = Math.floor(y / 20) * 20; j < y + h; j += 20) { if (j >= y) G.rect(x, j, w, 1, C.line); for (let i = Math.floor(x / 20) * 20; i < x + w; i += 20) if (((i + j) / 20) % 3 === 0 && j >= y) { G.rect(i + 4, j + 5, 7, 1, C.shine); G.rect(i + 4, j + 7, 3, 1, C.shine); } } };
 
+/** how tall the dialog box for this text will be */
+WM.talkH = text => Math.max(54, G.wrap(text, G.W - 74).length * 17 + 24);
 /** Code Rama style dialog: portrait, name tag, typed text. who: 'ann' | 'bob' | a cat canvas (46x46) */
 WM.talk = (who, name, text, y, o = {}) => {
-  const w = G.W - 12, tw = w - 62, L = G.wrap(text, tw), h = Math.max(54, L.length * 17 + 24); y = Math.round(o.bottom ? y - h : y);
+  const w = G.W - 12, L = G.wrap(text, w - 62), h = WM.talkH(text); y = Math.round(o.bottom ? y - h : y);
   G.box(6, y, w, h, '#26315f', { hi: '#5d70b8', lo: '#1b2347', drop: true }); G.box(11, y + 5, 46, h - 10, '#a9c6ee');
   const g = G.g; g.save(); g.beginPath(); g.rect(13, y + 7, 42, h - 14); g.clip();
   if (who === 'ann' || who === 'bob') { const n = o.since === undefined ? 99 : (G.t - o.since) * 45, talk = n < text.length && Math.floor(G.t * 9) % 2; G.person(who === 'ann' ? 10 + (talk ? 1 : 0) : 0, 10, y + 5 + (talk ? 1 : 0) + Math.max(0, (h - 62) / 2), { s: 2 }); } else G.img(who, 11, y + h - 51);
@@ -28,6 +30,14 @@ WM.SITE = { name: 'เวรแมว.prawees.com', url: 'https://xn--y3cdlc5ji.
 /** link to one game: WM.link('yon') */
 WM.link = h => WM.SITE.url + (h ? '#' + h : '');
 WM.say = t => { const l = document.getElementById('live'); if (l && l.textContent !== t) l.textContent = t; };
+/** A result page comes in one thing after the other, so there is time to read each. at = WM.steps(since): at(d) is how far the thing that starts
+    d seconds in has come, 0 to 1. WM.rise lifts it into its place. A tap shows the whole page: the scenes then set `since` far back */
+WM.steps = since => (d, len = .28) => G.calm ? 1 : G.cl((G.t - since - d) / len);
+WM.rise = (q, fn, up = 26) => { if (q <= 0) return; if (q >= 1) fn(); else G.shift(0, (1 - G.ease.back(q)) * up, fn); };
+/** two colours side by side, with a slanted seam */
+WM.halves = (a, b) => { G.rect(-9, -9, G.W + 18, G.H + 18, a); for (let y = -9; y < G.H + 9; y += 8) G.rect(G.W / 2 + Math.round((G.H / 2 - y) / 8), y, G.W, 8, b); };
+/** how long it takes to find a short line and read it, in seconds. Thai readers manage about 17 letters a second, and the marks above and below them cost nothing */
+WM.readTime = s => .45 + String(s).replace(/[\u0e31\u0e34-\u0e3a\u0e47-\u0e4e\s]/g, '').length / 17;
 /** page dimmer behind panels */
 WM.dim = a => { G.g.globalAlpha = a; G.rect(-9, -9, G.W + 18, G.H + 18, '#12142a'); G.g.globalAlpha = 1; };
 
@@ -35,7 +45,7 @@ WM.dim = a => { G.g.globalAlpha = a; G.rect(-9, -9, G.W + 18, G.H + 18, '#12142a
    Instagram covers the top and bottom of a story with its own buttons, and crops a post to 4:5. Both leave y=48 to 272 alone,
    so the name, the result and the address sit in there. Games draw between y=68 and y=249. The rest is decoration. */
 WM.cardFrame = (name, tint, crowd) => {
-  G.rect(0, 0, 180, 320, tint); for (let y = -20; y < 340; y += 24) for (let x = -20; x < 200; x += 24) paw(x + ((y / 24 & 1) ? 12 : 0), y, 'rgba(255,255,255,.07)');
+  if (Array.isArray(tint)) WM.halves(...tint); else G.rect(0, 0, 180, 320, tint); for (let y = -20; y < 340; y += 24) for (let x = -20; x < 200; x += 24) paw(x + ((y / 24 & 1) ? 12 : 0), y, 'rgba(255,255,255,.07)');
   for (let i = 0; i < 9; i++) { const c = i % 2 ? '#fff' : C.red, x = i * 20; G.rect(x, 0, 20, 24, c); G.rect(x + 1, 24, 18, 2, c); G.rect(x + 3, 26, 14, 1, c); G.rect(x, 0, 20, 3, i % 2 ? '#d5dcee' : C.red2); }
   const w = G.tw(name, 1) + 22; G.box(90 - w / 2, 45, w, 21, C.gold, { hi: '#fff0b3', lo: '#d6931c', drop: true }); G.txt(name, 90, 60, { al: 'c', b: true, c: K });
   WM.floor(0, 288, 180, 32); G.rect(0, 287, 180, 1, K); crowd.slice(0, 4).forEach((c, i) => G.img(WM.cat(Object.assign({ pose: 'head' }, c)), i * 45 - 1, 278));
@@ -55,13 +65,14 @@ sheet.tabIndex = -1; $('.x').onclick = close; $('.how').textContent = touch ? '�
 const host = window.claude && window.claude.use ? Promise.resolve(window.claude.use('downloads')).catch(() => null) : null; let turn = 0;
 /** run a drawing function on a new canvas, k real pixels per game pixel */
 WM.paint = (w, h, k, draw, ink) => { const c = document.createElement('canvas'); c.width = w * k; c.height = h * k; const x = c.getContext('2d'); x.setTransform(k, 0, 0, k, 0, 0); G.onto(x, w, h, draw, k); if (ink) G.onto(x, w, h, () => ink(x), k); return c; };
-/** WM.share({draw, text, file, ink}): draw() paints a 180x320 card, ink(ctx) adds smooth lines at full size, text is what คัดลอกผล copies */
-WM.share = async ({ draw, text, file, ink }) => {
+/** WM.share({draw, text, file, ink, hash}): draw() paints a 180x320 card, ink(ctx) adds smooth lines at full size, text is what คัดลอกผล copies,
+    hash is what the copied link opens (this game, unless told otherwise) */
+WM.share = async ({ draw, text, file, ink, hash }) => {
   const b = WM.paint(180, 320, 6, draw, ink);
   const blob = await new Promise(r => b.toBlob(r, 'image/png')); if (!blob) return;
   /* a data: address, not blob:, so that browsers inside chat apps can save the picture too */
   const im = $('img'); im.src = await new Promise(r => { const q = new FileReader(); q.onload = () => r(q.result); q.readAsDataURL(blob); }); im.alt = text;
-  const msg = $('p'), send = $('.send'), save = $('.save'), f = new File([blob], (file || 'wenmaew') + '.png', { type: 'image/png' }), mine = ++turn, link = WM.link(G.name === 'hub' ? '' : G.name);
+  const msg = $('p'), send = $('.send'), save = $('.save'), f = new File([blob], (file || 'wenmaew') + '.png', { type: 'image/png' }), mine = ++turn, link = WM.link(hash || (G.name === 'hub' ? '' : G.name));
   const copy = (q, t, ok) => { $(q).onclick = async () => { try { await navigator.clipboard.writeText(t); msg.textContent = ok; WM.A.sfx.coin(); } catch (_) { msg.textContent = 'เครื่องนี้คัดลอกไม่ได้'; } }; };
   msg.textContent = 'ขนาดพอดีสตอรี่ IG'; copy('.copy', text, 'คัดลอกแล้ว เอาไปแปะในแชตได้เลย'); copy('.url', link, 'คัดลอกลิงก์แล้ว');
   let can = false; try { can = !window.claude && !!navigator.canShare && navigator.canShare({ files: [f] }); } catch (_) {}

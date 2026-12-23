@@ -96,6 +96,8 @@ function glued(para) {
   for (const [i, e] of at) for (let j = i + 1; j < e; j++) cut.delete(j);
   const out = []; let a = 0; for (const c of [...cut].sort((x, y) => x - y)) { out.push(para.slice(a, c)); a = c; } return out;
 }
+/** names that must stay on one line. Call it before the first line is wrapped */
+G.whole = l => { GLUE.push(...l); };
 /** wrap to width: fewest lines, then prefer breaking at spaces (Thai phrase breaks), then even lengths.
     most = how many lines there is room for: one more line is used if that keeps phrases whole */
 G.wrap = (s, w, b, k = 1, most = 0) => {

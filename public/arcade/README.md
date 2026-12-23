@@ -13,8 +13,9 @@ Inside the main app it is served at `/arcade/index.html`.
 | **ลายมือหมอ** | Ten scribbled orders from 16:00 to 05:40, and the hand gets worse by the hour. Read the drug name before the queue gives up. | About a minute and a half | A score out of 100, and the order that beat you, as a puzzle for your friends |
 | **แมวเฉพาะทาง** | Six microgames of a few seconds each and four quick questions, while the specialties fight over you. | About a minute | Which of 25 cats you are, who to share a shift with, and what beats you |
 
-**And three modes further in**
+**And four things further in**
 
+- **คู่เวร**, in แมวเฉพาะทาง: your cat and a friend's cat on the same shift, and how long the two of them get to sleep. The link you share carries your cat (`#chapo-med`), so a friend who opens it ends up at the pair. The minutes are worked out from the two names. Nothing is stored or sent.
 - **เวรยาว**, in โยนเคส: no end, three lives, faster and faster.
 - **โหมดยากสุดสุด** (`#hard`): two patients at a time, three lives, a 60 second clock that every right call tops up a little. No เมด and ศัลย์ to hide behind, only the services you would really have to phone. The stalls change hands while you play.
 - **เขียนเองบ้าง** (`#khian`), in ลายมือหมอ: you write five drug names with your finger, and a cat really tries to read them. The result can be sent as a link that carries the strokes, so a friend can try too.
@@ -55,6 +56,8 @@ Name, what it is for, and which round it appears in (1 is short, 5 is cruel, 0 m
 
 **Change a specialty cat** in `data/specialties.js`: its line, its strength, its price, its shift partner and its weakness.
 
+**Add a คู่เวร line** to `data/duty.js`. It has to fit one row on the picture, and it must read right whichever of the two cats reads it out loud. Every joke has its own range of minutes, so the line and the number agree.
+
 **Add a question** to `data/asks.js`. Three answers, none of them wrong, each with a mutter from the committee and the traits it shows. Afterwards `node tools/cats/norm.js` prints a new `WM.NORM` table, so that no cat wins just because its traits are common.
 
 ### House style
@@ -82,7 +85,7 @@ js/yon.js             โยนเคส            data/cases.js   js/punch.js 
 js/hard.js            โหมดยากสุดสุด     data/wards.js
 js/reading.js         ลายมือหมอ         data/orders.js   js/scrawl.js (makes the handwriting)   data/pen.js (letter shapes)
 js/laimue.js          เขียนเองบ้าง      data/drugs.js   js/reader.js   data/reader-weights.js
-js/chapo.js           แมวเฉพาะทาง       data/specialties.js   data/asks.js   js/micro.js
+js/chapo.js           แมวเฉพาะทาง       data/specialties.js   data/asks.js   js/micro.js   data/duty.js (คู่เวร)
 art/                  หมอบ๊อบ and พี่แอน, cut from Code Rama's own sprites
 fonts/                Rama Pixel, a Thai pixel font derived from Chakra Petch
 ```
