@@ -29,7 +29,7 @@ Most of the fun is in a few text files. Edit one, refresh the page, done.
 **Add a case** to `data/cases.js`:
 
 ```js
-{ q: '3 ขวบ กลืนเหรียญสิบ แล้วขอเงินคืน', dx: 'กลืนเหรียญ', why: 'X-ray ก่อนว่าค้างหลอดอาหารไหม ถ่านกระดุมคือด่วนมาก', ok: ['ent', 'surg'] },
+{ q: '3 ขวบ กลืนเหรียญสิบ ตอนนี้น้ำลายไหล กลืนข้าวไม่ได้', dx: 'เหรียญติดหลอดอาหาร', why: 'X-ray ดูว่าค้างตรงไหน ส่องกล้องคีบออก แล้วอย่าลืมคืนเงินน้อง', ok: ['ped', 'pedsx', 'gi', 'surg', 'er'] },
 ```
 
 `q` has to be readable in two seconds (about 60 characters). `why` is one fact, not a lecture. `ok` lists other departments that would also be right, so be generous: a slap has to be deserved. Cases for the services of โหมดยากสุดสุด (cardio, neuro, ICU, rehab and so on) are in `data/wards.js`, same format.
