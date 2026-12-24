@@ -20,6 +20,7 @@ WM.DUTY = {
   music: { min: [61, 210], is: ['คนเปิดเพลง', 'คนขอให้เบา'], face: [['happy', 'open'], ['side', 'flat']], say: ['เบาให้แล้ว หนึ่งขีด', 'เพลงเดิม วนมาสี่ชั่วโมงแล้ว'] },
   coffee: { min: [18, 100], is: ['คนชงกาแฟ', 'คนกินหมด'], face: [['cry', 'frown'], ['wow', 'open']], say: ['ชงสามแก้ว ไม่ได้กินสักแก้ว', 'ถามว่าแก้วใคร ตอนหมดแล้ว'] },
   quiet: { min: [3, 45], is: ['คนทักว่าเงียบ', 'คนห้ามไม่ทัน'], face: [['happy', 'open'], ['wow', 'o']], say: ['พูดจบปุ๊บ โทรศัพท์ดังปั๊บ', 'ยังพูดไม่จบ รถพยาบาลก็มา', 'เดี๋ยวนะ อย่าเพิ่งพูดคำนั้น'] },
+  exact: { min: [16, 95], is: ['คนตวงเป๊ะ', 'คนกะเอา'], face: [['open', 'flat'], ['happy', 'w']], say: ['ต้มมาม่า น้ำ 350 ซีซีเป๊ะ', 'ตวงเสร็จพอดี น้ำเย็นไปแล้ว'] },
   alarm: { min: [110, 260], is: ['คนตั้งปลุก', 'คนกดเลื่อน'], face: [['open', 'flat'], ['sleepy', 'flat']], say: ['ขออีกห้านาที รอบที่เก้าแล้ว', 'ตั้งไว้สิบอัน กดทิ้งครบสิบอัน'] },
 };
 /* pairs with a joke of their own: each other's คู่หู on the result page, the same cat twice, and anybody with the cat who lives there */
@@ -30,14 +31,14 @@ const NOBODY = { min: [480, 480], is: ['ตัวนอน', 'ตัวนอน
 
 const W = s => Object.fromEntries(s.split(' ').map(q => { const m = q.match(/^([a-z]+)([+-]\d)$/); return [m[1], +m[2]]; }));
 const WAY = {
-  ortho: W('music+2 lose+2 rush+1 food+1 talk+1 alarm-1'), surg: W('run+2 alarm+2 coffee-2 rush+1 wake+1'), med: W('talk+2 lose-1 moan+1 quiet-2 run-2 alarm+1'),
-  ob: W('call+2 wake+2 run+1 quiet-1 food+1'), ped: W('rush-2 food+1 lose+1 quiet+1 talk+1 coffee-1'), er: W('call+2 coffee-2 run+2 quiet-2 rush-1'),
+  ortho: W('music+2 lose+2 exact-2 food+1 talk+1 alarm-1'), surg: W('run+2 alarm+2 coffee-2 rush+1 wake+1 exact-1'), med: W('talk+2 lose-1 moan+1 quiet-2 run-2 alarm+1 exact+1'),
+  ob: W('call+2 wake+2 run+1 quiet-1 food+1'), ped: W('exact+2 lose-2 rush-2 food+1 quiet+1 talk+1'), er: W('call+2 coffee-2 run+2 quiet-2 rush-1 exact-1'),
   anes: W('rush-2 wake+2 music-1 alarm+1 talk-1'), radio: W('talk-2 music-2 lose-1 call-1 run-1'), skin: W('alarm-2 food+2 quiet+2 call-1 music+1'),
   eye: W('lose-2 rush-2 music-1 talk-1 moan-1'), ent: W('lose-2 food+1 talk+1 quiet+1 wake+1'), psych: W('talk-2 moan-2 rush-2 food-1 call-1'),
   cardio: W('rush+1 wake+1 coffee+1 music+1 moan+1 talk+1'), neuro: W('talk+2 lose-2 run-2 coffee-1 wake+1'), nsx: W('wake-2 talk-2 food-2 alarm+2 music-1'),
-  gi: W('food+2 talk+1 quiet+1 coffee+1 rush-1'), nephro: W('moan+2 coffee+2 lose-1 food-1 quiet-1'), plastic: W('music-1 moan+1 lose-1 alarm-1 food+1 rush-1'),
-  uro: W('quiet+2 food-2 music+1 talk+1 wake-1'), cvt: W('alarm+2 moan-2 wake-1 talk-1 run+1'), rehab: W('run+2 wake+2 music+2 rush-1 quiet+1'),
-  fammed: W('talk+2 food-2 coffee+2 rush-2 moan-1'), patho: W('talk-2 lose-2 moan-1 call-1 run-2 coffee-1'), prevent: W('quiet-2 moan+2 alarm+2 talk+1 run-1'), stray: {},
+  gi: W('food+2 talk+1 quiet+1 coffee+1 rush-1'), nephro: W('moan+2 coffee+2 lose-1 food-1 quiet-1 exact+1'), plastic: W('music-1 moan+1 lose-1 alarm-1 food+1 rush-1'),
+  uro: W('quiet+2 food-2 music+1 talk+1 wake-1'), cvt: W('alarm+2 moan-2 wake-1 talk-1 run+1'), rehab: W('run+2 wake+2 music+2 rush-1 quiet+1 exact-1'),
+  fammed: W('talk+2 food-2 coffee+2 rush-2 moan-1'), patho: W('talk-2 lose-2 moan-1 call-1 run-2 coffee-1 exact+1'), prevent: W('quiet-2 moan+2 alarm+2 talk+1 run-1'), stray: {},
 };
 const TITLE = [[20, 'คู่เวรคู่กรรม'], [60, 'คู่ทุกข์คู่ยาก'], [150, 'คู่กัด'], [300, 'คู่ซี้'], [1e9, 'คู่หูตัวจริง']];
 /** the same words always give the same number, 0 to 1 */

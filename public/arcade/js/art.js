@@ -158,7 +158,7 @@ function band(h, ox, y, t, a, b) { for (let j = 0; j < t; j++) for (let x = 0; x
 /** hood with a hole for the face */
 function hooded(h, ox, oy, a, b, l) { const q = new Px(46, 46); q.blob(ox + 16.5, oy + 14, 17, 15.5, a, 2.3); q.shade(a, b, l, 2); const face = (x, y, u, v) => Math.pow(Math.abs(x - ox - 16.5) / u, 2.4) + Math.pow(Math.abs(y - oy - 19) / v, 2.4) <= 1; q.each((x, y, v) => v && face(x, y, 12.6, 9.4) ? '' : undefined); q.outline(); const keep = new Px(46, 46).put(h); h.d.fill(''); keep.each((x, y, v) => { if (v && face(x, y, 13.2, 10)) h.set(x, y, v); }); h.put(q); }
 function cloth(h, ox, oy, a, b, l) { const q = new Px(46, 46); q.blob(ox + 16.5, oy + 9, 12.5, 9, a, 2.4); q.each((x, y, v) => v && y > oy + 10 ? '' : undefined); q.shade(a, b, l, 2); q.rect(ox + 3, oy + 9, 28, 2, b); q.outline(); h.put(q); }
-function shades(h, ox, oy, a) { h.rect(ox + 5, oy + 15, 24, 1, K); for (const x of [6, 20]) { h.rect(ox + x, oy + 15, 8, 6, K).rect(ox + x + 1, oy + 16, 6, 4, a).set(ox + x + 1, oy + 16, '#fff').set(ox + x + 2, oy + 16, '#b7c4ff'); h.set(ox + x, oy + 20, '').set(ox + x + 7, oy + 20, ''); } }
+function shades(h, ox, oy, a) { h.rect(ox + 5, oy + 15, 24, 1, K); for (const x of [6, 20]) { const l = h.get(ox + x, oy + 20), r = h.get(ox + x + 7, oy + 20); h.rect(ox + x, oy + 15, 8, 6, K).rect(ox + x + 1, oy + 16, 6, 4, a).set(ox + x + 1, oy + 16, '#fff').set(ox + x + 2, oy + 16, '#b7c4ff'); h.set(ox + x, oy + 20, l).set(ox + x + 7, oy + 20, r); } }
 const WEAR = {                                            // over the finished face
   glasses(h, ox, oy) { for (const x of [5, 20]) { for (let i = 1; i < 8; i++) h.set(ox + x + i, oy + 13, '#4a3a6a').set(ox + x + i, oy + 21, '#4a3a6a'); for (let i = 14; i < 21; i++) h.set(ox + x, oy + i, '#4a3a6a').set(ox + x + 8, oy + i, '#4a3a6a'); } h.rect(ox + 14, oy + 16, 6, 1, '#4a3a6a'); },
   shades(h, ox, oy) { shades(h, ox, oy, '#2b2f48'); },
@@ -172,6 +172,8 @@ const WEAR = {                                            // over the finished f
 
 /* ---------- bodies ---------- */
 const OUTFIT = { teal: ['#3fae9a', '#2b8577', '#74d3c1'], blue: ['#4a8fd6', '#336fb2', '#86bcf0'], green: ['#5fae5f', '#438644', '#93d58f'], pink: ['#f2a0bd', '#d67799', '#ffcadb'], purple: ['#8f7bd6', '#6b58ad', '#bcaef0'], navy: ['#41508c', '#2d3866', '#6c7cbd'], red: ['#e05a5a', '#b33f45', '#f59087'], grey: ['#8b93a8', '#666e84', '#b7bfd1'] };
+/** the colours of a sleeve in the cloth of an outfit: lit side, shaded side, cuff, seam */
+const cloth4 = w => { const [a, b, l] = OUTFIT[w] || OUTFIT.blue; return [a, b, l, b]; };
 const HX = 0, HY = 0;                                    // head canvas sits at (0,0) of the full 46x64 sprite
 function sit(o) {
   const c = COATS[o.coat], p = new Px(46, 64), cx = 22.5, top = 41, w = o.wide || 0;
@@ -208,7 +210,7 @@ function dress(b, o, cx) {
   } else { const s = OUTFIT[o.wear];
     b.each((x, y, v) => v && y > 42 && y < 59 ? (x > cx + 6 || y > 56 ? s[1] : x < cx - 7 ? s[2] : s[0]) : undefined);
     for (let i = 0; i < 5; i++) for (let j = -(4 - i); j <= 4 - i; j++) if (own(Math.round(cx + j), 43 + i)) b.set(cx + j, 43 + i, COATS[o.coat].belly || COATS[o.coat].base);
-    b.rect(cx + 3, 49, 4, 1, s[1]);
+    b.rect(cx + 3, 49, 4, 1, s[1]); if (o.sticker) b.art(['.YY.', 'YGYY', 'YGGY', '.YY.'], cx - 8, 48, { Y: '#ffe27a', G: '#3f9b57' });
     if (o.steth) { for (const k of [-1, 1]) b.line(cx + k * 5, 42, cx + k * 3, 50, '#3a3d55'); b.art(['.GG.', 'GWGG', 'GGGg', '.gg.'], cx + 1.5, 51, { G: '#cdd6e4', W: '#fff', g: '#8c98b0' }); }
   }
 }
@@ -258,6 +260,7 @@ const PROPS = {
   chart: p => { lay(p, q => q.rect(33, 32, 12, 15, '#c58a4e').rect(34, 34, 10, 12, '#fffdf4').rect(37, 31, 4, 3, '#aeb9cc')); for (const y of [37, 39, 41, 43]) p.line(36, y, 41, y, '#8fa0c0'); },
   drop: p => lay(p, q => q.rect(36, 30, 6, 11, '#fdfdff').rect(36, 34, 6, 4, '#58b7f5').rect(37, 26, 4, 4, '#4a8fd6')),
   parasol: p => { lay(p, q => q.line(39, 43, 39, 20, '#8a5a34', 1)); lay(p, q => { q.blob(37, 22, 9.4, 9, '#f7a9c4').each((x, y, v) => v && y > 21 ? '' : v && Math.floor((x - 28) / 4) % 2 ? '#fff' : undefined); }); },
+  calc: p => { lay(p, q => q.rect(33, 31, 11, 15, '#41508c').rect(33, 31, 11, 1, '#6c7cbd').rect(35, 33, 7, 4, '#c9f2c4')); p.rect(37, 34, 1, 2, '#2c5b3a').rect(39, 35, 1, 1, '#2c5b3a').rect(40, 34, 1, 2, '#2c5b3a'); for (const y of [39, 41, 43]) for (const x of [35, 38, 41]) p.set(x, y, x > 40 ? '#ff8a3d' : '#f2f5fb'); },
   gas: p => { lay(p, q => q.rect(35, 32, 8, 12, '#69b56a').rect(35, 32, 2, 12, '#97db93').rect(37, 28, 4, 4, '#aeb9cc')); },
   note: p => { lay(p, q => q.rect(31, 36, 12, 9, '#fff6cf').rect(31, 36, 12, 2, '#f0c24b')); for (const y of [40, 42]) p.line(33, y, 40, y, '#b49a52'); },
   mic: p => lay(p, q => q.line(35, 41, 42, 32, '#3a3d55', 2).blob(42, 31, 3, 3, '#cdd6e4')),
@@ -275,5 +278,5 @@ const PROPS = {
   scope: p => { lay(p, q => q.rect(31, 46, 14, 3, '#41508c').rect(41, 34, 3, 12, '#6c7cbd').line(38, 33, 42, 34, '#6c7cbd', 2).rect(32, 42, 9, 2, '#aeb9cc')); lay(p, q => q.line(36, 28, 38, 37, '#f2f5fb', 3).line(35, 26, 36, 28, '#41508c', 3)); p.rect(34, 41, 4, 1, '#ff8fb5'); },
   megaphone: p => { lay(p, q => q.poly([[33, 36], [44, 29], [44, 47], [33, 42]], '#fdfdff').shade('#fdfdff', '#c9d1e6', null, 2).rect(43, 28, 3, 20, '#e8495b').rect(31, 36, 3, 6, '#e8495b').rect(35, 42, 3, 5, '#41508c')); },
 };
-window.WM = Object.assign(window.WM || {}, { Px, K, COATS, STREET, OUTFIT, cat, palm, HATS, PROPS });
+window.WM = Object.assign(window.WM || {}, { Px, K, COATS, STREET, OUTFIT, cat, cloth: cloth4, palm, HATS, PROPS });
 })();

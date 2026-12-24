@@ -19,6 +19,14 @@ if (NEWYEAR) WM.NEWS.push('ใครอยู่เวรปีใหม่ แ�
 /* and on the night itself, six in the evening to six in the morning, fireworks over the town */
 const PARTY = eve.getUTCMonth() === 11 ? eve.getUTCDate() === 31 && eve.getUTCHours() > 17 : eve.getUTCMonth() === 0 && eve.getUTCDate() === 1 && eve.getUTCHours() < 6;
 
+/* the handwriting on the ลายมือหมอ banner: a real scrawl in whole pixels, in the order the pen goes. A few words, one after the other */
+const notes = [], scribble = i => {
+  const k = i % 4; if (notes[k]) return notes[k];
+  const [w, seed, mess] = [['Losec', 3, .6], ['Amlodipine', 2, .5], ['Losec', 7, .6], ['Metformin', 6, .6]][k], it = WM.scrawl(w, seed, mess), z = Math.min(36 / it.w, 20 / it.h), P = [], seen = new Set();
+  for (const s of it.s) for (let j = 1; j < s.length; j++) { const [a, b] = s[j - 1], [c, d] = s[j], n = Math.ceil(Math.hypot(c - a, d - b) * z * 2) || 1; for (let q = 0; q <= n; q++) { const x = Math.round((a + (c - a) * q / n) * z), y = Math.round((b + (d - b) * q / n) * z), id = x * 99 + y; if (!seen.has(id)) { seen.add(id); P.push([x, y]); } } }
+  P.w = Math.round(it.w * z); P.h = Math.round(it.h * z); return notes[k] = P;
+};
+
 const GAMES = [
   { id: 'yon', th: 'โยนเคส', sub: ['consult ใครดี', 'แผนกไหนดี'], c: '#cf3d51', d: '#8f2436',
     /* two departments playing catch with the patient, who is having a lovely time */
@@ -30,7 +38,7 @@ const GAMES = [
     },
     stat: () => { const v = WM.save.get('yon'), r = WM.save.get('yonRun'), d = WM.day(); return v && v.day === d ? [`วันนี้ได้ ${v.marks.filter(m => m === 1).length}/12`, 1] : r && r.day === d ? [`ค้างไว้ ${r.marks.length}/12`, 0] : ['วันนี้มี 12 เคส', 0]; } },
   { id: 'laimue', th: 'ลายมือหมอ', sub: ['อ่านให้ออกก่อนเช้า', 'อ่านออกไหม'], c: '#3572b6', d: '#1f4a7e',
-    art: (x, y, t, w, h) => { G.box(x + 1, y + 7, 44, 47, '#fdfdf6', { lo: '#dfe0d2' }); G.rect(x + 2, y + 8, 42, 6, '#d5e6fa'); const n = Math.floor((t * 26) % 74); for (let i = 0; i < Math.min(n, 48); i++) { const q = i / 48; G.rect(x + 6 + q * 33, y + 30 + Math.sin(i * .62) * 7 * (1 - q * .7), 2, 2, '#1c2f86'); } G.img(cat({ coat: 'silver', face: ['glasses'], pose: 'head', eyes: n > 50 ? 'dizzy' : 'side', mouth: n > 50 ? 'o' : 'flat' }), x + w - 44, y + Math.min(11, h - 40)); },
+    art: (x, y, t, w, h) => { G.box(x + 1, y + 7, 44, 47, '#fdfdf6', { lo: '#dfe0d2' }); G.rect(x + 2, y + 8, 42, 6, '#d5e6fa'); const n = Math.floor((t * 26) % 74), P = scribble(Math.max(0, Math.floor(t * 26 / 74))), oy = y + 15 + Math.round((Math.min(h, 54) - 16 - P.h) / 2), ox = x + 23 - (P.w >> 1); for (let i = 0; i < P.length * Math.min(1, n / 48); i++) G.rect(ox + P[i][0], oy + P[i][1], 1, 1, '#1c2f86'); G.img(cat({ coat: 'silver', face: ['glasses'], pose: 'head', eyes: n > 50 ? 'dizzy' : 'side', mouth: n > 50 ? 'o' : 'flat' }), x + w - 44, y + Math.min(11, h - 40)); },
     stat: () => { const v = WM.save.get('rd'), r = WM.save.get('rdRun'), d = WM.day(); return v && v.day === d ? [`คืนนี้ได้ ${v.pts}/100`, 1] : r && r.day === d ? [`ค้างไว้ ${r.got.length}/10`, 0] : ['คืนนี้มี 10 ใบ', 0]; } },
   { id: 'chapo', th: 'แมวเฉพาะทาง', sub: ['เราเป็นแมวแผนกไหน', 'เป็นแมวแผนกไหน', 'แมวแผนกไหน'], c: '#7a5ec2', d: '#4b368a',
     art: (x, y, t, w) => { const L = ['ortho', 'cardio', 'ped', 'uro', 'ob', 'gi', 'skin', 'prevent', 'surg', 'neuro'], n = L.length, i = Math.floor(t / 1.6) % n, f = Math.min(1, (t / 1.6 % 1) * 5), pop = id => { const c = WM.SPECS[id].cat; return cat(Object.assign({}, c)); }; G.img(pop(L[(i + 1) % n]), x + w - 49, y - 3); G.img(pop(L[i]), x - 1, y - 3 + (1 - G.ease.back(f)) * 14); },

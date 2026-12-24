@@ -29,10 +29,10 @@ Clonidine|ยาลดความดัน|3
 Lorazepam|ยาคลายกังวล|3
 Diltiazem|ยาหัวใจ|3
 Trazodone|ยาช่วยหลับ|3
-Ibuprofen|ยาแก้อักเสบ|3
+Ibuprofen|ยาแก้ปวดลดอักเสบ|3
 Enalapril|ยาลดความดัน|3
 Amlodipine|ยาลดความดัน|3
-Dobutamine|ยาบีบหัวใจ|3
+Dobutamine|ยาเพิ่มแรงบีบหัวใจ|3
 Fluoxetine|ยาต้านเศร้า|3
 Duloxetine|ยาต้านเศร้า|3
 Lamivudine|ยาต้านไวรัส|3
