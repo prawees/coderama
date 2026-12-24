@@ -4,7 +4,7 @@
 
 Three short Thai medical games with cats, forked from Code Rama's art and sense of humour. Each round takes about a minute and ends with a picture worth posting.
 
-**Play it:** [เวรแมว.prawees.com](https://xn--y3cdlc5ji.prawees.com/), or double-click `index.html`. That is the whole install. No build, no server, no account, no API key.
+**Play it:** [เวรแมว.prawees.com](https://xn--y3cdlc5ji.prawees.com/), or double-click `index.html`. That is the whole install. No build, no login, no API key. The boards, duels and staff cards need the small server described below. Without it every game still plays, and the boards say where the real ones are.
 Inside the main app it is served at `/arcade/index.html`.
 
 | | You do | It takes | What people post |
@@ -13,14 +13,27 @@ Inside the main app it is served at `/arcade/index.html`.
 | **ลายมือหมอ** | Ten scribbled orders from 16:00 to 05:40, and the hand gets worse by the hour. Read the drug name before the queue gives up. | About a minute and a half | A score out of 100, and the order that beat you, as a puzzle for your friends |
 | **แมวเฉพาะทาง** | Six microgames of a few seconds each and four quick questions, while the specialties fight over you. | About a minute | Which of 25 cats you are, who to share a shift with, and what beats you |
 
-**And four things further in**
+**And five things further in**
 
 - **คู่เวร**, in แมวเฉพาะทาง: your cat and a friend's cat on the same shift, and how long the two of them get to sleep. The link you share carries your cat (`#chapo-med`), so a friend who opens it ends up at the pair. The minutes are worked out from the two names. Nothing is stored or sent.
 - **เวรยาว**, in โยนเคส: no end, three lives, faster and faster.
 - **โหมดยากสุดสุด** (`#hard`): two patients at a time, three lives, a 60 second clock that every right call tops up a little. No เมด and ศัลย์ to hide behind, only the services you would really have to phone. The stalls change hands while you play.
+- **มินิเกมรัว ๆ** (`#mini`), in แมวเฉพาะทาง: a lift that never stops. All 18 microgames in random order, faster on every floor, three mistakes and it breaks down.
 - **เขียนเองบ้าง** (`#khian`), in ลายมือหมอ: you write five drug names with your finger, and a cat really tries to read them. The result can be sent as a link that carries the strokes, so a friend can try too.
 
 In ลายมือหมอ a right answer is 10 points. The patient cat will tell you what it came in with, but then the order is worth 5. Phoning the doctor is always safe and gives 3. A wrong or late answer gives nothing. Nobody gets hurt: the pharmacist cat catches it.
+
+## Playing against each other
+
+- **A staff card** (`#me`). Pick a cat, a faculty, a year and an outfit. Names are picked from a list, never typed, so nobody can write something nasty on somebody else's board. แผนก says ??? until the player has done แมวเฉพาะทาง. No e-mail, no password: the phone keeps the key, and a link that works once moves the card to another phone.
+- **A board for every game** (`#board-yon`), tonight and this week, for everyone, one faculty or one gang. In ลายมือแมว the handwriting itself is on the board, and there is a list of the words nobody could read.
+- **Six stamps a night**, one for each way to play. A finished game gives ปลาทู, more for a good run, for three stamps, for all six and for coming back the next night. ปลาทู buys nothing. It adds up to seven ranks, and each rank opens more of the wardrobe.
+- **แข่งคณะ**: everything a player earns also lands on their faculty's pile. The piles start again every Monday.
+- **Duels** (`#duel-yon.3.Ab3dE9x`): a link to beat one result. In the two nightly games the friend gets the very same shift, with the challenger's marks running along the top. The answer is waiting for the challenger the next time they look in.
+- **Gangs** (`#gang-AB3DE`): a link to join, up to 80 cats, everyone's six games of tonight side by side.
+- **Bringing a friend**: when somebody makes a card through your link and finishes a game, both get ปลาทู, and the first one brings a hat.
+
+There is no live connection between players. Everything works a minute or a day apart, which is how people on shifts really meet.
 
 ## ช่วยกันทำ (no coding needed)
 
@@ -54,6 +67,8 @@ Name, what it is for, and which round it appears in (1 is short, 5 is cruel, 0 m
 
 **Add a hospital announcement** to `WM.NEWS` in `js/hub.js`. One line, deadpan, nobody gets hurt.
 
+**Add a name for the staff cards or gangs** at the end of its list in `data/crew.js`, never in the middle, because a card stores the number. Then raise the count in `api/lists.php`.
+
 **Change a specialty cat** in `data/specialties.js`: its line, its strength, its price, its shift partner and its weakness.
 
 **Add a คู่เวร line** to `data/duty.js`. It has to fit one row on the picture, and it must read right whichever of the two cats reads it out loud. Every joke has its own range of minutes, so the line and the number agree.
@@ -85,7 +100,13 @@ js/yon.js             โยนเคส            data/cases.js   js/punch.js 
 js/hard.js            โหมดยากสุดสุด     data/wards.js
 js/reading.js         ลายมือหมอ         data/orders.js   js/scrawl.js (makes the handwriting)   data/pen.js (letter shapes)
 js/laimue.js          เขียนเองบ้าง      data/drugs.js   js/reader.js   data/reader-weights.js
-js/chapo.js           แมวเฉพาะทาง       data/specialties.js   data/asks.js   js/micro.js   data/duty.js (คู่เวร)
+js/chapo.js           แมวเฉพาะทาง       data/specialties.js   data/asks.js   js/micro.js   data/duty.js (คู่เวร)   js/mini.js (the lift)
+js/net.js             the line to the server: my card, runs waiting to be sent, boards
+js/desk.js            stamps, ranks, the strip and buttons under every result, notes that drop in
+js/me.js              the staff card      data/crew.js (names, faculties, wardrobe)
+js/board.js           the boards, and reading other people's handwriting
+js/pals.js            duels and gangs
+api/index.php         the server: one file, one MySQL database (../../server/wenmaew/README.md)
 art/                  หมอบ๊อบ and พี่แอน, cut from Code Rama's own sprites
 fonts/                Rama Pixel, a Thai pixel font derived from Chakra Petch
 ```
@@ -93,6 +114,8 @@ fonts/                Rama Pixel, a Thai pixel font derived from Chakra Petch
 A game is a scene: `WM.scenes.name = arg => ({ title, update(dt), draw(), down(x, y), move(x, y), up(x, y) })`. Draw with `G.txt`, `G.box`, `G.btn`, `G.img`, and use `G.lines` for anything that wraps: it nudges a line sideways when Thai marks would run into the line above. The canvas is about 180 to 260 pixels wide and 300 to 460 tall, scaled up by whole pixels (a small laptop window is the exception: under 2x it scales freely, so the game fills the height), so lay things out from `G.W` and `G.H`.
 
 If a scene has a clock, give it `timed()` too: true while a run is on. When the player leaves the page, touches the house or goes back, the engine stops that clock and covers the run with a sleeping cat, who offers to go on (after a count of three), start over or leave. Three more functions tell the cat what to say: `again()` returns what starts the run over, or nothing where that would be unfair, `kept()` is true when leaving loses nothing, and `drop()` lets go of whatever the finger was holding without throwing it. A second press of the phone's back button leaves for the front page.
+
+A run ends with `WM.net.run('yon', { n, t, tape })`: how many, how long in tenths of a second, and a short string of marks for the race bar of a duel. It waits on the phone until there is a card and a connection, and last night's is still taken the next day.
 
 The day's twelve cases and the night's ten orders are saved after every answer, so a player can put the phone away and go on later the same day. The day turns at midnight in Bangkok. A shift that ends after midnight still counts for the day it began, and a page that was left open until the next day opens the new shift when the player comes back to it: a scene with something daily on it says so with `stale()`.
 
@@ -108,9 +131,11 @@ sed -i -E 's#(src|href)="((js|data|art|fonts)/[^"]+|style\.css)"#\1="\2?v=VERSIO
 
 `VERSION` is the commit, in hex. `.htaccess` lets a phone keep anything asked for that way. Without this step the game is the same, only every visit fetches every file again.
 
+The boards need PHP 8.1 and MySQL or MariaDB, and one settings file that lies outside the website: [`server/wenmaew`](../../server/wenmaew/README.md).
+
 ## The cat that reads
 
-`js/reader.js` runs a small neural network (83,923 numbers, 119 KB) in the browser. It turns finger strokes into a 160 by 32 image, reads it letter by letter, then asks which drug on the list fits best. It accepts half a word followed by a squiggle, because that is how doctors write. It is never told which word you were asked to write. Handwriting is not uploaded anywhere: the game makes no requests at all once the page has loaded, and it keeps working with the network off.
+`js/reader.js` runs a small neural network (83,923 numbers, 119 KB) in the browser. It turns finger strokes into a 160 by 32 image, reads it letter by letter, then asks which drug on the list fits best. It accepts half a word followed by a squiggle, because that is how doctors write. It is never told which word you were asked to write. The reading happens on the phone and keeps working with the network off. Only when the player has made a staff card, the pen strokes of the words the cat read correctly go to the board, where other people can have a go at them. Anyone can report one, and three reports take it down.
 
 The scribbles in the reading game need no network of either kind. `js/scrawl.js` draws neat letters and then runs the pen path through a filter, because a fast hand cannot turn corners.
 
@@ -129,13 +154,15 @@ Training scripts and how to redo it: [`tools/reader`](../../tools/reader/README.
 - **The medicine needs a clinician's read-through.** 378 cases, 55 orders and 17 look-alike drug pairs were written for quick recall and laughs. Treat them as a draft until someone qualified has checked them.
 - **Balance is a guess.** Which cat you get was evened out against simulated players (`tools/cats/norm.js`), each cat winning 4 to 4.5% of the time. Real players will differ.
 - **Only one real phone so far.** The game has been played on one iPhone. Beyond that, every screen was checked in Chromium at seven phone and laptop sizes, and in WebKitGTK, which shares its engine with Safari, at iPhone size.
-- **There is no server**, so there is no leaderboard and the game does not pretend to have one. Every player gets the same daily shift because it is computed from the date.
+- **The boards trust the phones.** The server refuses results that are impossible, such as twelve cases in two seconds. Somebody determined can still send a good result they never played. The README of the server says how to take a player off the boards.
+- **The daily shift needs no server.** Every player gets the same one because it is computed from the date.
+- **Some lanyard colours are guesses.** Not every university's colours could be checked against a source.
 
 ## Next, if you want something to pick up
 
-1. Faculty versus faculty: post daily scores to Code Rama's existing Firebase and rank medical schools. Probably the strongest reason for people to come back.
-2. Friday special in โยนเคส: twelve cases sent in by players that week.
-3. More microgames, and a boss round for each specialty cat.
+1. Friday special in โยนเคส: twelve cases sent in by players that week.
+2. More microgames, and a boss round for each specialty cat.
+3. A picture of the week's faculty ranking, ready to post every Monday.
 
 ## Ideas we dropped
 

@@ -50,9 +50,11 @@ WM.shadeOf = (c, k) => { const n = parseInt(c.slice(1), 16); return '#' + [n >> 
 /* ---------- the page ---------- */
 WM.scenes.me = arg => {
   const s = { title: 'บัตรพนักงานแมว | เวรแมว' }, born = G.t, mine = N.me(); let then = '', since = G.t, step = mine ? 'card' : 'cat', roll = WM.scroller(), len = 0, room = 0, top = 0, cells = [], fac = '', tab = 'hat', hop = 0, msg = '', bye = false, moved = '';
-  const [a0, a1] = String(arg || '').split('.'); if (a0 === 'new') then = a1 || ''; const draft = S.get('draft'), fresh = WM.newCat(); let m = mine || Object.assign(fresh, draft || {}, { id: '', spec: (S.get('chapo') || {}).id || '', fish: 0 }); const making = !mine;
-  /* a link from the other phone: #me-<12 letters> */
-  if (/^[\w-]{12}$/.test(a0)) { step = 'take'; moved = 'กำลังย้ายบัตร'; N.take(a0).then(() => { m = N.me(); go('card'); WM.toast('ย้ายบัตรมาแล้ว', { icon: 'heart' }); }, e => { moved = e.no === 'gone' ? 'ลิงก์นี้ใช้ไปแล้วหรือหมดอายุ' : 'ต่อไม่ติด ลองใหม่อีกที'; }); }
+  const [a0, a1] = String(arg || '').split('.'); if (a0 === 'new') then = a1 || ''; const draft = S.get('draft'), fresh = WM.newCat(); let m = mine || Object.assign(fresh, draft || {}, { id: '', spec: (S.get('chapo') || {}).id || '', fish: 0 }); let making = !mine;
+  /* a link from the other phone: #me-<12 letters>. It works once, so a phone that has a card already is asked first */
+  let taking = 0; const plain = () => { try { history.replaceState(null, '', '#me'); } catch (_) {} };
+  const fetchCard = () => { taking = 1; moved = 'กำลังย้ายบัตร'; N.take(a0).then(() => { plain(); moved = ''; making = false; m = N.me(); go('card'); WM.toast('ย้ายบัตรมาแล้ว', { icon: 'heart' }); }, e => { taking = e.no === 'gone' ? 3 : 2; moved = taking === 3 ? 'ลิงก์นี้ใช้ไปแล้วหรือหมดอายุ' : 'ต่อไม่ติด ลองใหม่อีกที'; }); };
+  if (/^[\w-]{12}$/.test(a0)) { step = 'take'; if (mine) moved = 'เครื่องนี้มีบัตรอยู่แล้ว\nเอาบัตรจากลิงก์มาแทนเลยไหม'; else fetchCard(); }
   const go = k => { step = k; since = G.t; roll = WM.scroller(); if (k === 'card' && !making) m = N.me() || m; };
   const put = x => { m = Object.assign({}, m, x); if (!making || made) N.put(m); }; let made = false;
   const finish = () => { made = true; N.put(m); go('print'); WM.A.sfx.roll(); };
@@ -137,7 +139,9 @@ WM.scenes.me = arg => {
     para('บัตรนี้อยู่ในเครื่องนี้ ไม่มีรหัสผ่าน ไม่มีชื่อจริง เบอร์ หรืออีเมล'); G.btn('move', 8, y, W - 16, 26, 'เอาบัตรไปเครื่องอื่น', async () => { if (!N.on || !m.id) return WM.toast('ต้องต่อเน็ตก่อนนะ', { icon: 'heart' }); try { const a = await N.post('move'); const ok = await WM.copy(WM.link('me-' + a.code)); moved = ok ? 'คัดลอกลิงก์แล้ว เปิดในเครื่องใหม่ภายในครึ่งชั่วโมง ใช้ได้ครั้งเดียว' : WM.link('me-' + a.code); } catch (_) { moved = 'ต่อไม่ติด ลองใหม่อีกที'; } }, { skin: 'white' }); y += 34; if (moved) para(moved);
     para('ลายมือที่แมวอ่านออกจะขึ้นกระดานให้คนอื่นลองอ่าน ลบบัตรแล้วหายหมด'); G.btn('bye', 8, y, W - 16, 24, bye ? 'แน่ใจนะ แตะอีกทีลบเลย' : 'ลบบัตรและคะแนนทั้งหมด', async () => { if (!bye) { bye = true; return; } try { await N.bye(); WM.toast('ลบหมดแล้ว ขอบคุณที่มาอยู่เวรด้วยกัน', { icon: 'heart' }); WM.go('hub'); } catch (_) { bye = false; moved = 'ต่อไม่ติด ยังไม่ได้ลบ ลองใหม่อีกที'; } }, { skin: bye ? 'red' : 'dark', b: bye });
   };
-  const take = () => { const W = G.W, H = G.H; back('#3f6fb5'); bar('ย้ายบัตร', 1); G.img(cat({ coat: 'orange', prop: 'gift', wear: 'teal', armR: 1 }), W / 2 - 46, H / 2 - 120, { s: 2 }); G.lines(G.wrap(moved, W - 24, 1), W / 2, H / 2 + 34, 18, { al: 'c', b: true, c: '#fff' }); };
+  const take = () => { const W = G.W, H = G.H; back('#3f6fb5'); bar('ย้ายบัตร', 1); G.img(cat({ coat: 'orange', prop: 'gift', wear: 'teal', armR: 1 }), W / 2 - 46, H / 2 - 120, { s: 2 }); G.lines(G.wrap(moved, W - 24, 1), W / 2, H / 2 + 34, 18, { al: 'c', b: true, c: '#fff' });
+    if (!taking) { G.btn('stay', 8, H - 68, W - 16, 28, 'ไม่ต้อง ใช้บัตรเดิม', () => { plain(); moved = ''; go('card'); }, { main: true }); G.btn('swap', 8, H - 33, W - 16, 24, 'เอามาแทน', fetchCard, { skin: 'white' }); } else if (taking === 2) G.btn('swap', 8, H - 38, W - 16, 28, 'ลองใหม่', fetchCard, { main: true }); else if (taking === 3) G.btn('stay', 8, H - 38, W - 16, 28, mine ? 'กลับไปที่บัตรของเรา' : 'ทำบัตรใหม่', () => { plain(); moved = ''; go(mine ? 'card' : 'cat'); }, { main: true });
+  };
 
   s.update = dt => { if (hop > 0) hop -= dt; roll.step(dt, room, len); if (step === 'print' && G.t - since > 1.5 && G.t - since - dt <= 1.5) { WM.A.sfx.fanfare(); G.burst(G.W / 2, G.H * .4, [C.gold, C.red, '#4a8fd6', '#46b574'], 24, 150); } if (step === 'card' && !making && N.me()) m = N.me(); if (made && N.me()) m = Object.assign({}, m, { id: N.me().id, fish: N.me().fish }); };
   s.down = (x, y) => { roll.down(x, y); }; s.move = (x, y) => roll.move(x, y); s.wheel = d => roll.wheel(d); s.drop = () => roll.drop();

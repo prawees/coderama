@@ -25,9 +25,8 @@ function out(array $x, int $cache = 0, int $code = 200): never {
 function no(string $why, int $code = 400): never { out(['no' => $why], 0, $code); }
 set_exception_handler(function (Throwable $e) { error_log('wenmaew: ' . $e->getMessage() . ' ' . basename($e->getFile()) . ':' . $e->getLine()); no('busy', 503); });
 function cfg(): array {
-  static $c = null; if ($c) return $c; $f = getenv('WENMAEW_CONFIG'); if ($f && is_file($f)) return $c = require $f;
-  for ($d = __DIR__, $i = 0; $i < 9; $i++, $d = dirname($d)) if (@is_file("$d/.wenmaew/config.php")) return $c = require "$d/.wenmaew/config.php";
-  no('closed', 503);
+  static $c = null; if ($c) return $c; $f = getenv('WENMAEW_CONFIG'); for ($d = __DIR__, $i = 0; !($f && is_file($f)) && $i < 9; $i++, $d = dirname($d)) if (@is_file("$d/.wenmaew/config.php")) $f = "$d/.wenmaew/config.php";
+  if (!$f || !is_file($f)) no('closed', 503); $c = require $f; if (!empty($c['log'])) ini_set('error_log', $c['log']); return $c;
 }
 function db(): PDO { static $d = null; if (!$d) { $c = cfg(); $d = new PDO($c['dsn'], $c['user'], $c['pass'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC, PDO::ATTR_EMULATE_PREPARES => false, PDO::ATTR_TIMEOUT => 4]); } return $d; }
 function q(string $sql, array $v = []): PDOStatement { $s = db()->prepare($sql); $s->execute($v); return $s; }
@@ -35,7 +34,7 @@ function row(string $sql, array $v = []): ?array { return q($sql, $v)->fetch() ?
 function num(string $sql, array $v = []): int { return (int) q($sql, $v)->fetchColumn(); }
 function lists(): array { static $l = null; return $l ??= require __DIR__ . '/lists.php'; }
 /** the night it is in Bangkok, counted like WM.day() */
-function night(): int { static $n = null; return $n ??= intdiv(time() + 25200, 86400) - intdiv(gmmktime(0, 0, 0, 12, 23, 2026), 86400) + 1; }
+function night(int $ahead = 0): int { static $t = null; $t ??= time(); return intdiv($t + $ahead + 25200, 86400) - intdiv(gmmktime(0, 0, 0, 12, 23, 2026), 86400) + 1; }
 /** Monday to Sunday */
 function week(int $night): int { return WEEK + intdiv($night + 1, 7); }
 function code(int $n): string { $a = '23456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz'; $s = ''; for ($i = 0; $i < $n; $i++) $s .= $a[random_int(0, strlen($a) - 1)]; return $s; }
@@ -52,7 +51,7 @@ function limit(string $what, int $max, ?int $p = null): void {
 }
 
 /* ---------- players ---------- */
-function key_(): string { $t = $_SERVER['HTTP_X_WEN'] ?? ''; if (!preg_match('/^[0-9a-f]{40}$/', $t)) $t = $_COOKIE['wm'] ?? ''; return is_string($t) && preg_match('/^[0-9a-f]{40}$/', $t) ? $t : ''; }
+function key_(): string { $t = $_SERVER['HTTP_X_WEN'] ?? ''; if (!preg_match('/^[0-9a-f]{40}$/D', $t)) $t = $_COOKIE['wm'] ?? ''; return is_string($t) && preg_match('/^[0-9a-f]{40}$/D', $t) ? $t : ''; }
 function carry(string $tok): void { setcookie('wm', $tok, ['expires' => time() + 400 * 86400, 'path' => '/', 'secure' => ($_SERVER['HTTPS'] ?? '') !== '' || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https', 'httponly' => true, 'samesite' => 'Lax']); }
 function phone(int $p): string { $tok = bin2hex(random_bytes(20)); q('INSERT INTO phones (tok, p, at) VALUES (?, ?, ?)', [hash('sha256', $tok, true), $p, time()]); carry($tok); return $tok; }
 function me(bool $must = true): ?array {
@@ -69,7 +68,7 @@ function org(mixed $o): string { if (!is_string($o)) return ''; $l = lists(); [$
 /** the fields of a card that came from a phone */
 function card(array $in): array {
   $l = lists(); $n = $in['nick'] ?? -1; $t = $in['tail'] ?? -1; $k = $in['look'] ?? ''; $y = $in['yr'] ?? 0;
-  if (!is_int($n) || $n < 0 || $n >= $l['nick'] || !is_int($t) || $t < 0 || $t >= $l['tail'] || !is_string($k) || !preg_match('/^[a-z0-9]{0,9}(\.[a-z0-9]{0,9}){6}$/', $k) || !is_int($y) || $y < 0 || $y > 12) no('card'); return [$n, $t, org($in['org'] ?? ''), $y, $k];
+  if (!is_int($n) || $n < 0 || $n >= $l['nick'] || !is_int($t) || $t < 0 || $t >= $l['tail'] || !is_string($k) || !preg_match('/^[a-z0-9]{0,9}(\.[a-z0-9]{0,9}){6}$/D', $k) || !is_int($y) || $y < 0 || $y > 12) no('card'); return [$n, $t, org($in['org'] ?? ''), $y, $k];
 }
 
 /* ---------- boards ---------- */
@@ -103,10 +102,10 @@ function piles(): array { $w = week(night()); return kept("orgs $w", 20, fn () =
 /* ---------- reading ---------- */
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
   if (isset($_GET['d'])) {
-    $d = is_string($_GET['d']) && preg_match('/^([a-z]{2,6})\.(\d{1,5})\.(\w{7})$/', $_GET['d'], $x) ? row('SELECT s.*, ' . FACE . ' FROM players p JOIN scores s ON s.p = p.id AND s.g = ? AND s.span = ? WHERE p.pub = ?', [$x[1], min((int) $x[2], WEEK - 1), $x[3]]) : null; if (!$d) no('gone', 404);
+    $d = is_string($_GET['d']) && preg_match('/^([a-z]{2,6})\.(\d{1,5})\.(\w{7})$/D', $_GET['d'], $x) ? row('SELECT s.*, ' . FACE . ' FROM players p JOIN scores s ON s.p = p.id AND s.g = ? AND s.span = ? WHERE p.pub = ?', [$x[1], min((int) $x[2], WEEK - 1), $x[3]]) : null; if (!$d) no('gone', 404);
     out(['g' => $d['g'], 'night' => (int) $d['span'], 'who' => line($d), 'tape' => $d['tape'], 'back' => array_map('line', q('SELECT ' . FACE . ', r.a, r.b, r.t FROM replies r JOIN players p ON p.id = r.p AND p.hidden = 0 WHERE r.g = ? AND r.night = ? AND r.o = ? ORDER BY r.score DESC, r.at LIMIT 20', [$d['g'], $d['span'], $d['p']])->fetchAll())], 5);
   }
-  if (isset($_GET['p'])) { $p = is_string($_GET['p']) && preg_match('/^\w{7}$/', $_GET['p']) ? row('SELECT ' . FACE . ' FROM players p WHERE pub = ? AND hidden = 0', [$_GET['p']]) : null; $p ? out(['who' => face($p)], 30) : no('gone', 404); }
+  if (isset($_GET['p'])) { $p = is_string($_GET['p']) && preg_match('/^\w{7}$/D', $_GET['p']) ? row('SELECT ' . FACE . ' FROM players p WHERE pub = ? AND hidden = 0', [$_GET['p']]) : null; $p ? out(['who' => face($p)], 30) : no('gone', 404); }
   $b = $_GET['b'] ?? ''; $s = ($_GET['s'] ?? 'n') === 'w' ? 'w' : 'n'; $o = org($_GET['o'] ?? ''); $now = night(); $span = $s === 'w' ? week($now) : $now;
   if ($b === 'orgs') out(piles(), 10);
   if ($b === 'cats') out(kept("cats $o", 60, fn () => ['list' => array_map(fn ($r) => ['spec' => $r['spec'], 'n' => (int) $r['n']], q('SELECT spec, COUNT(*) n FROM players p WHERE spec <> \'\' AND hidden = 0' . ($o ? ' AND org = ?' : '') . ' GROUP BY spec ORDER BY n DESC', $o ? [$o] : [])->fetchAll())]), 20);
@@ -117,7 +116,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     $L = q('SELECT s.p, s.score, ' . FACE . ', s.a, s.b, s.t FROM scores s JOIN players p ON p.id = s.p AND p.hidden = 0 WHERE s.g = ? AND s.span = ?' . ($o ? ' AND p.org = ?' : '') . ' ORDER BY s.score DESC, s.at LIMIT 50', $o ? [$b, $span, $o] : [$b, $span])->fetchAll(); $ink = [];
     if ($b === 'khian' && $L) { $in = implode(',', array_map(fn ($r) => (int) $r['p'], $L)); foreach (q("SELECT p, word, ink, seen, got FROM hands WHERE p IN ($in) AND night >= ? AND bad < 3 ORDER BY t", [$span < WEEK ? $span : ($span - WEEK) * 7 - 1])->fetchAll() as $h) $ink[$h['p']] ??= ['word' => $h['word'], 'ink' => $h['ink'], 'seen' => (int) $h['seen'], 'got' => (int) $h['got']]; }
     return ['night' => $now, 'n' => crowd($b, $span), 'list' => array_map(fn ($r) => line($r) + ($b === 'fish' ? ['week' => (int) $r['score']] : []) + ($ink[$r['p']] ?? []), $L)];
-  }), 5);
+  }), isset($_GET['x']) ? 0 : 5);
 }
 
 /* ---------- writing ---------- */
@@ -149,7 +148,7 @@ switch ($in['a'] ?? '') {
 
   /* a finished game. Yesterday's may still come in late, from a phone that was offline */
   case 'run': {
-    $m = me(); $p = (int) $m['id']; limit('run', 200, $p); $g = $in['g'] ?? ''; $n = $in['night'] ?? 0; $tape = $in['tape'] ?? ''; if (!is_string($g) || !in_array($g, GAMES, true) || !is_int($n) || $n < $now - 1 || $n > $now || $n < 1 || !is_string($tape) || !preg_match('/^[\w-]{0,600}$/', $tape)) no('run'); [$score, $a, $b, $time, $perk] = judge($g, $in); $d = db(); $why = [];
+    $m = me(); $p = (int) $m['id']; limit('run', 200, $p); $g = $in['g'] ?? ''; $n = $in['night'] ?? 0; $tape = $in['tape'] ?? ''; if (!is_string($g) || !in_array($g, GAMES, true) || !is_int($n) || $n < $now - 1 || $n > night(120) || $n < 1 || !is_string($tape) || !preg_match('/^[\w-]{0,600}$/D', $tape)) no('run'); [$score, $a, $b, $time, $perk] = judge($g, $in); $d = db(); $why = [];
     $d->beginTransaction(); q('SELECT id FROM players WHERE id = ? FOR UPDATE', [$p]); $old = row('SELECT * FROM scores WHERE g = ? AND span = ? AND p = ?', [$g, $n, $p]); $w = week($n);
     if (!$old) {
       q('INSERT INTO scores (g, span, p, score, a, b, t, at, tape) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', [$g, $n, $p, $score, $a, $b, $time, $t, $tape]); $why[] = ['run', 10]; if ($perk) $why[] = ['perk', $perk];
@@ -163,7 +162,7 @@ switch ($in['a'] ?? '') {
     }
     if ($g === 'chapo' && in_array($in['spec'] ?? '', lists()['spec'], true)) q('UPDATE players SET spec = ? WHERE id = ?', [$in['spec'], $p]);
     /* strokes of the words the cat could read: at most five a night, and only pen strokes, in the alphabet of js/laimue.js */
-    if ($g === 'khian' && is_array($in['hands'] ?? null)) { $have = num('SELECT COUNT(*) FROM hands WHERE p = ? AND night = ?', [$p, $n]); foreach (array_slice($in['hands'], 0, 5) as $h) { if ($have >= 5 || !is_array($h) || !preg_match('/^[\w-]{3}$/', (string) ($h['w'] ?? '')) || !preg_match('/^[\w-]{8,1400}$/', (string) ($h['i'] ?? '')) || !is_int($h['t'] ?? null) || $h['t'] < 2 || $h['t'] > 80) continue; $have += q('INSERT IGNORE INTO hands (p, night, word, ink, t, at) VALUES (?, ?, ?, ?, ?, ?)', [$p, $n, $h['w'], $h['i'], $h['t'], $t])->rowCount(); } }
+    if ($g === 'khian' && is_array($in['hands'] ?? null)) { $have = num('SELECT COUNT(*) FROM hands WHERE p = ? AND night = ?', [$p, $n]); foreach (array_slice($in['hands'], 0, 5) as $h) { if ($have >= 5 || !is_array($h) || !preg_match('/^[\w-]{3}$/D', (string) ($h['w'] ?? '')) || !preg_match('/^[\w-]{8,1400}$/D', (string) ($h['i'] ?? '')) || !is_int($h['t'] ?? null) || $h['t'] < 2 || $h['t'] > 80) continue; $have += q('INSERT IGNORE INTO hands (p, night, word, ink, t, at) VALUES (?, ?, ?, ?, ?, ?)', [$p, $n, $h['w'], $h['i'], $h['t'], $t])->rowCount(); } }
     $got = array_sum(array_column($why, 1)); fish($p, $got, $n);
     $d->commit(); $r = row('SELECT * FROM scores WHERE g = ? AND span = ? AND p = ?', [$g, $n, $p]); $s = (int) $r['score']; $near = fn (string $c, string $o) => ($x = row('SELECT ' . FACE . ", s.a, s.b, s.t FROM scores s JOIN players p ON p.id = s.p AND p.hidden = 0 WHERE s.g = ? AND s.span = ? AND s.p <> ? AND (s.score $c ? OR (s.score = ? AND s.at $o ?)) ORDER BY s.score " . ($c === '>' ? 'ASC, s.at DESC' : 'DESC, s.at') . ' LIMIT 1', [$g, $n, $p, $s, $s, $r['at']])) ? line($x) : null;
     out(['fish' => ['got' => $got, 'why' => $why, 'all' => num('SELECT fish FROM players WHERE id = ?', [$p])], 'g' => $g, 'a' => (int) $r['a'], 'b' => (int) $r['b'], 't' => (int) $r['t'], 'rank' => place($g, $n, $s, (int) $r['at']), 'of' => crowd($g, $n), 'up' => $near('>', '<'), 'down' => $near('<', '>'), 'streak' => (int) $m['streak'], 'stamps' => stamps($p, $n)]);

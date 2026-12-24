@@ -56,6 +56,11 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   /* a group */
   const G = await post({ a: 'gang', do: 'new', nick: 2 }, A.key), J = await post({ a: 'gang', do: 'join', code: G.code }, C.key); is('two in the group', J.list.map(q => q.id), [A.me.id, C.me.id]); is('with their scores', J.list[0].n.yon.slice(1), [11, 12, 420]); is('a stranger can look', (await post({ a: 'gang', code: G.code })).list.length, 2); is('no such group', (await post({ a: 'gang', do: 'join', code: 'xxxxx' }, C.key)).no, 'gone'); is('left', (await post({ a: 'gang', do: 'leave', code: G.code }, C.key)).gangs, []); is('a name off the list', (await post({ a: 'gang', do: 'new', nick: 999 }, A.key)).no, 'gang');
 
+  /* who sent the link, the clock, and a board that is not from a moment ago */
+  is('who is that', (await get('?p=' + B.me.id)).who.nick, 7); is('nobody', (await get('?p=aaaaaaa')).code, 404); is('nonsense', (await get('?p[]=1')).code, 404); ok('the office tells the time', Math.abs((await post({ a: 'hi' })).now - Date.now() / 1000) < 5);
+  is('a board may be kept for a moment, a fresh one may not', [(await get('?b=yon')).cc, (await get('?b=yon&x=1')).cc], ['public, max-age=5', 'no-store']);
+  is('a line break at the end is not part of a tape', (await post({ a: 'run', g: 'mini', night: now, n: 5, t: 400, tape: 'abc\n' }, C.key)).no, 'run'); is('nor of a look', (await post(card({ look: 'orange.cap.glasses.green.coffee.a.0\n' }))).no, 'card');
+
   /* another phone */
   const mv = await post({ a: 'move' }, A.key), t1 = await post({ a: 'take', code: mv.code }), t2 = await post({ a: 'take', code: mv.code }); is('the same card', t1.me.id, A.me.id); ok('its own key', t1.key !== A.key); is('works once', t2.no, 'gone'); is('both phones work', [(await post({ a: 'hi' }, A.key)).me.id, (await post({ a: 'hi' }, t1.key)).me.id], [A.me.id, A.me.id]);
 

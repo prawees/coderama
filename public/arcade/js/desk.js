@@ -58,24 +58,25 @@ WM.nextBtn = (now, x, y, w, h) => {
 /** the foot of every result page: show it off or dare a friend, two small buttons of the game's own, and the way to the next stamp.
     at = WM.steps(since), d = when it comes in, dare = what to tell the friend. share and dare can also be [label, what it does]. a and b = [label, what it does, colour],
     next = [label, what it does] in place of the next stamp */
-WM.FOOT = 92;
+WM.FOOT = 92; let foot = null;   // when a result page was last on screen, and whether all of it has been
 WM.foot = (g, at, d, { share, dare, a, b, next }) => {
+  foot = { t: G.t, all: at(d + 1.3) >= 1 };
   const W = G.W, y = G.H - WM.FOOT + 3, half = (W - 22) / 2, small = (id, q, x) => G.btn(id, x, y + 35, half, 21, q[0], q[1], { skin: q[2] || 'white', b: q[2] === 'red', s: G.tw(q[0], q[2] === 'red') > half - 8 ? G.sm : 1 });
   WM.rise(at(d), () => { const q = Array.isArray(share) ? share : ['อวดผล', share], own = Array.isArray(dare); G.btn('share', 8, y, half, 28, q[0], q[1], { main: true, s: G.tw(q[0], 1) > half - 8 ? G.sm : 1 }); G.btn('dare', 14 + half, y, half, 28, own ? dare[0] : 'ท้าเพื่อน', own ? dare[1] : () => WM.dare(g, dare), { skin: 'red' }); }); WM.rise(at(d + .15), () => { small('fa', a, 8); small('fb', b, 14 + half); }); WM.rise(at(d + .3), () => next ? G.btn('next', 8, y + 62, W - 16, 23, next[0], next[1], { skin: 'gold', pulse: true, s: G.tw(next[0], 1) > W - 28 ? G.sm : 1 }) : WM.nextBtn(STAMP[g] || g, 8, y + 62, W - 16, 23));
 };
 
-/* ---------- notes that drop in from the top. They wait while a run is on ---------- */
+/* ---------- notes that drop in from the top. They wait while a run is on, and on a result page until the result has been seen ---------- */
 let line = [], now = null;
 /** WM.toast('เลื่อนขั้นแล้ว', {icon: 'cup', head: a canvas, sfx}) */
 WM.toast = (text, o = {}) => { if (line.length < 6 && !line.some(q => q.text === text)) line.push(Object.assign({ text, l: 1 + WM.readTime(text) * 1.15, t: 0 }, o)); };
 G.top = dt => {
-  if (!now && line.length && !G.wipe && !(G.scene.timed && G.scene.timed()) && document.getElementById('sheet').hidden) { now = line.shift(); (now.sfx || WM.A.sfx.bell)(); } if (!now) return; now.t += dt || .016; const u = now.t, k = E.out(G.cl(u / .22)) * (1 - E.in(G.cl((u - now.l) / .22))); if (u > now.l + .25) { now = null; return; }
-  const W = G.W, w = W - 16, pic = now.head || now.icon, tw = w - (pic ? 40 : 16), L = G.wrap(now.text, tw, 1), h = Math.max(pic ? 30 : 0, L.length * 16 + 10), y = Math.round(-h - 6 + (h + 34) * k); G.box(8, y, w, h, now.bg || '#fffdf4', { lo: '#e5dcc0', drop: true });
+  const end = foot && G.t - foot.t < .1; if (!now && line.length && !G.wipe && !(end && !foot.all && !line[0].soon) && !(G.scene.timed && G.scene.timed()) && document.getElementById('sheet').hidden) { now = line.shift(); (now.sfx || WM.A.sfx.bell)(); } if (!now) return; now.t += dt || .016; const u = now.t, k = E.out(G.cl(u / .22)) * (1 - E.in(G.cl((u - now.l) / .22))); if (u > now.l + .25) { now = null; return; }
+  const W = G.W, w = W - 16, pic = now.head || now.icon, tw = w - (pic ? 40 : 16), L = G.wrap(now.text, tw, 1), h = Math.max(pic ? 30 : 0, L.length * 16 + 10), y = Math.round(-h - 6 + (h + (end ? 8 : 34)) * k); G.box(8, y, w, h, now.bg || '#fffdf4', { lo: '#e5dcc0', drop: true });
   if (now.head) { const q = G.g; q.save(); q.beginPath(); q.rect(11, y + 3, 32, h - 6); q.clip(); G.img(now.head, 4, y + h - 47); q.restore(); } else if (now.icon) icon(now.icon, 27, y + h / 2);
   G.lines(L, pic ? 46 + tw / 2 - 3 : W / 2, y + Math.round((h - L.length * 16) / 2) + 12, 16, { al: 'c', b: true, c: K });
 };
 /* what the office has to tell */
-N.won = (was, all) => { const a = WM.rankOf(was), b = WM.rankOf(all); if (b <= a) return; WM.toast('เลื่อนขั้นเป็น ' + WM.RANKS[b][1], { icon: 'cup', sfx: WM.A.sfx.fanfare }); const n = Object.values(WM.CLOSET).flat().filter(q => q[2] > a && q[2] <= b).length; if (n) WM.toast(`ตู้เสื้อผ้ามีของใหม่ ${n} ชิ้น`, { icon: 'heart' }); };
+N.won = (was, all) => { const a = WM.rankOf(was), b = WM.rankOf(all); if (b <= a) return; const n = Object.values(WM.CLOSET).flat().filter(q => q[2] > a && q[2] <= b).length; WM.toast('เลื่อนขั้นเป็น ' + WM.RANKS[b][1] + (n ? `\nได้ชุดใหม่ ${n} ชิ้น` : ''), { icon: 'cup', sfx: WM.A.sfx.fanfare }); };
 N.gift = n => WM.toast(`ดวลจบ ได้ปลาทู ${n} ตัว`, { icon: 'fish', sfx: WM.A.sfx.coin });
 /** somebody made a card through my link. The first one brings the hat */
 N.friend = (n, first) => WM.toast(first ? 'เพื่อนมาจากลิงก์คุณ ได้ปลาทู 30 ตัว กับหมวกเข่งปลาทู' : `เพื่อนมาจากลิงก์คุณอีก ${n} ตัว ได้ปลาทูเพิ่ม`, { head: WM.headOf(N.me().look, { hat: 'pla', eyes: 'happy', mouth: 'open' }), sfx: WM.A.sfx.fanfare });
@@ -91,11 +92,11 @@ WM.secs = t => (t / 10).toFixed(t < 1000 ? 1 : 0) + ' วิ';
 /** the strip under a result: where this run stands tonight, or what to do to get there. at = 0..1 while it comes in. Returns its height */
 WM.slip = (g, y, at = 1) => {
   const h = 24, W = G.W, x = 8, w = W - 16, a = N.stand(g), me = N.me(); if (at <= 0) return h; let skin = '#1b2347', edge = '#5d70b8', go, body; const txt = (s, X, o) => G.txt(s, X, y + 15, Object.assign({ b: true, c: '#fff' }, o)), fit = (s, room) => G.tw(s, 1) <= room ? 1 : G.sm, arrow = c => { for (let i = 0; i < 4; i++) for (const j of [-i, i]) G.rect(x + w - 8 - i, y + 11 + j, 1, 1, c); };
-  const say = (s, c = '#fff') => { const k = fit(s, w - 50); G.txt(s, x + w / 2 + 6, y + (k === 1 ? 16 : 15), { al: 'c', b: true, c, s: k }); };
-  if (!N.on) { body = () => { icon('cup', x + 15, y + 11); say('กระดานเปิดที่ ' + WM.SITE.name, '#dfe6ff'); }; go = () => WM.peek('board', g); }
-  else if (!me) { skin = '#ffcf4a'; edge = '#fff0b3'; body = () => { icon('cup', x + 15, y + 11); say('ทำบัตรแมว ขึ้นกระดานอันดับ', K); arrow(K); }; go = () => WM.peek('me', 'new.' + g); }
-  else if (!a && N.hi && !N.busy && !N.due(g)) { body = () => { icon('cup', x + 15, y + 11); say('ดูกระดานอันดับคืนนี้', '#ffe08a'); arrow('#ffd24a'); }; go = () => WM.peek('board', g); }
-  else if (!a) { const off = !N.busy && N.ok === false; body = () => { icon('cup', x + 15, y + 11); say(off ? 'เน็ตหลุด เดี๋ยวส่งผลให้เอง' : 'กำลังส่งผลขึ้นกระดาน' + '.'.repeat(1 + Math.floor(G.t * 3) % 3), '#dfe6ff'); }; go = () => { off ? N.sync(true) : WM.peek('board', g); }; }
+  const say = (s, c = '#fff') => { const k = fit(s, w - 50), cup = G.tw(s, 1, k) <= w - 42; if (cup) icon('cup', x + 15, y + 11); G.txt(s, x + w / 2 + (cup ? 6 : 0), y + (k === 1 ? 16 : 15), { al: 'c', b: true, c, s: k }); };
+  if (!N.on) { body = () => { say('กระดานเปิดที่ ' + WM.SITE.name, '#dfe6ff'); }; go = () => WM.peek('board', g); }
+  else if (!me) { skin = '#ffcf4a'; edge = '#fff0b3'; body = () => { say('ทำบัตรแมว ขึ้นกระดานอันดับ', K); arrow(K); }; go = () => WM.peek('me', 'new.' + g); }
+  else if (!a && N.hi && !N.busy && !N.due(g)) { body = () => { say('ดูกระดานอันดับคืนนี้', '#ffe08a'); arrow('#ffd24a'); }; go = () => WM.peek('board', g); }
+  else if (!a) { const off = !N.busy && N.ok === false; body = () => { say(off ? 'เน็ตหลุด เดี๋ยวส่งผลให้เอง' : 'กำลังส่งผลขึ้นกระดาน' + '.'.repeat(1 + Math.floor(G.t * 3) % 3), '#dfe6ff'); }; go = () => { off ? N.sync(true) : WM.peek('board', g); }; }
   else {
     const u = G.cl((Date.now() - a.at) / 700), n = Math.max(a.rank, Math.round(a.of - (a.of - a.rank) * E.out(u))), t1 = `อันดับ ${n}`, t2 = `จาก ${a.of} ตัว`, got = a.got; edge = '#ffd24a';
     body = () => { icon('cup', x + 15, y + 11); let X = x + 25; txt(t1, X, { c: '#ffd24a' }); X += G.tw(t1, 1) + 5; if (X + G.tw(t2, 1, G.sm) < x + w - (got ? 62 : 16)) G.txt(t2, X, y + 14, { b: true, c: '#dfe6ff', s: G.sm }); if (got) { G.txt('+' + got, x + w - 35, y + 15, { al: 'r', b: true, c: '#8df0b4' }); icon('fish', x + w - 25, y + 11); } arrow('#ffd24a'); }; go = () => WM.peek('board', g);
@@ -118,11 +119,11 @@ const finger = matchMedia('(pointer: coarse)').matches;
 /** hand a link to the phone's own share menu, or copy it where there is none. Says so either way */
 WM.invite = async (text, hash) => {
   const t = text + '\n' + WM.link(hash); if (finger && navigator.share && !window.claude) { try { await navigator.share({ text: t }); return true; } catch (e) { if (e && e.name === 'AbortError') return false; } }
-  const ok = await WM.copy(t); WM.toast(ok ? 'คัดลอกแล้ว เอาไปแปะในแชตได้เลย' : 'เครื่องนี้คัดลอกไม่ได้', { icon: 'heart', sfx: ok ? WM.A.sfx.coin : WM.A.sfx.bad }); return ok;
+  const ok = await WM.copy(t); WM.toast(ok ? 'คัดลอกแล้ว เอาไปแปะในแชตได้เลย' : 'เครื่องนี้คัดลอกไม่ได้', { soon: 1, icon: 'heart', sfx: ok ? WM.A.sfx.coin : WM.A.sfx.bad }); return ok;
 };
 /** dare a friend to beat this run. It has to be on the board first, because the link points there */
 WM.dare = (g, what) => {
-  const me = N.me(), a = N.stand(g); if (!N.on) return WM.toast('ท้าเพื่อนได้ที่ ' + WM.SITE.name, { icon: 'flag' }); if (!me) { WM.peek('me', 'new.' + g); WM.toast('ทำบัตรก่อน เพื่อนจะได้รู้ว่าใครท้า', { icon: 'flag' }); return; } if (!me.id || !a) { N.sync(true); return WM.toast(N.ok === false ? 'เน็ตหลุด ลองอีกทีนะ' : 'แป๊บนึง กำลังส่งผลขึ้นกระดาน', { icon: 'flag' }); }
+  const me = N.me(), a = N.stand(g); if (!N.on) return WM.toast('ท้าเพื่อนได้ที่ ' + WM.SITE.name, { soon: 1, icon: 'flag' }); if (!me) { WM.peek('me', 'new.' + g); WM.toast('ทำบัตรก่อน เพื่อนจะได้รู้ว่าใครท้า', { icon: 'flag' }); return; } if (!me.id || !a) { N.sync(true); return WM.toast(N.ok === false ? 'เน็ตหลุด ลองอีกทีนะ' : 'แป๊บนึง กำลังส่งผลขึ้นกระดาน', { soon: 1, icon: 'flag' }); }
   return WM.invite(`${WM.nameOf(me)} ท้าคุณ! ${what}`, `duel-${g}.${a.night}.${me.id}`);
 };
 
