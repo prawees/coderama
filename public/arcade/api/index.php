@@ -1,10 +1,11 @@
 <?php
 /* The office behind เวรแมว: who is on duty tonight, how it went, and whose handwriting nobody can read.
 
-   GET  ?b=yon&s=n            tonight's board (s=w: this week), &o=med.si for one faculty
+   GET  ?b=yon&s=n            tonight's board (s=w: this week), &o=med.si for one faculty, &x=1 not from a few seconds ago
         ?b=orgs               the faculties' fish piles this week        ?b=cats   which specialties people turned out to be
         ?b=ink                handwriting the cat could read and people could not
         ?d=yon.2.Ab3dE9x      a challenge: beat what this player did on night 2
+        ?p=Ab3dE9x            who is that: for the link a friend sent
    POST {a: 'hi' | 'join' | 'save' | 'run' | 'deal' | 'guess' | 'flag' | 'reply' | 'gang' | 'move' | 'take' | 'bye', ...}
 
    There is nothing personal in here: a player is a random cat, and the key to it lives on the player's phone.
@@ -105,13 +106,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     $d = is_string($_GET['d']) && preg_match('/^([a-z]{2,6})\.(\d{1,5})\.(\w{7})$/', $_GET['d'], $x) ? row('SELECT s.*, ' . FACE . ' FROM players p JOIN scores s ON s.p = p.id AND s.g = ? AND s.span = ? WHERE p.pub = ?', [$x[1], min((int) $x[2], WEEK - 1), $x[3]]) : null; if (!$d) no('gone', 404);
     out(['g' => $d['g'], 'night' => (int) $d['span'], 'who' => line($d), 'tape' => $d['tape'], 'back' => array_map('line', q('SELECT ' . FACE . ', r.a, r.b, r.t FROM replies r JOIN players p ON p.id = r.p AND p.hidden = 0 WHERE r.g = ? AND r.night = ? AND r.o = ? ORDER BY r.score DESC, r.at LIMIT 20', [$d['g'], $d['span'], $d['p']])->fetchAll())], 5);
   }
+  if (isset($_GET['p'])) { $p = is_string($_GET['p']) && preg_match('/^\w{7}$/', $_GET['p']) ? row('SELECT ' . FACE . ' FROM players p WHERE pub = ? AND hidden = 0', [$_GET['p']]) : null; $p ? out(['who' => face($p)], 30) : no('gone', 404); }
   $b = $_GET['b'] ?? ''; $s = ($_GET['s'] ?? 'n') === 'w' ? 'w' : 'n'; $o = org($_GET['o'] ?? ''); $now = night(); $span = $s === 'w' ? week($now) : $now;
   if ($b === 'orgs') out(piles(), 10);
   if ($b === 'cats') out(kept("cats $o", 60, fn () => ['list' => array_map(fn ($r) => ['spec' => $r['spec'], 'n' => (int) $r['n']], q('SELECT spec, COUNT(*) n FROM players p WHERE spec <> \'\' AND hidden = 0' . ($o ? ' AND org = ?' : '') . ' GROUP BY spec ORDER BY n DESC', $o ? [$o] : [])->fetchAll())]), 20);
   /* people had at least three goes at it and mostly failed, although the cat managed */
   if ($b === 'ink') out(kept("ink $now", 20, fn () => ['night' => $now, 'list' => array_map(fn ($r) => face($r) + ['h' => (int) $r['id'], 'word' => $r['word'], 'ink' => $r['ink'], 'seen' => (int) $r['tries'], 'got' => (int) $r['got']], q('SELECT ' . FACE . ', h.id, h.word, h.ink, h.seen tries, h.got FROM hands h JOIN players p ON p.id = h.p AND p.hidden = 0 WHERE h.night > ? AND h.bad < 3 AND h.seen > 2 ORDER BY h.got / h.seen, h.seen DESC LIMIT 40', [max(0, $now - 7)])->fetchAll())]), 10);
   if ($b !== 'fish' && !in_array($b, GAMES, true)) no('board', 404); if ($b === 'fish') $span = week($now);
-  out(kept("$b $span $o", 8, function () use ($b, $span, $o, $now) {
+  out(kept("$b $span $o", isset($_GET['x']) ? 1 : 8, function () use ($b, $span, $o, $now) {   // x: somebody who just finished a run wants to see it there
     $L = q('SELECT s.p, s.score, ' . FACE . ', s.a, s.b, s.t FROM scores s JOIN players p ON p.id = s.p AND p.hidden = 0 WHERE s.g = ? AND s.span = ?' . ($o ? ' AND p.org = ?' : '') . ' ORDER BY s.score DESC, s.at LIMIT 50', $o ? [$b, $span, $o] : [$b, $span])->fetchAll(); $ink = [];
     if ($b === 'khian' && $L) { $in = implode(',', array_map(fn ($r) => (int) $r['p'], $L)); foreach (q("SELECT p, word, ink, seen, got FROM hands WHERE p IN ($in) AND night >= ? AND bad < 3 ORDER BY t", [$span < WEEK ? $span : ($span - WEEK) * 7 - 1])->fetchAll() as $h) $ink[$h['p']] ??= ['word' => $h['word'], 'ink' => $h['ink'], 'seen' => (int) $h['seen'], 'got' => (int) $h['got']]; }
     return ['night' => $now, 'n' => crowd($b, $span), 'list' => array_map(fn ($r) => line($r) + ($b === 'fish' ? ['week' => (int) $r['score']] : []) + ($ink[$r['p']] ?? []), $L)];
@@ -130,7 +132,7 @@ switch ($in['a'] ?? '') {
       $live = q('SELECT ' . FACE . ' FROM players p WHERE p.seen > ? AND p.hidden = 0 ORDER BY p.seen DESC LIMIT 24', [$t - 900])->fetchAll(); $tops = [];
       foreach (GAMES as $g) { $r = row('SELECT ' . FACE . ', s.a, s.b, s.t FROM scores s JOIN players p ON p.id = s.p AND p.hidden = 0 WHERE s.g = ? AND s.span = ? ORDER BY s.score DESC, s.at LIMIT 1', [$g, $now]); $tops[$g] = ['n' => crowd($g, $now), 'first' => $r ? line($r) : null]; }
       return ['on' => num('SELECT COUNT(*) FROM players WHERE seen > ? AND hidden = 0', [$t - 900]), 'live' => array_map('face', $live), 'tops' => $tops];
-    }); $o['night'] = $now; $o['me'] = null; $o['piles'] = array_slice(piles()['list'], 0, 3);
+    }); $o['night'] = $now; $o['now'] = $t; $o['me'] = null; $o['piles'] = array_slice(piles()['list'], 0, 3);
     if ($m) {
       $o['me'] = face($m) + ['streak' => $m['night'] >= $now - 1 ? (int) $m['streak'] : 0, 'pals' => (int) $m['pals']]; $o['mine'] = standing($m); $o['stamps'] = stamps((int) $m['id'], $now); $o['gangs'] = gangsOf((int) $m['id']);
       $o['news'] = array_map(fn ($r) => line($r) + ['g' => $r['g'], 'night' => (int) $r['night'], 'won' => (int) $r['mine'] <=> (int) $r['theirs']], q('SELECT ' . FACE . ', r.a, r.b, r.t, r.g, r.night, s.score mine, r.score theirs FROM replies r JOIN scores s ON s.g = r.g AND s.span = r.night AND s.p = r.o JOIN players p ON p.id = r.p WHERE r.o = ? AND r.told = 0 ORDER BY r.at DESC LIMIT 5', [$m['id']])->fetchAll());

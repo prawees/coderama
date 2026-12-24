@@ -24,14 +24,16 @@ WM.UNIS = [['cu', 'จุฬา', '#f08bb0', '#ffffff'], ['mu', 'มหิดล
 WM.FACS = [['dent', 'ทันตะ'], ['phar', 'เภสัช'], ['nurs', 'พยาบาล'], ['vet', 'สัตวแพทย์'], ['mt', 'เทคนิคการแพทย์'], ['rt', 'รังสีเทคนิค'], ['pt', 'กายภาพ'], ['ph', 'สาธารณสุข'], ['ems', 'ฉุกเฉินการแพทย์'], ['sci', 'วิทยาศาสตร์'], ['eng', 'วิศวะ'], ['arch', 'สถาปัตย์'], ['art', 'อักษร มนุษย์'], ['law', 'นิติ'], ['biz', 'บัญชี บริหาร'],
   ['comm', 'นิเทศ'], ['edu', 'ครุ ศึกษา'], ['pol', 'รัฐศาสตร์'], ['econ', 'เศรษฐศาสตร์'], ['psy', 'จิตวิทยา'], ['fine', 'ศิลปกรรม'], ['agri', 'เกษตร'], ['it', 'ไอที'], ['soc', 'สังคมศาสตร์'], ['spo', 'วิทย์กีฬา'], ['tour', 'ท่องเที่ยว'], ['oth', 'คณะอื่น']];
 WM.FOLK = [['hs', 'มัธยม', '#4a8fd6', '#ffd24a'], ['md', 'หมอจบแล้ว', '#23754a', '#ffffff'], ['ward', 'ทีมวอร์ด', '#3fae9a', '#ffffff'], ['work', 'คนทำงาน', '#6b7aa8', '#ffb84a'], ['cat', 'ทาสแมว', '#ff9a4a', '#ffe08a']];
-/** where a player is from: 'med.si', 'dent.cu', 'hs', 'cat'. -> {th, full, c, c2, kind} */
+/* what people say when there is no room for the name */
+const TINY = { 'ธรรมศาสตร์': 'มธ.', 'CICM มธ.': 'CICM', 'มหาสารคาม': 'มมส.', 'วลัยลักษณ์': 'มวล.', 'แม่ฟ้าหลวง': 'มฟล.', 'ลาดกระบัง': 'สจล.', 'พระบรมราชชนก': 'สบช.', 'กรุงเทพธนบุรี': 'มกธ.', 'วงษ์ชวลิตกุล': 'ม.วงษ์', 'สัตวแพทย์': 'สัตวะ', 'เทคนิคการแพทย์': 'เทคนิค', 'รังสีเทคนิค': 'รังสี', 'สาธารณสุข': 'สาสุข', 'ฉุกเฉินการแพทย์': 'ฉุกเฉิน', 'วิทยาศาสตร์': 'วิทยา', 'อักษร มนุษย์': 'อักษร', 'บัญชี บริหาร': 'บัญชี', 'เศรษฐศาสตร์': 'เศรษฐฯ', 'ศิลปกรรม': 'ศิลปะ', 'สังคมศาสตร์': 'สังคมฯ', 'หมอจบแล้ว': 'จบแล้ว' };
+/** where a player is from: 'med.si', 'dent.cu', 'hs', 'cat'. -> {th, short, tiny, c, c2, kind} */
 const orgs = new Map();
 WM.org = k => {
   if (orgs.has(k)) return orgs.get(k); const [f, u] = String(k || '').split('.'), at = (L, x) => L.find(q => q[0] === x); let o = null;
   if (f === 'med' && at(WM.MEDS, u)) { const m = at(WM.MEDS, u); o = { kind: 'med', th: 'แพทย์ ' + m[1], short: m[1], c: m[2], c2: m[3] }; }
   else if (at(WM.FACS, f) && at(WM.UNIS, u)) { const m = at(WM.UNIS, u); o = { kind: 'fac', th: `${at(WM.FACS, f)[1]} ${m[1]}`, short: at(WM.FACS, f)[1], c: m[2], c2: m[3] }; }
   else if (at(WM.FOLK, f)) { const m = at(WM.FOLK, f); o = { kind: f === 'hs' ? 'hs' : 'folk', th: m[1], short: m[1], c: m[2], c2: m[3] }; }
-  o = o || { kind: '', th: 'ยังไม่บอกสังกัด', short: '-', c: '#7d8bb0', c2: '#ffffff' }; orgs.set(k, o); return o;
+  o = o || { kind: '', th: 'ยังไม่บอกสังกัด', short: '-', c: '#7d8bb0', c2: '#ffffff' }; o.tiny = TINY[o.short] || o.short; orgs.set(k, o); return o;
 };
 /** the years that make sense there. The number is what gets stored */
 WM.YEARS = kind => kind === 'hs' ? [1, 2, 3, 4, 5, 6].map(n => [n, 'ม.' + n]) : kind === 'med' ? [1, 2, 3, 4, 5, 6].map(n => [n, 'ปี ' + n]).concat([[7, 'อินเทิร์น'], [8, 'เรสซิเดนท์'], [9, 'สตาฟ']]) : kind === 'fac' ? [1, 2, 3, 4, 5, 6].map(n => [n, 'ปี ' + n]).concat([[7, 'จบแล้ว']]) : [];

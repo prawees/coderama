@@ -66,6 +66,7 @@ const up = e => {
   G.scene && G.scene.up && G.scene.up(P.x, P.y, (P.x - a[1]) / dt, (P.y - a[2]) / dt);
 };
 stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
+stage.addEventListener('wheel', e => { if (!held && !G.wipe && G.scene && G.scene.wheel) { e.preventDefault(); G.scene.wheel(e.deltaY / G.css); } }, { passive: false });
 addEventListener('keydown', e => {
   if (e.repeat || e.metaKey || e.ctrlKey || G.wipe || document.querySelector('.sheet:not([hidden])')) return; WM.A.unlock(); if (held > 1) return; if (held && e.key === 'Escape') return goOn();
   if ((e.key === 'Enter' || e.key === ' ') && btns.some(b => b.main)) { e.preventDefault(); WM.A.sfx.tap(); btns.filter(b => b.main).pop().cb(); return; }
@@ -156,7 +157,7 @@ const slips = new Map();
 const slip = (a, b, bold, k, at, lh, left, spare) => {
   const A = bitmap(a, bold), B = bitmap(b, bold), on = (i, j) => i >= 0 && i < B.width && j >= 0 && B.ink[j * B.width + i];
   const cost = (s, down) => { const off = Math.round((at + s) / k), drop = Math.round((lh + down) / k); let n = 0; for (let j = drop - 1; j < TALL; j++) for (let i = 0; i < A.width; i++) if (A.ink[j * A.width + i]) { const x = i - off, y = j - drop; if (on(x, y)) n += 9; else if (on(x, y + 1) || on(x - 1, y) || on(x + 1, y)) n++; } return n; };
-  let best = [0, 0], low = 1e9; for (let d = 0; d <= spare && low > d * 3; d++) for (const s of left ? [0, 1, 2, 3] : [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5]) { const n = cost(s, d), c = n * 4 + Math.abs(s) + d * 3; if (c < low) { low = c; best = [s, d]; } if (!n) break; } return best;
+  let best = [0, 0], low = 1e9; for (let d = 0; d <= spare && low > d * 3; d++) for (const s of left ? [0, 1, 2, 3] : [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5]) { const n = cost(s, d), c = n * 4 + (left ? s * s : Math.abs(s)) + d * 3; if (c < low) { low = c; best = [s, d]; } if (!n) break; } return best;
 };
 /** where each line goes, [sideways, down], once marks that would touch are moved apart */
 const seat = (L, lh, o) => {
@@ -191,7 +192,7 @@ G.box = (x, y, w, h, c, o = {}) => {
   if (o.hi) { g.fillStyle = o.hi; g.fillRect(x + 2, y + 1, w - 4, 1); g.fillRect(x + 1, y + 2, 1, h - 5); }
   if (o.lo) { g.fillStyle = o.lo; g.fillRect(x + 2, y + h - 3, w - 4, 2); g.fillRect(x + w - 2, y + 3, 1, h - 5); }
 };
-const SK = { gold: ['#ffcf4a', '#fff0b3', '#d6931c', K], red: ['#e4536a', '#ff96a4', '#a83248', '#fff'], blue: ['#4a8fd6', '#8cc0f0', '#2f63a3', '#fff'], green: ['#2c8f55', '#7fd3a2', '#1c6a3b', '#fff'], white: ['#ffffff', '#ffffff', '#c3cde2', K], dark: ['#3a4a86', '#6477bd', '#232d57', '#fff'], line: ['#24c265', '#86efad', '#128744', '#fff'] };
+const SK = { gold: ['#ffcf4a', '#fff0b3', '#d6931c', K], red: ['#e4536a', '#ff96a4', '#a83248', '#fff'], blue: ['#4a8fd6', '#8cc0f0', '#2f63a3', '#fff'], green: ['#2c8f55', '#7fd3a2', '#1c6a3b', '#fff'], white: ['#ffffff', '#ffffff', '#c3cde2', K], dark: ['#3a4a86', '#6477bd', '#232d57', '#fff'], line: ['#24c265', '#86efad', '#128744', '#fff'], orange: ['#cf6a1f', '#ffb27a', '#99480f', '#fff'] };
 /** button: draws itself and registers its hit area for this frame. main:true also answers Enter/Space */
 G.btn = (id, x, y, w, h, label, cb, o = {}) => {
   x = Math.round(x); y = Math.round(y); const d = hot === id && hit(P.x, P.y) && hit(P.x, P.y).id === id ? 2 : 0, [c, hi, lo, tc] = SK[o.skin || 'gold'];
@@ -248,8 +249,12 @@ G.crisp = (fn, key, y0 = 0, y1 = G.H) => {
 
 /* ---------- randomness, days, saving ---------- */
 WM.rng = s => { s = (s ^ 0x9e3779b9) >>> 0; const r = () => { s = s + 0x6d2b79f5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; r.pick = a => a[Math.floor(r() * a.length)]; r.mix = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }; return r; };
-/** shift number: day 1 = 23 Dec 2026, turns over at midnight Bangkok time, the same for everyone */
-WM.day = () => Math.floor((Date.now() + 7 * 36e5) / 864e5) - Math.floor(Date.UTC(2026, 11, 23) / 864e5) + 1;
+/** which night it is: 1 = 23 Dec 2026, turns over at midnight Bangkok time, the same for everyone. Players never see this number, only the date */
+WM.day = () => Math.floor((WM.now() + 7 * 36e5) / 864e5) - Math.floor(DAY0 / 864e5) + 1;
+/** the time now. js/net.js sets WM.skew when this phone's clock is wrong */
+const DAY0 = Date.UTC(2026, 11, 23); WM.skew = 0; WM.now = () => Date.now() + WM.skew;
+/** the date of a shift, the way people say it: 24 ธ.ค. */
+WM.date = d => { const t = new Date(DAY0 + (d - 1) * 864e5); return `${t.getUTCDate()} ${'ม.ค. ก.พ. มี.ค. เม.ย. พ.ค. มิ.ย. ก.ค. ส.ค. ก.ย. ต.ค. พ.ย. ธ.ค.'.split(' ')[t.getUTCMonth()]}`; };
 let mem = {}; try { mem = JSON.parse(localStorage.getItem('wenmeow') || '{}') || {}; } catch (_) {}
 WM.save = { get: (k, d) => k in mem ? mem[k] : d, set: (k, v) => { mem[k] = v; try { localStorage.setItem('wenmeow', JSON.stringify(mem)); } catch (_) {} }, all: () => mem, merge: o => { for (const k in o) if (!(k in mem)) mem[k] = o[k]; } };
 
@@ -262,10 +267,20 @@ const trail = (from, name) => {
   if (name === 'hub') { if (location.hash) { if (over) history.back(); else history.replaceState(null, '', location.pathname + location.search); } over = false; return; }
   if (location.hash !== '#' + name) history[from === 'hub' && !over ? 'pushState' : 'replaceState'](null, '', '#' + name); if (from === 'hub') over = true;
 };
-WM.go = (name, arg, instant) => {
-  const sw = () => { G.clear(); if (G.scene && G.scene.exit) G.scene.exit(); G.crisp(null); const from = G.name; G.name = name; btns = []; hot = null; held = false; WM.A.hush(false); G.scene = WM.scenes[name](arg); document.title = G.scene.title || 'เวรแมว by Code Rama'; if (!arg) { try { trail(from, name); } catch (_) {} } };
-  if (instant || calm) { sw(); return; } if (G.wipe) return; ink.classList.remove('on'); WM.A.sfx.curtain(); G.wipe = { t: 0, sw, done: false };
-};
+/* what goes on while the curtain is shut */
+const curtains = (sw, instant) => { if (instant || calm) { sw(); return; } if (G.wipe) return; ink.classList.remove('on'); WM.A.sfx.curtain(); G.wipe = { t: 0, sw, done: false }; };
+const settle = (name, scene, tune) => { G.name = name; btns = []; hot = null; held = false; WM.A.hush(false); G.scene = scene(); if (tune !== undefined) WM.A.music(tune); document.title = G.scene.title || 'เวรแมว by Code Rama'; };
+/* pages that wait, exactly as they were, below the one that is open: a result page below the board */
+let under = [];
+WM.go = (name, arg, instant) => curtains(() => {
+  G.clear(); if (G.scene && G.scene.exit) G.scene.exit(); for (const u of under) u.scene.exit && u.scene.exit(); under = []; G.crisp(null); const from = G.name; settle(name, () => WM.scenes[name](arg)); if (!arg) { try { trail(from, name); } catch (_) {} }
+}, instant);
+/** open a page on top of this one. WM.back() closes it again */
+WM.peek = (name, arg) => curtains(() => { G.clear(); G.crisp(null); under.push({ scene: G.scene, name: G.name, tune: WM.A.want, hash: location.hash }); try { history.pushState(null, '', '#' + name); } catch (_) {} settle(name, () => WM.scenes[name](arg)); });
+/** back to the page below, or to the menu when there is none. said = the phone's own back button was pressed, so the address is right already */
+WM.back = said => { if (!under.length) return WM.go('hub'); curtains(() => { const u = under.pop(); if (!u) return; G.clear(); if (G.scene.exit) G.scene.exit(); G.crisp(null); settle(u.name, () => u.scene, u.tune); if (!said && location.hash !== u.hash) try { history.back(); } catch (_) {} }); };
+/** the name of the page that waits below this one, or '' */
+WM.below = () => under.length ? under[under.length - 1].name : '';
 function curtain(k) { const w = Math.ceil(G.W / 2 * k); for (const side of [0, 1]) { const x0 = side ? G.W - w : 0; G.rect(x0, 0, w, G.H, '#e9eefb'); for (let i = 0; i < w; i += 10) { const x = side ? x0 + i : w - i - 10; G.rect(x, 0, 3, G.H, '#cbd6ee'); G.rect(x + 3, 0, 2, G.H, '#fff'); } G.rect(side ? x0 : w - 1, 0, 1, G.H, K); } G.rect(0, 0, G.W, 3, '#8d99b8'); }
 
 let last = 0;
@@ -279,6 +294,7 @@ function frame(n) {
   G.scene.draw(g);
   parts = parts.filter(p => (p.l -= dt) > 0); for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.gr * dt; if (p.txt) G.txt(p.txt, p.x, p.y, { al: 'c', b: true, c: p.c || '#fff', o: K, s: p.s }); else G.rect(p.x, p.y, p.z, p.z, p.c); }
   if (G.scene.over) G.scene.over(g);
+  if (G.top) G.top(dt);
   if (flash) { flash.l -= dt; if (flash.l <= 0) flash = null; else { g.globalAlpha = flash.l / flash.m * .7; G.rect(-9, -9, G.W + 18, G.H + 18, flash.c); g.globalAlpha = 1; } }
   g.setTransform(R, 0, 0, R, 0, 0);
   if (held && !(G.wipe && G.wipe.done)) rest();

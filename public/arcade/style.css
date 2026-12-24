@@ -12,7 +12,7 @@ canvas { display: block; image-rendering: pixelated; -webkit-font-smoothing: ant
 /* while the files are on their way. A fast phone never sees it */
 #load { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 20px; line-height: 1.2; color: var(--gold); animation: show .2s .4s both; }
 .ready #load { display: none; }
-#load img { width: 112px; image-rendering: pixelated; animation: hop .9s infinite; }
+#load img { width: 100px; image-rendering: pixelated; animation: hop .9s infinite; }
 #load button { min-height: 52px; padding: 6px 26px 10px; border: 4px solid var(--k); background: var(--gold); color: var(--k); font: bold 28px/1.2 'Rama Pixel', sans-serif; box-shadow: inset 0 4px #fff0b3, inset 0 -6px #d6931c; }
 @keyframes show { from { opacity: 0; } }
 @keyframes hop { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(-12px); } }

@@ -41,6 +41,12 @@ a2na9jana7.a2na9ba2na7.ana10jana6.a2na9jan2a2na9jan2ana11ja4na8jana7.a2na9da2na
 4.a6n2a14.a7na14.2a6n2a13.a6n2a7.a6n2a6.2a8na6.2a5na14.a7na
 5.6a17.7a17.6a16.6a10.6a10.8a9.5a16.7a`.split('\n');
 const p = new WM.Px(156, 38); ROWS.forEach((r, y) => { let x = 0; r.replace(/(\d*)([a-z.])/g, (_, n, c) => { for (let i = 0; i < (+n || 1); i++, x++) if (PAL[c]) p.set(x, y, PAL[c]); return ''; }); });
+/* what they brought to work: a stethoscope on the one coming on duty, an ENT mirror on the one asleep, and a wristband on the raised paw of the ม */
+const TOOLS = { K, T: '#2bb3a0', t: '#7fe6d6', D: '#1c7f73', S: '#eef3fb', s: '#a3b1cd', P: '#ff8fa6', B: '#4a7fc8', W: '#ffffff', w: '#d3dcee', R: '#ff6b7f' };
+p.rect(27, 24, 7, 8, '#f79a3e').rect(27, 24, 2, 7, '#ffc78a').rect(27, 31, 6, 1, '#d8701f');   // the disc hangs where the toe bean was
+p.art(['T................TT', 'TT...............TT', 'DTT.............TTD', '.DTTTTTTTTTTTTTTTD.', '..DtttttttTTTTTTD..', '...DDDDDDDDDtTD....', '............tTD....', '.....KKKKK..tTD....', '....KsSSSsK.tTD....', '...KsSWSSSsKtTD....', '...KSWSPPSSTTD.....', '...KSSSPPSSDD......', '...KsSSSSSsK.......', '....KsSSSsK........', '.....KKKKK.........'], 19, 16, TOOLS);
+p.art(['.......KKKKKK......', '......KsSSSSsK.....', '.KKKKKsSWSSSSsKKKKK', 'KBBBBKSWSKKSSSKBBBB', '.KKKKKSSSKKSSSKKKKK', '.....KsSSSSSSsK....', '......KsSSSSsK.....', '.......KKKKKK......'], 134, 2, TOOLS);
+p.art(['.KKKKKKKK.', 'KWWWWWWWwK', 'KWRRWBBBwK', 'KWRRWWWWwK', 'KWWWWBBWwK', '.KKKKKKKK.'], 122, 15, TOOLS);
 let cv; const W = p.w, H = p.h, EX = 20, EY = 10;
 /** WM.logo(centre x, top y, {s: scale, z: false for a still picture without the snoring}) */
 WM.logo = (cx, y, o = {}) => {

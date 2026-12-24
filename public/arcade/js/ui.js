@@ -21,10 +21,10 @@ WM.talk = (who, name, text, y, o = {}) => {
 const clean = s => s.replace(/[เแโใไ]$/, '');
 
 /** time left until the next shift */
-WM.next = () => { const s = 86400 - Math.floor((Date.now() + 7 * 36e5) / 1000) % 86400, h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? `${h} ชม. ${m} นาที` : `${Math.max(1, m)} นาที`; };
-/** consecutive days played. A shift counts for the day it began, so finishing after midnight does not break the chain */
+WM.next = () => { const s = 86400 - Math.floor((WM.now() + 7 * 36e5) / 1000) % 86400, h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? `${h} ชม. ${m} นาที` : `${Math.max(1, m)} นาที`; };
+/** nights in a row with at least one finished game ('any'), or with this one. A shift counts for the day it began, so finishing after midnight does not break the chain */
 WM.streak = k => { const s = WM.save.get('st_' + k, { d: 0, n: 0 }), d = WM.day(); return s.d >= d - 1 ? s.n : 0; };
-WM.played = (k, d) => { const s = WM.save.get('st_' + k, { d: 0, n: 0 }); if (d > s.d) WM.save.set('st_' + k, { d, n: s.d === d - 1 ? s.n + 1 : 1 }); };
+WM.played = (g, d = WM.day()) => { for (const k of [g, 'any']) { const s = WM.save.get('st_' + k, { d: 0, n: 0 }); if (d > s.d) WM.save.set('st_' + k, { d, n: s.d === d - 1 ? s.n + 1 : 1 }); } };
 /** where the game lives. `url` is the same address in the ASCII spelling, because many chat apps do not turn Thai letters into a link */
 WM.SITE = { name: 'เวรแมว.prawees.com', url: 'https://xn--y3cdlc5ji.prawees.com/' };
 /** link to one game: WM.link('yon') */
@@ -38,6 +38,22 @@ WM.rise = (q, fn, up = 26) => { if (q <= 0) return; if (q >= 1) fn(); else G.shi
 WM.halves = (a, b) => { G.rect(-9, -9, G.W + 18, G.H + 18, a); for (let y = -9; y < G.H + 9; y += 8) G.rect(G.W / 2 + Math.round((G.H / 2 - y) / 8), y, G.W, 8, b); };
 /** how long it takes to find a short line and read it, in seconds. Thai readers manage about 17 letters a second, and the marks above and below them cost nothing */
 WM.readTime = s => .45 + String(s).replace(/[\u0e31\u0e34-\u0e3a\u0e47-\u0e4e\s]/g, '').length / 17;
+/** a list that follows the finger and glides on after it. The scene hands over its touches: down, move, and up, which says whether it was a tap.
+    step(dt, room, len) every frame: room = how much of it can be seen, len = how long it is */
+WM.scroller = () => {
+  let y0 = 0, a0 = 0, far = 0, on = false, max = 0; const s = {
+    at: 0, v: 0, down: (x, y) => { on = true; y0 = y; a0 = s.at; far = 0; s.v = 0; }, move: (x, y) => { if (!on) return; far = Math.max(far, Math.abs(y - y0)); const to = a0 + y0 - y; s.at = to < 0 ? to * .35 : to > max ? max + (to - max) * .35 : to; },
+    up: (x, y, vx, vy) => { if (!on) return false; on = false; if (far < 5) return true; s.v = G.cl(-vy, -900, 900); return false; }, drop: () => { on = false; }, wheel: d => { s.at = G.cl(s.at + d, 0, max); s.v = 0; },
+    step: (dt, room, len) => { max = Math.max(0, len - room); if (on) return; if (s.at < 0 || s.at > max) { const to = s.at < 0 ? 0 : max; s.v = 0; s.at += (to - s.at) * Math.min(1, dt * 14); if (Math.abs(to - s.at) < .3) s.at = to; } else if (s.v) { s.at += s.v * dt; s.v *= Math.pow(.05, dt); if (Math.abs(s.v) < 6) s.v = 0; } },
+    get max() { return max; }, get held() { return on && far >= 5; },
+    /** the thin bar at the side, while there is more to see */
+    bar: (x, y, h) => { if (max < 1) return; const k = h / (h + max), bh = Math.max(12, h * k); G.rect(x, y, 2, h, 'rgba(18,20,42,.25)'); G.rect(x, y + (h - bh) * G.cl(s.at / max), 2, bh, 'rgba(255,255,255,.75)'); },
+  }; return s;
+};
+/** draw only inside this part of the page */
+/** the first row of a drawn cat that has something in it: hats differ a lot in height */
+const tops = new WeakMap(); WM.topOf = c => { if (tops.has(c)) return tops.get(c); let y = 0; try { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; while (y < c.height - 1 && !Array.from({ length: c.width }, (_, x) => d[(y * c.width + x) * 4 + 3]).some(Boolean)) y++; } catch (_) { y = 6; } tops.set(c, y); return y; };
+WM.inside = (x, y, w, h, fn) => { const q = G.g; q.save(); q.beginPath(); q.rect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); q.clip(); try { fn(); } finally { q.restore(); } };
 /** page dimmer behind panels */
 WM.dim = a => { G.g.globalAlpha = a; G.rect(-9, -9, G.W + 18, G.H + 18, '#12142a'); G.g.globalAlpha = 1; };
 
