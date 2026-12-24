@@ -15,13 +15,13 @@ CR.CH = [
     { ids: ['stemi', 'brady', 'ade', 'hyperk'], say: [['somchai', 'ตอบถูกยังไม่ต้องดีใจ ตอบทันค่อยดีใจ']] }] },
   { n: 'โคราช', y: 'Intern', bg: 'rice', L: [
     { ids: ['op', 'viper', 'birth'], say: [['ek', 'ที่นี่หมอ 2 คน คนไข้ 200 สบายมาก']] },
-    { ids: ['newborn', 'pph', 'pelvis'], say: [['jai', 'คืนนี้พระจันทร์เต็มดวงค่ะหมอ... ทำใจไว้']] }] },
+    { ids: ['newborn', 'pph', 'pelvis'], say: [['jai', 'พระจันทร์เต็มดวงค่ะหมอ... ทำใจไว้']] }] },
   { n: 'Lovely Intl', y: 'ปีใช้ทุน', bg: 'river', L: [
     { ids: ['vip', 'meth', 'co', 'filler'], say: [['mali', 'ที่นี่ลูกค้าคือพระเจ้าค่ะหมอ']] },
     { ids: ['opioid', 'ectopic', 'torsion', 'eclamp'], say: [['nam', 'พรมหนาแค่ไหน ก็ต้องวิ่งเหมือนกันแหละ']] }] },
   { n: 'กลับรามา', y: 'Resident', bg: 'rama', L: [
     { ids: ['dka', 'sepsis', 'vt', 'tampon'], say: [['pim', 'โตขึ้นเยอะเลยนะ... เอ้า รับเคส']] },
-    { ids: ['mci', 'bob'], say: [['bob', 'คืนนี้พี่ขอกาแฟอีกแก้วเดียว...'], ['ann', 'แก้วที่เจ็ดแล้วนะคะพี่บ๊อบ']] }] },
+    { ids: ['mci', 'bob'], say: [['bob', 'พี่ขอกาแฟ อีกแก้วเดียว...'], ['ann', 'แก้วที่เจ็ดแล้วนะคะพี่บ๊อบ']] }] },
 ];
 CR.SHIFTS = CR.CH.flatMap((c, i) => c.L.map((l, j) => Object.assign({ ch: i, no: j }, l)));
 const N = CR.SHIFTS.length, at = () => Math.min(N, sv.get('st', 0)), saved = () => Object.keys(sv.get('book', {})).filter(id => CR.CASE[id]);
