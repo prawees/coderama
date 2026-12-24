@@ -1,0 +1,4 @@
+// node scripts/siren/serve.js : the game at http://localhost:8770 straight from public/, no build needed. The bots' own files are at /t
+const http=require('http'),fs=require('fs'),path=require('path');const PUB=path.join(__dirname,'../../public'),T=path.join(__dirname,'t');
+const M={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css','.png':'image/png','.jpg':'image/jpeg','.json':'application/json','.woff2':'font/woff2','.mp4':'video/mp4','.webp':'image/webp','.svg':'image/svg+xml'};
+http.createServer((q,r)=>{let u=decodeURIComponent(q.url.split('?')[0]);let f=u.startsWith('/t/')?T+u.slice(2):PUB+u;if(u==='/')f=PUB+'/index.html';if(!fs.existsSync(f)&&fs.existsSync(f+'.html'))f+='.html';fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);return r.end('404')}r.writeHead(200,{'content-type':M[path.extname(f)]||'application/octet-stream','cache-control':'no-store'});r.end(d)})}).listen(8770,()=>console.log('http://localhost:8770'));

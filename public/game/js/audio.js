@@ -2,13 +2,13 @@
    so whoever presses along with the music presses at the right speed. */
 (() => {
 const CR = window.CR, SPB = 60 / CR.BPM, S16 = SPB / 4;
-let ctx, out, mus, wet, noise, at0 = null;                 // at0: a fixed "now", used when a soundtrack is rendered to a file
+let ctx, out, mus, wet, noise, end, tap = null, at0 = null;                 // at0: a fixed "now", used when a soundtrack is rendered to a file
 const now = () => at0 === null ? ctx.currentTime : at0;
 const SEMI = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
 const midi = s => { const m = /^([a-g])(#|b)?(\d)$/.exec(s); return SEMI[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0) + (+m[3] + 1) * 12; }, hz = n => 440 * Math.pow(2, ((typeof n === 'string' ? midi(n) : n) - 69) / 12);
 
 function wire(c, level) {                                  // the mixing desk
-  ctx = c; out = c.createGain(); out.gain.value = level; const k = c.createDynamicsCompressor(); k.threshold.value = -15; k.ratio.value = 4; k.attack.value = .004; k.release.value = .18; out.connect(k); k.connect(c.destination);
+  ctx = c; out = c.createGain(); out.gain.value = level; const k = c.createDynamicsCompressor(); k.threshold.value = -15; k.ratio.value = 4; k.attack.value = .004; k.release.value = .18; out.connect(k); k.connect(c.destination); if (at0 === null && !A.busy) end = k;
   mus = c.createGain(); mus.gain.value = .62; mus.connect(out);
   noise = c.createBuffer(1, c.sampleRate, c.sampleRate); const d = noise.getChannelData(0); let r = 7; for (let i = 0; i < d.length; i++) { r = r * 16807 % 2147483647; d[i] = r / 1073741823.5 - 1; }
   const n = Math.floor(c.sampleRate * 1.5), ir = c.createBuffer(2, n, c.sampleRate); for (const ch of [0, 1]) { const q = ir.getChannelData(ch); let lp = 0; for (let i = 0; i < n; i++) { r = r * 16807 % 2147483647; const t = i / n; lp += (r / 1073741823.5 - 1 - lp) * (.55 - t * .4); q[i] = lp * Math.pow(1 - t, 2.6); } }
@@ -21,6 +21,8 @@ const A = CR.A = {
   hush(q) { if (ctx) mus.gain.setTargetAtTime(q ? .1 : .62, ctx.currentTime, .06); },
   /** for a moment only the monitor and the room are heard */
   duck(sec, to = .12) { if (ctx) { mus.gain.cancelScheduledValues(now()); mus.gain.setTargetAtTime(.62 * to, now(), .04); mus.gain.setTargetAtTime(.62, now() + sec, .25); } },
+  /** what is playing, as a stream a recorder can take down */
+  stream() { if (!ctx || !ctx.createMediaStreamDestination) return null; if (!tap) { tap = ctx.createMediaStreamDestination(); end.connect(tap); } return tap.stream; },
   toggle() { A.on = !A.on; CR.save.set('snd', A.on); if (out) out.gain.setTargetAtTime(A.on ? .6 : 0, ctx.currentTime, .02); },
 };
 /** one tone: f = Hz, d = seconds, o = {y: wave, to: glide to, v: volume, w: wait, lp: low-pass Hz, lpTo, at: attack, det: a second voice this many cents off, bus, wet: how much echo} */
@@ -98,14 +100,19 @@ A.bit = (name, i, t, lv = 2, only) => {
 let timer = null, cur = null, idx = 0, next = 0, t00 = 0, lv = 0;
 A.music = (name, level) => {
   A.want = name; if (level !== undefined) A.level = level; if (A.tape) A.tape.push([CR.G.t, '♪', [name, A.level]]); if (!ctx || A.dry) return; if (cur === name && timer) return; const t = ctx.currentTime + .05;
-  if (!timer) { t00 = t; idx = 0; next = t; } else { idx = Math.ceil(idx / 4) * 4; next = t00 + idx * S16; const bars = idx % 16; if (bars) idx = idx - bars + 0; t00 = next - idx * S16; } cur = name; lv = A.level; clearInterval(timer); timer = null; if (!name) return;
+  const was = t00; if (!timer) { t00 = t; idx = 0; next = t; } else { idx = Math.ceil(idx / 4) * 4; next = t00 + idx * S16; idx -= idx % 16; t00 = next - idx * S16; } if (heard) whole += Math.round((t00 - was) / SPB); cur = name; lv = A.level; clearInterval(timer); timer = null; if (!name) return;
   timer = setInterval(() => { if (document.hidden || ctx.state !== 'running') return; if (next < ctx.currentTime - .3) { const miss = Math.ceil((ctx.currentTime - next) / S16); idx += miss; next += miss * S16; } while (next < ctx.currentTime + .18) { if (idx % 16 === 0) lv = A.level; if (cur) A.bit(cur, idx, next, lv); next += S16; idx++; } }, 40);
 };
 A.intensity = n => { if (A.level !== n) { A.level = n; if (A.tape) A.tape.push([CR.G.t, '♪', [A.want, n]]); } };
-/** where the music is right now, in beats: what the player hears, not what has been sent to the speaker */
-A.beat = () => timer && ctx && ctx.state === 'running' ? (ctx.currentTime - (ctx.outputLatency || ctx.baseLatency || 0) - t00) / SPB : CR.G.t / SPB;
+/** where the music is right now, in beats: what the player hears, not what has been sent to the speaker.
+    The count never jumps: a new song, headphones going in, or sound that stops and starts again only shift it by whole beats */
+let lat = 0, whole = 0, heard = false, count = 0;
+A.beat = () => {
+  const on = !!(timer && ctx && ctx.state === 'running'); if (on) { const l = Math.min(.5, ctx.outputLatency || ctx.baseLatency || 0) - lat; lat += heard ? Math.max(-.003, Math.min(.003, l)) : l; }
+  const raw = on ? (ctx.currentTime - lat - t00) / SPB : CR.G.t / SPB; if (on !== heard) { whole = on ? Math.round(count - raw) : count - raw; heard = on; } return count = raw + whole;
+};
 document.addEventListener('visibilitychange', () => { if (ctx) document.hidden ? ctx.suspend() : wake(); });
 /** render sounds to a file: fn(play) gets play(seconds, soundName, ...args) and A.bit. Used by the trailer and the listening test */
-A.offline = async (secs, fn, rate = 44100) => { const live = [ctx, out, mus, wet, noise]; const c = new OfflineAudioContext(2, Math.ceil(secs * rate), rate); wire(c, .8); const D = c.createGain(); fn((t, k, ...a) => { at0 = t; X[k](...a); at0 = null; }, A.bit, { mus, out, ctx: c }); [ctx, out, mus, wet, noise] = live; return c.startRendering(); };
+A.offline = async (secs, fn, rate = 44100) => { const live = [ctx, out, mus, wet, noise]; const c = new OfflineAudioContext(2, Math.ceil(secs * rate), rate); A.busy = true; wire(c, .8); A.busy = false; const D = c.createGain(); fn((t, k, ...a) => { at0 = t; X[k](...a); at0 = null; }, A.bit, { mus, out, ctx: c }); [ctx, out, mus, wet, noise] = live; return c.startRendering(); };
 A.SPB = SPB; A.S16 = S16; A.songs = SONG;
 })();

@@ -1,15 +1,23 @@
 # Code Rama
 
-A cozy pixel-art ER game for Thai medical students (Next.js 14 static export, Pixi 8, Zustand, Capacitor iOS).
-The player walks a clinic, treats 51 emergency cases, and follows a 31-day story across four hospitals.
+Two games in one site, both for Thai medical students and their friends:
+
+- **The siren game** is the front page (`public/index.html`, `public/game/`): 51 emergencies of a few seconds each on one
+  canvas, plain scripts, no build step. **Read `docs/SIREN.md` before touching it**, it has the map, the bots and the deploy.
+- **The clinic** is at `/clinic`: a cozy pixel-art ER game (Next.js 14 static export, Pixi 8, Zustand, Capacitor iOS). The
+  player walks a clinic, treats 51 emergency cases, and follows a 31-day story across four hospitals. The rest of this file
+  is about the clinic.
+
 Everything a player reads is Thai as spoken on a Thai ward (English drug, test and diagnosis names inside Thai sentences).
 
-Read first: `docs/HANDOFF.md` (where things stand and what is open), `docs/NEXT.md` (feature notes by pass),
-`docs/WRITING.md` (voice rules for any Thai text).
+Read first: `docs/SIREN.md` (the front page), `docs/HANDOFF.md` (where things stand and what is open), `docs/NEXT.md`
+(feature notes by pass), `docs/WRITING.md` (voice rules for any Thai text).
 
 ## Branches
 
-- Work happens on `claude/eloquent-dirac-6pegy7` and is mirrored to `fix/playable-loop`, which is PR #1
+- The siren game was made on `claude/siren-revamp`, which grew out of the branch below. `coderama-site` is an orphan branch that
+  holds only the finished site for the host: never merge it or edit it by hand.
+- Work on the clinic happens on `claude/eloquent-dirac-6pegy7` and is mirrored to `fix/playable-loop`, which is PR #1
   (prawees/coderama, base `main`). Push both: `git push origin HEAD && git push origin HEAD:fix/playable-loop`.
 - On the local clone the remote is named `coderama` (`origin` there is Porames' toxico-learning, never push to it).
 - `remaster/clinical-engine` is a separate, unmerged branch with an older real-time engine. Not part of PR #1.
@@ -17,14 +25,15 @@ Read first: `docs/HANDOFF.md` (where things stand and what is open), `docs/NEXT.
 
 ## Commands
 
-- `npm run dev` for local play at http://localhost:3000 (the game starts at `/`, the clinic is `/hub`).
+- `npm run dev` for local play at http://localhost:3000/clinic (the clinic's title; the walking part is `/hub`). For the siren
+  game: `node scripts/siren/serve.js`, http://localhost:8770.
 - `npx tsc --noEmit` type check.
 - `npm run validate` checks every case graph, the review-name sex table, walks every story scene
   (31 days, 2 languages, 5 flag sets), and pushes all 51 cases through the designer round trip, and checks every board request and birthday can happen.
   Must print `0 error(s)` and `0 problem(s)` on every line.
-- `npm run build` writes the static export to `out/`. To play the export: `node scripts/playtest/serve.js out 8765`.
+- `npm run build` writes the static export to `out/` and stamps the siren game's files (`scripts/stamp-game.mjs`). To play the export: `node scripts/playtest/serve.js out 8765`.
 - Playtest bots (Playwright, headless phone size) are in `scripts/playtest/`, see the section below.
-- `scripts/deploy-hostinger.sh` checks, builds and uploads the game to coderama.prawees.com over SSH with the key
+- Deploying: see `docs/SIREN.md`, "Putting it live". The older way still exists: `scripts/deploy-hostinger.sh` checks, builds and uploads the game to coderama.prawees.com over SSH with the key
   `~/.ssh/coderama_hostinger` (settings in `.deploy.env`, see `.deploy.env.example`; `--dry-run` first). It refuses a
   folder that is not empty or already Code Rama's. `public/.htaccess` gives Apache/LiteSpeed clean URLs and caching.
 

@@ -1,4 +1,12 @@
-# Handoff, 8 November 2026
+# Handoff
+
+## The siren game is the front page (25 December 2026)
+
+`/` is now a new game, `/clinic` is the title of everything described below. Full notes: `docs/SIREN.md`. For the clinic only
+the address of its title changed (`app/page.tsx` became `app/clinic/page.tsx`, links to `/` became `/clinic`), saves are kept.
+The same deploy also put the ER floor of commit 0bf8982 live, which had been waiting.
+
+## The clinic, 8 November 2026
 
 ## หมอ ER สายไหน, a one-minute quiz for Stories (14 November)
 

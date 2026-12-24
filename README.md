@@ -1,4 +1,10 @@
 # 🏥 Code Rama (โค้ด รามา)
+### เกมกู้ชีพสั้นๆ ของหมอรามา  https://coderama.prawees.com
+
+The front page is a siren game: one patient at a time, one thing to do first, then your own thumb does it, along with the
+music at 110 beats a minute. A shift takes about a minute and ends in a group photo. How it is built and deployed:
+[docs/SIREN.md](docs/SIREN.md). The clinic described below, with its 31-day story, is at `/clinic`.
+
 ### 2D Hospital Simulation RPG & Emergency Room Clinical Engine
 
 > *"Welcome to Code Rama ER, Doctor. Get ready for a real 'เวรเยิน' experience with 36-hour calls, broken coffee machines, and patients mapped directly to the National License (NL) blueprints."*

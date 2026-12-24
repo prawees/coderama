@@ -32,7 +32,7 @@ CR.anyMe = rnd => { const r = rnd || CR.rng(Date.now()), p = L => L[Math.floor(r
 /* ---------- share page ---------- */
 const sheet = document.getElementById('sheet'), $ = q => sheet.querySelector(q), ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1), touch = ios || matchMedia('(pointer: coarse)').matches,
   inApp = /; wv\)|\bLine\/|FBA[NV]|Instagram|musical_ly|Bytedance|TikTok/i.test(navigator.userAgent);   // browsers inside chat apps ignore downloads
-let back = null, turn = 0; const close = () => { sheet.hidden = true; sheet.classList.remove('full'); $('img').removeAttribute('src'); if (back) back.focus && back.focus(); };
+let back = null, turn = 0; const close = () => { sheet.hidden = true; sheet.classList.remove('full'); $('img').removeAttribute('src'); $('video').pause(); $('video').removeAttribute('src'); $('video').hidden = true; $('img').hidden = false; if (back) back.focus && back.focus(); };
 sheet.addEventListener('click', e => { if (e.target === sheet) close(); }); addEventListener('keydown', e => { if (e.key === 'Escape' && !sheet.hidden) { e.stopImmediatePropagation(); if (!sheet.classList.contains('full')) return close(); sheet.classList.remove('full'); } }, true);
 CR.unshare = () => { if (sheet.hidden) return false; close(); return true; }; addEventListener('popstate', () => { if (CR.unshare()) return; if (!location.hash && G.name && G.name !== 'title') CR.go('title'); });
 sheet.tabIndex = -1; $('.x').onclick = close; $('img').onclick = () => sheet.classList.toggle('full');
@@ -42,16 +42,19 @@ CR.paint = (w, h, k, draw) => { const c = document.createElement('canvas'); c.wi
 /** send a line and a link through the phone's own menu, or copy them */
 CR.send = async (text, link) => { const t = text + '\n' + link; if (navigator.share && touch) { try { await navigator.share({ text: t }); return 'sent'; } catch (e) { if (e.name === 'AbortError') return ''; } } return await CR.copy(t) ? 'copied' : ''; };
 /** CR.share({draw, text, link, file, how}): draw() paints a 180x320 card, text and link are what goes to a chat */
-CR.share = async ({ draw, text, link, file, how }) => {
-  const blob = await new Promise(r => CR.paint(180, 320, 6, draw).toBlob(r, 'image/png')); if (!blob) return; const im = $('img'); im.src = await new Promise(r => { const q = new FileReader(); q.onload = () => r(q.result); q.readAsDataURL(blob); }); im.alt = text;
-  const msg = $('p'), send = $('.send'), save = $('.save'), f = new File([blob], (file || 'coderama') + '.png', { type: 'image/png' }); turn++; link = link || CR.SITE.url;
-  let can = false; try { can = !!navigator.canShare && navigator.canShare({ files: [f] }); } catch (_) {} const menu = can && touch, shot = inApp && !ios && !menu;
-  $('.how').textContent = how || (shot ? 'แตะรูป แล้วแคปจอ' : menu ? 'ลง Story ได้เลย' : touch ? 'กดค้างที่รูปเพื่อเซฟ' : 'เอาไปอวดได้เลย'); msg.textContent = shot ? 'รูปจะขึ้นเต็มจอ ขนาดพอดีสตอรี่ IG' : 'ขนาดพอดีสตอรี่ IG แปะลิงก์ทับได้';
-  send.hidden = !menu; send.onclick = async () => { try { await navigator.share({ files: [f] }); } catch (e) { if (e.name !== 'AbortError') msg.textContent = 'เปิดเมนูไม่ได้ กดค้างที่รูปแทนนะ'; } };
-  save.hidden = menu || ios || inApp; save.onclick = () => { const l = document.createElement('a'), u = URL.createObjectURL(blob); l.href = u; l.download = f.name; l.click(); setTimeout(() => URL.revokeObjectURL(u), 9000); msg.textContent = 'เซฟรูปแล้ว'; };
+CR.share = async ({ draw, text, link, file, how, video, linkFirst }) => {
+  const blob = video || await new Promise(r => CR.paint(180, 320, 6, draw).toBlob(r, 'image/png')); if (!blob) return; const im = $('img'), vi = $('video'); im.hidden = !!video; vi.hidden = !video; $('.chat').classList.toggle('alt', !linkFirst); for (const q of ['.send', '.save']) $(q).classList.toggle('alt', !!linkFirst);
+  if (video) { vi.muted = true; vi.src = URL.createObjectURL(blob); vi.play().catch(() => {}); } else im.src = await new Promise(r => { const q = new FileReader(); q.onload = () => r(q.result); q.readAsDataURL(blob); }); im.alt = text;
+  const msg = $('p'), send = $('.send'), save = $('.save'), f = video ? new File([blob], (file || 'coderama') + '.mp4', { type: 'video/mp4' }) : new File([blob], (file || 'coderama') + '.png', { type: 'image/png' }); turn++; link = link || CR.SITE.url;
+  let can = false; try { can = !!navigator.canShare && navigator.canShare({ files: [f] }); } catch (_) {} const menu = can && touch, shot = inApp && !ios && !menu && !video, what = video ? 'คลิป' : 'รูป';
+  send.textContent = 'แชร์' + what; save.textContent = 'เซฟ' + what; $('.how').textContent = how || (shot ? 'แตะรูป แล้วแคปจอ' : menu ? 'ลง Story ได้เลย' : touch ? 'กดค้างที่รูปเพื่อเซฟ' : 'เอาไปอวดได้เลย'); msg.textContent = shot ? 'รูปจะขึ้นเต็มจอ ขนาดพอดีสตอรี่ IG' : 'ขนาดพอดีสตอรี่ IG แปะลิงก์ทับได้';
+  send.hidden = !menu; send.onclick = async () => { try { await navigator.share({ files: [f] }); } catch (e) { if (e.name !== 'AbortError') { msg.textContent = video ? 'เปิดเมนูไม่ได้ กดเซฟแทนนะ' : 'เปิดเมนูไม่ได้ กดค้างที่รูปแทนนะ'; if (video) save.hidden = false; } } };
+  save.hidden = menu || (ios || inApp) && !video; save.onclick = () => { const l = document.createElement('a'), u = URL.createObjectURL(blob); l.href = u; l.download = f.name; l.click(); setTimeout(() => URL.revokeObjectURL(u), 9000); msg.textContent = `เซฟ${what}แล้ว`; };
   $('.chat').onclick = async () => { const r = await CR.send(text, link); if (r === 'copied') { msg.textContent = 'คัดลอกแล้ว เอาไปแปะในแชตได้เลย'; CR.A.sfx.coin(); } }; $('.url').onclick = async () => { msg.textContent = await CR.copy(link) ? 'คัดลอกลิงก์แล้ว แปะในสติกเกอร์ลิงก์ได้เลย' : 'เครื่องนี้คัดลอกไม่ได้'; CR.A.sfx.coin(); };
-  try { await im.decode(); } catch (_) {} back = document.activeElement; sheet.hidden = false; sheet.scrollTop = 0; sheet.focus({ preventScroll: true });
+  if (!video) try { await im.decode(); } catch (_) {} back = document.activeElement; sheet.hidden = false; sheet.scrollTop = 0; sheet.focus({ preventScroll: true });
 };
+/** can this browser hand a film over to the person? A phone needs its share menu to take an mp4, and a computer can download one */
+CR.canFilm = () => { if (!CR.clipType) return false; let can = false; try { can = !!navigator.canShare && navigator.canShare({ files: [new File([new Uint8Array(8)], 'a.mp4', { type: 'video/mp4' })] }); } catch (_) {} return can || !touch && !inApp; };
 /* ---------- ask for a name with the phone's own keyboard ---------- */
 const ask = document.getElementById('ask'); CR.askName = (was, fn) => { const i = ask.querySelector('input'), ok = ask.querySelector('button'); i.value = was || ''; ask.hidden = false; const fin = () => { ask.hidden = true; i.blur(); scrollTo(0, 0); fn(CR.cleanName(i.value)); }; ok.onclick = fin; i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') fin(); if (e.key === 'Escape') { ask.hidden = true; } }; setTimeout(() => { i.focus(); i.select(); }, 30); };
 
