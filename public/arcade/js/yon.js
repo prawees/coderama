@@ -223,7 +223,7 @@ WM.scenes.yon = () => {
   s.draw = () => {
     if (!slots.LT) slots = Object.assign({ LB: today.guest }, HOME_SLOTS); 
     ground(); erDesk(); doorDn();['LT', 'RT', 'LM', 'RM', 'LB', 'RB'].forEach(stall); patient(); drawArm(); drawWord(); drawSelf(); ghost();
-    if (teach && phase === 'play') G.lines(teach === 'er' ? ['แตะแมว ER', 'เราจัดการเอง!'] : ['ปัดแมวไป', 'แผนกที่ใช่'], G.W / 2, geo().at.UP.y + 74, 17, { al: 'c', b: true, c: '#fff', o: '#29366f' });
+    if (teach && phase === 'play' && !(banner && G.t - banner.t < SIGN)) G.lines(teach === 'er' ? ['แตะแมว ER', 'เราจัดการเอง!'] : ['ปัดแมวไป', 'แผนกที่ใช่'], G.W / 2, geo().at.UP.y + 74, 17, { al: 'c', b: true, c: '#fff', o: '#29366f' });
     if (phase === 'intro') return intro(); if (phase === 'end') return end(); drawCard(); hud();
     if (banner && G.t - banner.t < SIGN) { const q = G.t - banner.t, k = q < .15 ? q / .15 : q > SIGN - .15 ? (SIGN - q) / .15 : 1, y = geo().mid - 6; G.rect(0, y - 15 * k, G.W, 30 * k, K); G.rect(0, y - 13 * k, G.W, 26 * k, '#29366f'); if (k > .8) G.txt(banner.s, G.W / 2, y + 6, { al: 'c', b: true, c: banner.c || C.gold }); }
   };

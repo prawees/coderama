@@ -12,9 +12,11 @@ const RANK = [[100, 'ถอดรหัสได้ทุกใบ', 'ห้อ�
 const PHARM = { coat: 'silver', face: ['glasses'], pose: 'head' }, DOCS = [{ coat: 'wichian', steth: 1 }, { coat: 'korat' }, { coat: 'cream', face: ['shades'] }, { coat: 'cow' }, { coat: 'orange' }];
 const rank = n => RANK.find(r => n >= r[0]);
 
+/* the same drug under two names: only one of them in a night */
+const SAME = { Losec: 'Omeprazole', Omeprazole: 'Losec' };
 /** ten orders for one seed. Nothing repeats, first letters are spread out, and one of the late ones is a blank */
 const night = seed => {
-  const r = WM.rng(seed), pool = r.mix(WM.ORDERS), seen = {}, L = []; for (const o of pool) { const k = o.name[0]; if ((seen[k] || 0) >= 2) continue; seen[k] = (seen[k] || 0) + 1; L.push(o); if (L.length === N - 1) break; }
+  const r = WM.rng(seed), pool = r.mix(WM.ORDERS), seen = {}, L = []; for (const o of pool) { const k = o.name[0]; if ((seen[k] || 0) >= 2 || L.some(z => SAME[z.name] === o.name)) continue; seen[k] = (seen[k] || 0) + 1; L.push(o); if (L.length === N - 1) break; }
   const at = 5 + Math.floor(r() * 4), set = L.map(o => ({ o, opt: r.mix([o.name, ...r.mix(o.no).slice(0, 2)]) })); const b = r.pick(WM.BLANKS), a = r.pick(WM.ORDERS); set.splice(at, 0, { b, opt: r.mix([a.name, ...a.no.slice(0, 2)]) });
   return set.map((q, i) => { const sd = (seed * 7 + i * 977) >>> 0, m = MESS[i]; q.i = i; q.sd = sd; q.name = q.b ? WM.scrawl(q.b.sham, sd, 2.3) : WM.scrawl(q.o.name, sd, m, { tail: i === 9 ? 2.2 : 1 }); q.sig = q.b ? WM.scrawl('nwm unr', sd + 1, 2.1) : WM.scrawl(q.o.sig, sd + 1, Math.min(1.15, m * .72)); q.doc = Object.assign({ pose: 'head' }, DOCS[Math.floor(r() * DOCS.length)]); q.who = { pose: 'head', coat: r.pick(WM.STREET) }; return q; });
 };
