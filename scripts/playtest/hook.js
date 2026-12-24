@@ -57,7 +57,7 @@ const LONG = 'กิตติพิชญ์ภูมิวัฒน';
   {
     const p = await fresh(b);
     const t0 = Date.now();
-    await p.goto(BASE + '/');
+    await p.goto(BASE + '/clinic');
     await p.locator('text=แตะเพื่อเริ่ม').waitFor();
     await p.locator('text=แตะเพื่อเริ่ม').click({ force: true });
     await p.getByTestId('cold-open').waitFor();
@@ -152,7 +152,7 @@ const LONG = 'กิตติพิชญ์ภูมิวัฒน';
   // Skipping works from the first second
   {
     const p = await fresh(b);
-    await p.goto(BASE + '/');
+    await p.goto(BASE + '/clinic');
     await p.locator('text=แตะเพื่อเริ่ม').click({ force: true });
     await p.getByTestId('cold-open-skip').click();
     await p.getByTestId('start-game').waitFor();
@@ -163,7 +163,7 @@ const LONG = 'กิตติพิชญ์ภูมิวัฒน';
   // Someone coming back lands on their game
   {
     const p = await seeded(b, { currentDay: 7, xp: 900, lifetimeXp: 900 });
-    await p.goto(BASE + '/');
+    await p.goto(BASE + '/clinic');
     await p.getByTestId('continue').waitFor({ timeout: 5000 });
     const card = (await p.getByTestId('continue-card').innerText()).replace(/\n/g, ' ');
     check(card.includes('เวร 2/5'), 'the menu says where you are, not how far is left in total', card);

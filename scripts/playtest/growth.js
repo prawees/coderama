@@ -60,7 +60,7 @@ async function playColdOpen(p) {
   let link = null;
   {
     const p = await fresh(b);
-    await p.goto(BASE + '/');
+    await p.goto(BASE + '/clinic');
     await p.locator('text=แตะเพื่อเริ่ม').click({ force: true });
     await playColdOpen(p);
     const score = await p.getByTestId('cold-open-score').innerText();
@@ -85,7 +85,7 @@ async function playColdOpen(p) {
   // 3. The friend opens it, sees the dare, plays and gets a verdict, and can dare back
   if (link) {
     // The same dare on this server, as if สมาร์ท had sent it
-    const url = BASE + '/?' + link.split('?')[1] + '&n=' + encodeURIComponent('สมาร์ท');
+    const url = BASE + '/clinic?' + link.split('?')[1] + '&n=' + encodeURIComponent('สมาร์ท');
     const p = await fresh(b);
     await p.goto(url);
     await p.getByTestId('challenge-splash').waitFor();
@@ -147,7 +147,7 @@ async function playColdOpen(p) {
     await p.addInitScript(() => { Object.defineProperty(navigator, 'share', { configurable: true, value: undefined }); });
     const st = { ...seed, state: { ...seed.state, currentDay: 2, tutorialCompleted: true } };
     await p.addInitScript(([k, v]) => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem(k, v); localStorage.setItem('coderama.coldOpenSeen', '1'); sessionStorage.setItem('seeded', '1'); } }, [KEY, JSON.stringify(st)]);
-    await p.goto(BASE + '/');
+    await p.goto(BASE + '/clinic');
     await p.locator('text=ตั้งค่า').first().click();
     await p.getByTestId('invite-friends').click();
     await p.waitForTimeout(400);

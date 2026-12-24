@@ -78,7 +78,7 @@ const T0 = Date.now(); const log = (...a) => fs.appendFileSync(LOG, ((Date.now()
     await p.addInitScript((v) => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('CapacitorStorage.code-rama-storage', v); sessionStorage.setItem('seeded', '1'); } }, JSON.stringify(st));
     await p.goto(BASE + '/hub'); await p.waitForTimeout(2500);
   } else {
-  await p.goto(BASE + '/'); await p.waitForTimeout(1200);
+  await p.goto(BASE + '/clinic'); await p.waitForTimeout(1200);
   await p.locator('text=เกมจาก Rama G7 Club').click({ force: true }).catch(() => {}); await p.waitForTimeout(300);
   await p.locator('text=แตะเพื่อเริ่ม').click({ force: true }); await p.waitForTimeout(300);
   await p.getByTestId('new-game').click({ force: true }); await p.waitForTimeout(400);

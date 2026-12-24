@@ -75,7 +75,7 @@ export default function DailyPage() {
   return (
     <div className="h-[100dvh] cozy-night text-pixel-text font-pixel flex flex-col items-center p-3 gap-2.5 overflow-y-auto" data-testid="daily">
       <div className="w-full max-w-sm flex items-center justify-between">
-        <button onClick={() => router.push("/")} className="cozy-btn px-2.5 py-1 text-[16px] leading-none" data-testid="daily-home">กลับ</button>
+        <button onClick={() => router.push("/clinic")} className="cozy-btn px-2.5 py-1 text-[16px] leading-none" data-testid="daily-home">กลับ</button>
         <PixelLogo scale={2} />
       </div>
 

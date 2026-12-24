@@ -42,7 +42,7 @@ export function SettingsMenu({ isOpen, onClose }: SettingsMenuProps) {
   const hardReset = () => {
     if (!armedReset) { setArmedReset(true); setTimeout(() => setArmedReset(false), 4000); return; }
     localStorage.clear();
-    window.location.href = withBase("/");
+    window.location.href = withBase("/clinic");
   };
 
   const exportSave = () => {

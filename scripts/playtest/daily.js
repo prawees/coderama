@@ -34,7 +34,7 @@ async function open(b, { days = 0, save = null, storage = null } = {}) {
 
 /** The title menu, tapping through the splash when there is no save to skip it */
 async function toMenu(p) {
-  await p.goto(BASE + '/');
+  await p.goto(BASE + '/clinic');
   for (let i = 0; i < 40 && !(await p.getByTestId('daily-link').count()); i++) {
     const tap = p.locator('text=แตะเพื่อเริ่ม');
     if (await tap.count()) await tap.click({ force: true }).catch(() => {});

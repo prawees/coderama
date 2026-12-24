@@ -62,7 +62,7 @@ export default function QuizPage() {
     <div className="h-[100dvh] cozy-night text-pixel-text font-pixel flex flex-col items-center p-3 gap-2.5 overflow-y-auto" data-testid="quiz">
       {card && <ShareSheet spec={card} onClose={() => setCard(null)} filename="code-rama-quiz.png" />}
       <div className="w-full max-w-sm flex items-center justify-between">
-        <button onClick={() => router.push("/")} className="cozy-btn px-2.5 py-1 text-[16px] leading-none">กลับ</button>
+        <button onClick={() => router.push("/clinic")} className="cozy-btn px-2.5 py-1 text-[16px] leading-none">กลับ</button>
         {!done && <span className="cozy-tag px-2 py-0.5 text-[16px] leading-none" data-testid="quiz-progress">{answers.length + 1}/{QUESTIONS.length}</span>}
       </div>
 

@@ -36,7 +36,7 @@ export default function CaseLibraryPage() {
           <h1 className="text-[22px] leading-none">คลังเคส</h1>
           <p className="text-[15px] leading-snug mt-1 text-[#86522e]">สร้างเคสเอง ฝึกเคสเดิม ไม่นับ XP และไม่กระทบเซฟ</p>
         </div>
-        <button onClick={() => router.push("/")} className="cozy-btn px-2 py-0.5 text-[15px] leading-none self-start" aria-label="back">✕</button>
+        <button onClick={() => router.push("/clinic")} className="cozy-btn px-2 py-0.5 text-[15px] leading-none self-start" aria-label="back">✕</button>
       </div>
 
       <div className="grid grid-cols-2 gap-2 shrink-0">

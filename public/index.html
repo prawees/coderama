@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>Code Rama</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#12142c">
+<meta name="description" content="1669 เข้าแล้ว ทำอะไรก่อน? เกมกู้ชีพสั้นๆ ของหมอรามา กดหน้าอกตามจังหวะเพลง ช่วยคนไข้ทีละคนก่อนฟ้าสว่าง เล่นฟรี ไม่ต้องโหลด">
+<link rel="canonical" href="https://coderama.prawees.com/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Code Rama">
+<meta property="og:title" content="ถ้าคุณล้มตรงนี้ เพื่อนคนไหนช่วยได้">
+<meta property="og:description" content="Code Rama เกมกู้ชีพสั้นๆ กดหน้าอกตามจังหวะเพลง เล่นฟรี ไม่ต้องโหลด">
+<meta property="og:url" content="https://coderama.prawees.com/">
+<meta property="og:image" content="https://coderama.prawees.com/og.jpg?v=dev">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.png">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="manifest" href="/manifest.json">
+<meta name="apple-mobile-web-app-title" content="Code Rama">
+<link rel="preload" href="/game/js/engine.js?v=dev" as="script">
+<link rel="stylesheet" href="/game/fonts/font.css?v=dev">
+<link rel="stylesheet" href="/game/style.css?v=dev">
+</head>
+<body>
+<!-- the game is drawn on a canvas, so this is all that a search engine or a screen reader gets to read of it -->
+<div class="sr"><h1>Code Rama</h1><p>เกมกู้ชีพสั้นๆ ของนักศึกษาแพทย์รามาธิบดี คนไข้ฉุกเฉินมาทีละคน เลือกว่าต้องทำอะไรก่อน แล้วลงมือด้วยนิ้วของคุณเอง กดหน้าอกตามจังหวะเพลง 110 ครั้งต่อนาที มี 51 เคส ตั้งแต่หัวใจหยุดเต้นหน้าเวทีหมอลำ ลูกชิ้นติดคอ ไปจนถึงเล็บฉีกของ VIP ส่งลิงก์ให้เพื่อนลองช่วยชีวิตคุณก็ได้ เล่นฟรี ไม่ต้องโหลด</p><p><a href="/clinic">คลินิกเดิม เคสยาวแบบละเอียด</a></p></div>
+<main id="stage" aria-label="Code Rama"></main>
+<div id="live" class="sr" aria-live="polite"></div>
+<div id="sheet" class="sheet" role="dialog" aria-modal="true" aria-label="แชร์" hidden>
+  <div>
+    <div class="row top"><b class="how"></b><button class="x">ปิด</button></div>
+    <img alt="">
+    <p aria-live="polite"></p>
+    <div class="row"><button class="send" hidden>แชร์รูป</button><button class="save" hidden>เซฟรูป</button><button class="chat alt">ส่งลิงก์</button></div>
+    <button class="url">คัดลอกลิงก์ไว้แปะใน Story</button>
+  </div>
+</div>
+<div id="ask" class="sheet" role="dialog" aria-modal="true" aria-label="ชื่อเล่น" hidden>
+  <div class="ask"><label for="nick">เพื่อนเรียกคุณว่าอะไร</label><input id="nick" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"><button>ชื่อนี้แหละ</button></div>
+</div>
+<div id="load"><img src="/icon-192.png" alt=""><b>กำลังเปิดไซเรน</b><button hidden onclick="location.reload()">ลองใหม่</button></div>
+<noscript><style>#load { display: none; }</style>เกมนี้ต้องเปิด JavaScript ก่อนนะ</noscript>
+<script>
+// #load is up until the game is. If a file gets lost on the way the game cannot start: say so and offer to try again
+const lost = t => { const q = document.getElementById('load'); if (document.body.classList.contains('ready')) return; q.querySelector('b').textContent = t; q.querySelector('button').hidden = false; };
+addEventListener('error', e => { const s = e.target; if (s && s.tagName === 'SCRIPT') lost('โหลดมาไม่ครบ'); }, true);
+setTimeout(lost, 14000, 'เน็ตช้านิดนึง');
+</script>
+<script src="/game/js/px.js?v=dev"></script>
+<script src="/game/js/engine.js?v=dev"></script>
+<script src="/game/js/audio.js?v=dev"></script>
+<script src="/game/js/body.js?v=dev"></script>
+<script src="/game/js/tools.js?v=dev"></script>
+<script src="/game/js/places.js?v=dev"></script>
+<script src="/game/js/stage.js?v=dev"></script>
+<script src="/game/js/acts.js?v=dev"></script>
+<script src="/game/js/run.js?v=dev"></script>
+<script src="/game/js/extras.js?v=dev"></script>
+<script src="/game/data/cases.js?v=dev"></script>
+<script src="/game/js/ui.js?v=dev"></script>
+<script src="/game/js/front.js?v=dev"></script>
+<script src="/game/js/scenes.js?v=dev"></script>
+<script>CR.boot();</script>
+</body>
+</html>

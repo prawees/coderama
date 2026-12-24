@@ -18,7 +18,7 @@ const overlap = (a, b) => a && b && a.x < b.x + b.width && b.x < a.x + a.width &
   await p.addInitScript((v) => { delete Navigator.prototype.vibrate; if (!sessionStorage.getItem('s')) { localStorage.setItem('CapacitorStorage.code-rama-storage', v); localStorage.setItem('coderama.coldOpenSeen', '1'); sessionStorage.setItem('s', '1'); } }, JSON.stringify(st));
 
   // The switch is on the title menu, in plain sight
-  await p.goto(BASE + '/');
+  await p.goto(BASE + '/clinic');
   await p.getByTestId('calm-menu').waitFor({ timeout: 15000 });
   check((await p.getByTestId('calm-menu').innerText()).includes('ปิด'), 'calm mode starts off');
   await p.getByTestId('calm-menu').click();
@@ -53,7 +53,7 @@ const overlap = (a, b) => a && b && a.x < b.x + b.width && b.x < a.x + a.width &
   } else check(false, 'the shift opens with a story line');
 
   // Turned off again from settings
-  await p.goto(BASE + '/'); await p.getByTestId('calm-menu').waitFor();
+  await p.goto(BASE + '/clinic'); await p.getByTestId('calm-menu').waitFor();
   await p.getByText('ตั้งค่า', { exact: true }).first().click();
   await p.getByTestId('calm-toggle').click();
   check(!(await p.evaluate(() => document.documentElement.classList.contains('calm'))), 'settings turns it off');
