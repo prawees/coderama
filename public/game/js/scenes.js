@@ -15,7 +15,7 @@ CR.CH = [
     { ids: ['stemi', 'brady', 'ade', 'hyperk'], say: [['somchai', 'ตอบถูกยังไม่ต้องดีใจ ตอบทันค่อยดีใจ']] }] },
   { n: 'โคราช', y: 'Intern', bg: 'rice', L: [
     { ids: ['op', 'viper', 'birth'], say: [['ek', 'ที่นี่หมอ 2 คน คนไข้ 200 สบายมาก']] },
-    { ids: ['newborn', 'pph', 'pelvis'], say: [['jai', 'พระจันทร์เต็มดวงค่ะหมอ... ทำใจไว้']] }] },
+    { ids: ['newborn', 'pph', 'pelvis'], say: [['jai', 'พระจันทร์เต็มดวง ทำใจไว้ค่ะหมอ']] }] },
   { n: 'Lovely Intl', y: 'ปีใช้ทุน', bg: 'river', L: [
     { ids: ['vip', 'meth', 'co', 'filler'], say: [['mali', 'ที่นี่ลูกค้าคือพระเจ้าค่ะหมอ']] },
     { ids: ['opioid', 'ectopic', 'torsion', 'eclamp'], say: [['nam', 'พรมหนาแค่ไหน ก็ต้องวิ่งเหมือนกันแหละ']] }] },

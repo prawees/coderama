@@ -29,7 +29,7 @@ add('seize', 1, 1, 'a', 'street', 'bob', 'เจ', 21, look('1 bowl black', 'sch
 add('burn', 3, 1, 'a', 'market', 'ann', 'ป้าแต๋ว', 52, look('2 bun dark F', 'floral #a06bd6 flower #f2d9ff', 'pants #3f4a6b', 'flip', { fat: .5 }), {
   on: 'burn', tag: 'น้ำมันลวก', st: { face: HURT, sweat: 1, pose: { aR: [1.1, .5] } }, say: 'น้ำมันกล้วยทอดกระเด็นใส่แขนป้าค่ะ',
   steps: [{ ok: ['tap', 'น้ำก๊อกไหลผ่าน'], no: [['paste', 'ยาสีฟัน', 'เก็บไว้แปรงฟันค่ะ ทาแผลแล้วล้างยาก'], ['fishsauce', 'น้ำปลา', 'นี่แขนป้า ไม่ใช่ไข่ดาวค่ะ'], ['ice', 'ประคบน้ำแข็ง', 'เย็นจัดเกินไป เนื้อยิ่งพังค่ะ']], act: ['wash', { time: '20 นาที' }] }],
-  bye: 'กล้วยทอดฟรีถุงนึงนะลูก', tip: 'น้ำก๊อกไหลผ่าน 20 นาที แล้วค่อยไป รพ.', ref: 'AHA/Red Cross 2024', wave: 0 });
+  bye: 'กล้วยทอดฟรีถุงนึงนะลูก', tip: 'น้ำก๊อกไหล 20 นาที แล้วค่อยไป รพ.', ref: 'AHA/Red Cross 2024', wave: 0 });
 add('nose', 4, 1, 'a', 'home', 'ann', 'น้องภูมิ', 8, look('1 bowl black', 'tee #ffcf4a heart #e8344e', 'shorts #4a8fd6', 'bare', { age: 'kid' }), {
   tag: 'เลือดกำเดา', st: { lie: 'stand', face: { eyes: 'wide', mouth: 'o', blood: 1, brow: 'worry' } }, say: 'เลือดกำเดาไหล แม่บอกให้แหงนหน้าไว้',
   steps: [{ ok: ['pinch', 'ก้มหน้า บีบจมูก'], no: [['headback', 'แหงนหน้า', 'เลือดลงคอ เดี๋ยวอ้วกเป็นเลือดค่ะ'], ['tissue', 'ทิชชูยัดจมูก', 'ตอนดึงออก เลือดมาอีกรอบค่ะ'], ['legs', 'นอนราบ', 'ลงคอเหมือนกันค่ะ']], act: ['press', { at: 'nose', dy: 1, sec: 3, hint: 'บีบปีกจมูกค้างไว้', time: 'ของจริง 10-15 นาที' }], then: { face: { eyes: 'open', mouth: 'smile' } } }],
