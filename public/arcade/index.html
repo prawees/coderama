@@ -6,7 +6,8 @@
 <meta name="claude:search" content="เวรแมว is a pixel-art arcade of three short Thai medical games with cats, forked from Code Rama. โยนเคส: fling patient cats to the right hospital department. ลายมือหมอ: read ten scribbled orders before morning, or write your own and see what the pharmacist cat makes of them. แมวเฉพาะทาง: six microgames and four questions that tell you which of 25 specialty cats you are.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1a1c2c">
-<meta name="description" content="อยู่เวรดึกกับแมวกันเถอะ">
+<meta name="description" content="อยู่เวรดึกกับแมวกันเถอะ เกมแมวสั้น ๆ ของ นศพ. consult ให้ถูกแผนก อ่านลายมือหมอให้ออก แล้วมาดูว่าเราเป็นแมวแผนกไหน เล่นฟรี ไม่ต้องโหลด">
+<link rel="canonical" href="https://xn--y3cdlc5ji.prawees.com/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="เวรแมว by Code Rama">
 <meta property="og:description" content="อยู่เวรดึกกับแมวกันเถอะ">
@@ -17,10 +18,13 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
+<meta name="apple-mobile-web-app-title" content="เวรแมว">
 <link rel="stylesheet" href="fonts/font.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<!-- the game is drawn on a canvas, so this is all that a search engine or a screen reader gets to read of it -->
+<div class="sr"><h1>เวรแมว by Code Rama</h1><p>อยู่เวรดึกกับแมวกันเถอะ เกมแมวสั้น ๆ ของนักศึกษาแพทย์ มีสามเกม โยนเคส consult ให้ถูกแผนก ลายมือหมอ อ่านใบสั่งยาให้ออก และแมวเฉพาะทาง เราเป็นแมวแผนกไหน เล่นฟรี ไม่ต้องโหลด</p></div>
 <main id="stage" aria-label="เวรแมว by Code Rama"></main>
 <div id="live" class="sr" aria-live="polite"></div>
 <div id="sheet" class="sheet" role="dialog" aria-modal="true" aria-label="อวดผล" hidden>
@@ -34,7 +38,14 @@
   </div>
 </div>
 <claude-header class="corner"></claude-header>
-<noscript>เกมนี้ต้องเปิด JavaScript ก่อนนะ</noscript>
+<div id="load"><img src="icon.png" alt=""><b>กำลังปลุกแมว</b><button hidden onclick="location.reload()">ลองใหม่</button></div>
+<noscript><style>#load { display: none; }</style>เกมนี้ต้องเปิด JavaScript ก่อนนะ</noscript>
+<script>
+// #load is up until the game is. If a file gets lost on the way the game cannot start: say so and offer to try again
+const lost = t => { const q = document.getElementById('load'); if (document.body.classList.contains('ready')) return; q.querySelector('b').textContent = t; q.querySelector('button').hidden = false; };
+addEventListener('error', e => { const s = e.target; if (!s || s.tagName !== 'SCRIPT') return; if (!s.async) return lost('โหลดมาไม่ครบ'); setTimeout(() => { const n = document.createElement('script'); n.src = s.src; document.body.append(n); }, 3000); }, true);
+setTimeout(lost, 12000, 'เน็ตช้านิดนึง');
+</script>
 <script src="art/staff.js"></script>
 <script src="js/art.js"></script>
 <script src="js/engine.js"></script>
@@ -46,7 +57,7 @@
 <script src="data/drugs.js"></script>
 <script src="data/orders.js"></script>
 <script src="data/pen.js"></script>
-<script src="data/reader-weights.js"></script>
+<script src="data/reader-weights.js" async></script><!-- the biggest file, and only one game needs it, so nobody waits for it -->
 <script src="js/reader.js"></script>
 <script src="js/yon.js"></script>
 <script src="js/hard.js"></script>

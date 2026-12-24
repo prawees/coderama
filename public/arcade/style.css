@@ -9,6 +9,14 @@ canvas { display: block; image-rendering: pixelated; -webkit-font-smoothing: ant
 #px.soft { image-rendering: auto; }
 #ink { position: absolute; inset: 0; pointer-events: none; image-rendering: auto; visibility: hidden; }
 #ink.on { visibility: visible; }
+/* while the files are on their way. A fast phone never sees it */
+#load { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 20px; line-height: 1.2; color: var(--gold); animation: show .2s .4s both; }
+.ready #load { display: none; }
+#load img { width: 112px; image-rendering: pixelated; animation: hop .9s infinite; }
+#load button { min-height: 52px; padding: 6px 26px 10px; border: 4px solid var(--k); background: var(--gold); color: var(--k); font: bold 28px/1.2 'Rama Pixel', sans-serif; box-shadow: inset 0 4px #fff0b3, inset 0 -6px #d6931c; }
+@keyframes show { from { opacity: 0; } }
+@keyframes hop { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(-12px); } }
+@media (prefers-reduced-motion: reduce) { #load img { animation: none; } }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .sheet[hidden] { display: none; }
 .sheet { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; padding: 10px 12px; background: #12142a; overflow: auto; -webkit-font-smoothing: antialiased; }
@@ -16,6 +24,7 @@ canvas { display: block; image-rendering: pixelated; -webkit-font-smoothing: ant
 .sheet > div { width: min(350px, 100%); display: grid; gap: 9px; justify-items: stretch; text-align: center; }
 /* as large as the screen allows, always 9:16. user-select: none stops iPhones from picking out the text in the picture instead of offering to save it */
 .sheet img { display: block; margin: auto; width: max(150px, min(100%, calc((100dvh - 238px) * .5625))); aspect-ratio: 9 / 16; image-rendering: pixelated; border: 4px solid var(--k); outline: 2px solid #41508c; -webkit-touch-callout: default; user-select: none; -webkit-user-select: none; }
+.sheet.full img { position: fixed; inset: 0; z-index: 1; width: 100%; height: 100%; aspect-ratio: auto; object-fit: contain; border: 0; outline: 0; background: #12142a; }
 .sheet p { margin: 0; font-size: 14px; line-height: 20px; color: #b9c4e4; min-height: 20px; }
 .sheet .row { display: flex; gap: 10px; }
 .sheet .top { align-items: center; justify-content: space-between; text-align: left; }

@@ -1,10 +1,17 @@
 # The game is plain files. Art and fonts may be kept for a week; code and text are checked for changes on every visit,
-# so an edit to data/cases.js reaches players straight away.
+# so an edit to data/cases.js reaches players straight away. The live index.html asks for them with ?v=<version> (see README):
+# what is behind such an address never changes, so a phone keeps it and the next visit starts at once.
 DirectoryIndex index.html
 Options -Indexes
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{QUERY_STRING} ^v=[0-9a-f]+$
+  RewriteRule \.(js|css)$ - [E=KEEP:1]
+</IfModule>
 <IfModule mod_headers.c>
   <FilesMatch "\.(html|js|css|md)$">
     Header set Cache-Control "no-cache"
+    Header set Cache-Control "public, max-age=31536000, immutable" env=KEEP
   </FilesMatch>
   <FilesMatch "\.(png|woff2|ttf)$">
     Header set Cache-Control "public, max-age=604800"

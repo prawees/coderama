@@ -5,12 +5,13 @@ const WM = window.WM, G = WM.G, C = G.C, K = C.K, cat = WM.cat;
 const parse = () => { const h = location.hash.slice(1), k = h.indexOf('-'); return k < 0 ? [h, ''] : [h.slice(0, k), h.slice(k + 1)]; };
 const known = h => Object.keys(WM.scenes).includes(h);
 WM.route = first => { const [h, arg] = parse(); WM.go(known(h) ? h : 'hub', arg, first); };
-addEventListener('hashchange', () => { const [h, arg] = parse(), to = h || 'hub'; if (known(to) && (to !== G.name || arg)) WM.go(to, arg); });
+/* the phone's back button closes the share page first, and turns a run into a pause: strokes from the edge of the screen go back by accident */
+addEventListener('hashchange', () => { const [h, arg] = parse(), to = h || 'hub'; if (!known(to) || to === G.name && !arg) return; if (to === 'hub' && (WM.unshare() || G.wait())) { history.pushState(null, '', '#' + G.name); return; } WM.go(to, arg); });
 
 /* hospital loudspeaker. Add your own: one line each, deadpan, nobody gets hurt */
 WM.NEWS = [
   'ใครลืมแมวไว้ที่ ER กรุณามารับด้วยค่ะ', 'ลิฟต์ตัวที่สองใช้ได้แล้ว ตัวที่หนึ่งเสียแทน', 'คุณหมอเจ้าของรองเท้าข้างซ้าย กรุณาติดต่อห้องผ่าตัด 3', 'กาแฟหน้าตึกหมดแล้วค่ะ ขอให้โชคดี',
-  'แมวส้มไม่ใช่หมอ กรุณาอย่าปรึกษาเคสกับน้องค่ะ', 'ใครหยิบหมอนไปจากห้องพักแพทย์ กล้องเห็นนะคะ', 'ใบแล็บที่คุณหมอหาอยู่ แมวนอนทับอยู่ค่ะ', 'ข้าวกล่องที่หายจากตู้เย็น เจ้าของรู้แล้วนะคะว่าใครกิน',
+  'แมวส้มไม่ใช่หมอ กรุณาอย่า consult น้องค่ะ', 'ใครหยิบหมอนไปจากห้องพักแพทย์ กล้องเห็นนะคะ', 'ใบแล็บที่คุณหมอหาอยู่ แมวนอนทับอยู่ค่ะ', 'ข้าวกล่องที่หายจากตู้เย็น เจ้าของรู้แล้วนะคะว่าใครกิน',
   'ปากกาที่ยืมไปเมื่อปี 1 คืนได้แล้วนะคะ', 'ประชุมบ่ายโมงเลื่อนเป็นบ่ายสอง แล้วก็เลื่อนเป็นพรุ่งนี้ค่ะ', 'ห้ามพูดว่า “เวรนี้เงียบจัง” ใครพูดต้องอยู่เวรแทนเพื่อน', 'น้องแมวบนเครื่องถ่ายเอกสาร ลงมาก่อนลูก', 'ล้อเล่นทุกแผนกเท่ากันนะคะ ตัวจริงใจดีกว่านี้เยอะ'];
 /* and one for whoever is stuck here over the new year, Bangkok time */
 const eve = new Date(Date.now() + 7 * 36e5), NEWYEAR = eve.getUTCMonth() === 11 ? eve.getUTCDate() > 19 : eve.getUTCMonth() === 0 && eve.getUTCDate() < 5;
@@ -19,7 +20,7 @@ if (NEWYEAR) WM.NEWS.push('ใครอยู่เวรปีใหม่ แ�
 const PARTY = eve.getUTCMonth() === 11 ? eve.getUTCDate() === 31 && eve.getUTCHours() > 17 : eve.getUTCMonth() === 0 && eve.getUTCDate() === 1 && eve.getUTCHours() < 6;
 
 const GAMES = [
-  { id: 'yon', th: 'โยนเคส', sub: ['เคสนี้แผนกไหน', 'แผนกไหนดี'], c: '#cf3d51', d: '#8f2436',
+  { id: 'yon', th: 'โยนเคส', sub: ['consult ใครดี', 'แผนกไหนดี'], c: '#cf3d51', d: '#8f2436',
     /* two departments playing catch with the patient, who is having a lovely time */
     art: (x, y, t, w, h) => {
       const T = .95, n = Math.floor(t / T), f = t / T % 1, toR = n % 2 === 0, u = toR ? f : 1 - f, arc = 4 * f * (1 - f), rest = y + h - 20, up = Math.min(24, h - 34), give = (near, at) => Math.round(near ? (at < .12 ? 3 - at * 40 : at < .3 ? -2 : 0) : 0), L = WM.palms || (WM.palms = [WM.palm('manee', '#3fae9a', '#2b8577'), WM.palm('konja', '#f7f9ff', '#c8d1e6')]);
@@ -27,10 +28,10 @@ const GAMES = [
       G.img(L[0], x - 1, y + h - 15 + l); G.img(L[1], x + w - 23, y + h - 15 + r, { flip: true });
       G.img(cat({ coat: 'orange', pose: 'ball' }), x + 13 + (w - 26) * u - 13, rest - 13 - up * arc + (f < .1 || late < .1 ? 1 : 0), { r: (toR ? 1 : -1) * (f - .5) * 1.1 * arc });
     },
-    stat: () => { const v = WM.save.get('yon'); return v && v.day === WM.day() ? [`วันนี้ได้ ${v.marks.filter(m => m === 1).length}/12`, 1] : ['วันนี้มี 12 เคส', 0]; } },
+    stat: () => { const v = WM.save.get('yon'), r = WM.save.get('yonRun'), d = WM.day(); return v && v.day === d ? [`วันนี้ได้ ${v.marks.filter(m => m === 1).length}/12`, 1] : r && r.day === d ? [`ค้างไว้ ${r.marks.length}/12`, 0] : ['วันนี้มี 12 เคส', 0]; } },
   { id: 'laimue', th: 'ลายมือหมอ', sub: ['อ่านให้ออกก่อนเช้า', 'อ่านออกไหม'], c: '#3572b6', d: '#1f4a7e',
     art: (x, y, t, w, h) => { G.box(x + 1, y + 7, 44, 47, '#fdfdf6', { lo: '#dfe0d2' }); G.rect(x + 2, y + 8, 42, 6, '#d5e6fa'); const n = Math.floor((t * 26) % 74); for (let i = 0; i < Math.min(n, 48); i++) { const q = i / 48; G.rect(x + 6 + q * 33, y + 30 + Math.sin(i * .62) * 7 * (1 - q * .7), 2, 2, '#1c2f86'); } G.img(cat({ coat: 'silver', face: ['glasses'], pose: 'head', eyes: n > 50 ? 'dizzy' : 'side', mouth: n > 50 ? 'o' : 'flat' }), x + w - 44, y + Math.min(11, h - 40)); },
-    stat: () => { const v = WM.save.get('rd'); return v && v.day === WM.day() ? [`คืนนี้ได้ ${v.pts}/100`, 1] : ['คืนนี้มี 10 ใบ', 0]; } },
+    stat: () => { const v = WM.save.get('rd'), r = WM.save.get('rdRun'), d = WM.day(); return v && v.day === d ? [`คืนนี้ได้ ${v.pts}/100`, 1] : r && r.day === d ? [`ค้างไว้ ${r.got.length}/10`, 0] : ['คืนนี้มี 10 ใบ', 0]; } },
   { id: 'chapo', th: 'แมวเฉพาะทาง', sub: ['เราเป็นแมวแผนกไหน', 'เป็นแมวแผนกไหน', 'แมวแผนกไหน'], c: '#7a5ec2', d: '#4b368a',
     art: (x, y, t, w) => { const L = ['ortho', 'cardio', 'ped', 'uro', 'ob', 'gi', 'skin', 'prevent', 'surg', 'neuro'], n = L.length, i = Math.floor(t / 1.6) % n, f = Math.min(1, (t / 1.6 % 1) * 5), pop = id => { const c = WM.SPECS[id].cat; return cat(Object.assign({}, c)); }; G.img(pop(L[(i + 1) % n]), x + w - 49, y - 3); G.img(pop(L[i]), x - 1, y - 3 + (1 - G.ease.back(f)) * 14); },
     stat: () => { const n = Object.keys(WM.save.get('cats', {})).length, all = Object.keys(WM.SPECS).length; return n ? [`เจอแล้ว ${n}/${all} ตัว`, 1] : [`มีแมว ${all} ตัว`, 0]; } }];

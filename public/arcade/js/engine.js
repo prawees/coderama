@@ -32,38 +32,44 @@ addEventListener('resize', resize);
 
 /* ---------- input ---------- */
 const P = G.ptr = { x: 0, y: 0, down: false, id: null, tr: [] };
-let btns = [], hot = null, hotAt = 0;
+let btns = [], hot = null;
 const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / G.css, (e.clientY - r.top) / G.css]; };
 const hit = (x, y) => { for (let i = btns.length - 1; i >= 0; i--) { const b = btns[i]; if (x >= b.x - 2 && x < b.x + b.w + 2 && y >= b.y - 2 && y < b.y + b.h + 2) return b; } };
 /* a phone starts sound only on certain events, and iPhones want the finger lifted. touchstart is cancelled so that a stroke from the very edge is not
    taken for the back gesture */
 for (const n of ['pointerup', 'touchend', 'click']) addEventListener(n, () => WM.A.unlock(), true);
 stage.addEventListener('touchstart', e => e.cancelable && e.preventDefault(), { passive: false });
-/* a game with a clock waits when the phone shows something else, and goes on when you touch it */
-let held = false; document.addEventListener('visibilitychange', () => { if (!document.hidden || !G.scene || !G.scene.timed || !G.scene.timed()) return; if (P.id !== null && !hot && G.scene.up) G.scene.up(P.x, P.y, 0, 0); P.id = null; P.down = false; hot = null; held = true; });
+/* A run waits when the phone shows something else, and when you touch the house or go back, which also happens by accident. The page that covers it
+   hides the question. What a scene says about its run: timed() there is one, again() what starts it over (nothing if that would be unfair),
+   kept() leaving it loses nothing, drop() lets go of whatever the finger was holding without throwing it. held: false, 1 waiting, or the time it goes on */
+let held = false; const drop = () => { if (P.id !== null && !hot && G.scene) (G.scene.drop || G.scene.up || (() => {}))(P.x, P.y, 0, 0); P.id = null; P.down = false; hot = null; };
+G.wait = () => { if (held === 1 || G.wipe || !G.scene || !G.scene.timed || !G.scene.timed()) return false; drop(); held = 1; WM.A.hush(true); return true; };
+const goOn = () => { held = performance.now() + 1200; };
+/* stale() = this page was left open and shows an earlier day. Whoever comes back to it gets the new shift, unless the share page is still open */
+document.addEventListener('visibilitychange', () => { if (document.hidden) G.wait(); else if (G.scene && G.scene.stale && G.scene.stale() && document.getElementById('sheet').hidden) WM.go(G.name); });
 stage.addEventListener('pointerdown', e => {
-  if (held) { e.preventDefault(); held = false; WM.A.sfx.tap(); return; }
-  if (P.id !== null) { if (G.scene && G.scene.extra) G.scene.extra(...pos(e)); return; } e.preventDefault(); WM.A.unlock(); P.id = e.pointerId; try { stage.setPointerCapture(e.pointerId); } catch (_) {}
+  if (P.id !== null) { if (!held && G.scene && G.scene.extra) G.scene.extra(...pos(e)); return; } e.preventDefault(); WM.A.unlock(); P.id = e.pointerId; try { stage.setPointerCapture(e.pointerId); } catch (_) {}
   const [x, y] = pos(e); P.x = x; P.y = y; P.down = true; P.tr = [[performance.now(), x, y]];
-  if (G.wipe) return; const b = hit(x, y); if (b) { hot = b.id; hotAt = G.t; WM.A.sfx.tap(); return; }
-  G.scene && G.scene.down && G.scene.down(x, y);
+  if (G.wipe) return; const b = hit(x, y); if (b) { hot = b.id; WM.A.sfx.tap(); return; }
+  !held && G.scene && G.scene.down && G.scene.down(x, y);
 });
 stage.addEventListener('pointermove', e => {
   if (e.pointerId !== P.id) return;
-  for (const q of (e.getCoalescedEvents ? e.getCoalescedEvents() : []).concat(e)) { const [x, y] = pos(q); P.x = x; P.y = y; if (!hot && G.scene && G.scene.move) G.scene.move(x, y); }
+  for (const q of (e.getCoalescedEvents ? e.getCoalescedEvents() : []).concat(e)) { const [x, y] = pos(q); P.x = x; P.y = y; if (!hot && !held && G.scene && G.scene.move) G.scene.move(x, y); }
   P.tr.push([performance.now(), P.x, P.y]); if (P.tr.length > 12) P.tr.shift();
 });
 const up = e => {
   if (e.pointerId !== P.id) return; P.id = null; P.down = false; const h = hot; hot = null;
   if (h) { const b = hit(P.x, P.y); if (b && b.id === h && e.type !== 'pointercancel') { G.tapped = true; b.cb(); } return; }
+  if (held) return; if (e.type === 'pointercancel' && G.scene && G.scene.drop) return G.scene.drop();   // the phone took the stroke for itself, so nobody meant to throw
   const n = performance.now(), a = P.tr.find(q => n - q[0] < 110) || P.tr[0], dt = Math.max(16, n - a[0]) / 1000;
   G.scene && G.scene.up && G.scene.up(P.x, P.y, (P.x - a[1]) / dt, (P.y - a[2]) / dt);
 };
 stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
 addEventListener('keydown', e => {
-  if (e.repeat || e.metaKey || e.ctrlKey || G.wipe || document.querySelector('.sheet:not([hidden])')) return; WM.A.unlock(); if (held) { held = false; if (e.key !== 'Escape') return; }
+  if (e.repeat || e.metaKey || e.ctrlKey || G.wipe || document.querySelector('.sheet:not([hidden])')) return; WM.A.unlock(); if (held > 1) return; if (held && e.key === 'Escape') return goOn();
   if ((e.key === 'Enter' || e.key === ' ') && btns.some(b => b.main)) { e.preventDefault(); WM.A.sfx.tap(); btns.filter(b => b.main).pop().cb(); return; }
-  if (e.key === 'Escape' && G.name !== 'hub') { WM.go('hub'); return; }
+  if (held) return; if (e.key === 'Escape' && G.name !== 'hub') { G.wait() || WM.go('hub'); return; }
   if (G.scene && G.scene.key && G.scene.key(e.key, e.code)) e.preventDefault();
 });
 
@@ -257,7 +263,7 @@ const trail = (from, name) => {
   if (location.hash !== '#' + name) history[from === 'hub' && !over ? 'pushState' : 'replaceState'](null, '', '#' + name); if (from === 'hub') over = true;
 };
 WM.go = (name, arg, instant) => {
-  const sw = () => { G.clear(); if (G.scene && G.scene.exit) G.scene.exit(); G.crisp(null); const from = G.name; G.name = name; btns = []; hot = null; held = false; G.scene = WM.scenes[name](arg); document.title = G.scene.title || 'เวรแมว by Code Rama'; if (!arg) { try { trail(from, name); } catch (_) {} } };
+  const sw = () => { G.clear(); if (G.scene && G.scene.exit) G.scene.exit(); G.crisp(null); const from = G.name; G.name = name; btns = []; hot = null; held = false; WM.A.hush(false); G.scene = WM.scenes[name](arg); document.title = G.scene.title || 'เวรแมว by Code Rama'; if (!arg) { try { trail(from, name); } catch (_) {} } };
   if (instant || calm) { sw(); return; } if (G.wipe) return; ink.classList.remove('on'); WM.A.sfx.curtain(); G.wipe = { t: 0, sw, done: false };
 };
 function curtain(k) { const w = Math.ceil(G.W / 2 * k); for (const side of [0, 1]) { const x0 = side ? G.W - w : 0; G.rect(x0, 0, w, G.H, '#e9eefb'); for (let i = 0; i < w; i += 10) { const x = side ? x0 + i : w - i - 10; G.rect(x, 0, 3, G.H, '#cbd6ee'); G.rect(x + 3, 0, 2, G.H, '#fff'); } G.rect(side ? x0 : w - 1, 0, 1, G.H, K); } G.rect(0, 0, G.W, 3, '#8d99b8'); }
@@ -265,7 +271,7 @@ function curtain(k) { const w = Math.ceil(G.W / 2 * k); for (const side of [0, 1
 let last = 0;
 function frame(n) {
   requestAnimationFrame(frame); let dt = Math.min(.05, (n - last) / 1000 || 0); last = n;
-  if (held) dt = 0; else if (stop > 0) { stop -= dt; dt = 0; } G.dt = dt; G.t += dt; G.tapped = false;
+  if (held > 1 && performance.now() > held) { held = false; WM.A.hush(false); WM.A.sfx.bell(); } if (held) dt = 0; else if (stop > 0) { stop -= dt; dt = 0; } G.dt = dt; G.t += dt; G.tapped = false;
   if (G.wipe) { G.wipe.t += Math.min(.05, dt || .016); if (G.wipe.t > .24 && !G.wipe.done) { G.wipe.done = true; G.wipe.sw(); } if (G.wipe.t > .5) G.wipe = null; }
   if (!G.scene) return; if (!held && (!G.wipe || G.wipe.done)) G.scene.update && G.scene.update(dt); btns = [];
   shake *= Math.pow(.0009, dt); if (shake < .4) shake = 0; g.setTransform(R, 0, 0, R, 0, 0);
@@ -275,11 +281,19 @@ function frame(n) {
   if (G.scene.over) G.scene.over(g);
   if (flash) { flash.l -= dt; if (flash.l <= 0) flash = null; else { g.globalAlpha = flash.l / flash.m * .7; G.rect(-9, -9, G.W + 18, G.H + 18, flash.c); g.globalAlpha = 1; } }
   g.setTransform(R, 0, 0, R, 0, 0);
-  if (held) { btns = []; G.crisp(null); const y = Math.round(G.H * .42); G.rect(0, 0, G.W, G.H, '#1d2350'); G.img(WM.cat({ coat: 'orange', pose: 'loaf', eyes: 'shut' }), G.W / 2 - 46, y - 104, { s: 2 }); G.txt('พักก่อน', G.W / 2, y + 38, { al: 'c', b: true, s: 2, c: G.C.gold, o: K }); G.txt('แมวเฝ้าเวรให้อยู่', G.W / 2, y + 62, { al: 'c', c: '#fff' }); if (n % 1000 < 650) G.txt('แตะเพื่อเล่นต่อ', G.W / 2, y + 92, { al: 'c', c: '#c9d6ff' }); }
+  if (held && !(G.wipe && G.wipe.done)) rest();
   if (G.wipe) curtain(G.wipe.done ? 1 - G.ease.io((G.wipe.t - .24) / .26) : G.ease.out(G.wipe.t / .24));
 }
+/** the page over a run that waits. After เล่นต่อ it counts down, so nobody is thrown back in with the clock running */
+const rest = () => {
+  const W = G.W, H = G.H, left = held > 1 ? Math.ceil((held - performance.now()) / 400) : 0, y = Math.round(H * .39); btns = []; G.crisp(null); G.rect(0, 0, W, H, '#1d2350'); for (let i = 0; i < H + 20; i += 24) for (let x = -10; x < W; x += 24) WM.paw(x + (i / 24 & 1 ? 12 : 0), i, 'rgba(255,255,255,.035)');
+  G.img(WM.cat({ coat: 'orange', pose: 'loaf', eyes: left ? left > 1 ? 'open' : 'wow' : 'shut' }), W / 2 - 46, y - 106, { s: 2 }); if (left) { G.txt(String(Math.max(1, left)), W / 2, y + 78, { al: 'c', b: true, s: 4, c: G.C.gold, o: K, sh: K }); return; }
+  const again = G.scene.again && G.scene.again(), kept = G.scene.kept && G.scene.kept(), half = (W - 22) / 2, say = kept ? 'เก็บไว้ให้แล้ว กลับมาต่อได้' : 'ถ้ากลับเมนู รอบนี้จะหายนะ', out = () => WM.go('hub'); G.txt('พักก่อน', W / 2, y + 41, { al: 'c', b: true, s: 2, c: G.C.gold, o: K }); G.txt('แมวเฝ้าเวรให้อยู่', W / 2, y + 62, { al: 'c', b: true, c: '#fff' }); G.muteBtn();
+  G.btn('on', 8, y + 78, W - 16, 32, 'เล่นต่อ', goOn, { main: true }); if (again) { G.btn('over', 8, y + 121, half, 24, 'เริ่มใหม่', () => { held = false; WM.A.hush(false); G.clear(); again(); }, { skin: 'white', b: false }); G.btn('out', 14 + half, y + 121, half, 24, 'กลับเมนู', out, { skin: 'dark', b: false }); } else G.btn('out', 8, y + 121, W - 16, 24, 'กลับเมนู', out, { skin: 'dark', b: false });
+  G.txt(say, W / 2, y + 164, { al: 'c', b: true, c: '#dfe6ff', s: G.tw(say, 1) <= W - 10 ? 1 : G.sm });
+};
 /** small round-corner icon buttons shared by every game */
-G.homeBtn = () => { G.btn('home', 4, 4, 20, 18, '', () => WM.go('hub'), { skin: 'white', icon: (x, y) => { for (let i = 0; i < 4; i++) G.rect(x + 9 - i, y + 5 + i, 2 + i * 2, 1, K); G.rect(x + 6, y + 9, 8, 5, K); G.rect(x + 9, y + 11, 2, 3, '#fff'); } }); };
+G.homeBtn = () => { G.btn('home', 4, 4, 20, 18, '', () => { G.wait() || WM.go('hub'); }, { skin: 'white', icon: (x, y) => { for (let i = 0; i < 4; i++) G.rect(x + 9 - i, y + 5 + i, 2 + i * 2, 1, K); G.rect(x + 6, y + 9, 8, 5, K); G.rect(x + 9, y + 11, 2, 3, '#fff'); } }); };
 G.muteBtn = () => { G.btn('mute', G.W - 24, 4, 20, 18, '', () => WM.A.toggle(), { skin: 'white', icon: (x, y) => { G.rect(x + 4, y + 7, 3, 4, K); G.rect(x + 7, y + 6, 1, 6, K); G.rect(x + 8, y + 5, 1, 8, K); if (WM.A.on) { G.rect(x + 11, y + 7, 1, 4, K); G.rect(x + 13, y + 6, 1, 6, K); G.rect(x + 15, y + 5, 1, 8, K); } else for (let i = 0; i < 5; i++) { G.rect(x + 11 + i, y + 7 + i, 1, 1, '#d9475a'); G.rect(x + 15 - i, y + 7 + i, 1, 1, '#d9475a'); } } }); };
 WM.boot = async () => { resize(); try { await Promise.all([document.fonts.load("14px 'Rama Pixel'", 'กA'), document.fonts.load("bold 14px 'Rama Pixel'", 'กA'), staff.decode ? staff.decode() : 0]); } catch (_) {} mc.clear(); wc.clear(); dots.clear(); done.clear(); WM.route(true); document.body.classList.add('ready'); requestAnimationFrame(frame); };
 })();

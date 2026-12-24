@@ -92,9 +92,21 @@ fonts/                Rama Pixel, a Thai pixel font derived from Chakra Petch
 
 A game is a scene: `WM.scenes.name = arg => ({ title, update(dt), draw(), down(x, y), move(x, y), up(x, y) })`. Draw with `G.txt`, `G.box`, `G.btn`, `G.img`, and use `G.lines` for anything that wraps: it nudges a line sideways when Thai marks would run into the line above. The canvas is about 180 to 260 pixels wide and 300 to 460 tall, scaled up by whole pixels (a small laptop window is the exception: under 2x it scales freely, so the game fills the height), so lay things out from `G.W` and `G.H`.
 
-If a scene has a clock, give it `timed()` too: true while time matters. When the player leaves the page, the engine stops that clock, shows a sleeping cat and waits for a touch before going on. The phone's back button returns to the front page.
+If a scene has a clock, give it `timed()` too: true while a run is on. When the player leaves the page, touches the house or goes back, the engine stops that clock and covers the run with a sleeping cat, who offers to go on (after a count of three), start over or leave. Three more functions tell the cat what to say: `again()` returns what starts the run over, or nothing where that would be unfair, `kept()` is true when leaving loses nothing, and `drop()` lets go of whatever the finger was holding without throwing it. A second press of the phone's back button leaves for the front page.
+
+The day's twelve cases and the night's ten orders are saved after every answer, so a player can put the phone away and go on later the same day. The day turns at midnight in Bangkok. A shift that ends after midnight still counts for the day it began, and a page that was left open until the next day opens the new shift when the player comes back to it: a scene with something daily on it says so with `stale()`.
 
 A microgame is one object in `js/micro.js` with `init`, `draw`, `score`, `note` and whichever of `tick`, `down`, `move`, `up` it needs. Adding one takes about ten lines.
+
+### Putting it up
+
+Copy the files. If phones should keep them between visits, write the version into `index.html` and put that file up last, once the others are in place:
+
+```
+sed -i -E 's#(src|href)="((js|data|art|fonts)/[^"]+|style\.css)"#\1="\2?v=VERSION"#g' index.html
+```
+
+`VERSION` is the commit, in hex. `.htaccess` lets a phone keep anything asked for that way. Without this step the game is the same, only every visit fetches every file again.
 
 ## The cat that reads
 

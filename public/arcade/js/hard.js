@@ -2,7 +2,7 @@
    and instead of เมด and ศัลย์ the services you would really have to phone. Every few patients some of the stalls change hands.
    Link: #hard. The departments and their cases are in data/wards.js. */
 (() => {
-const WM = window.WM, G = WM.G, C = G.C, K = C.K, E = G.ease, D = WM.DEPTS, PU = WM.punch, { headOf, nameOf, refuse, missPage, missed, hater } = WM.toss;
+const WM = window.WM, G = WM.G, C = G.C, K = C.K, E = G.ease, D = WM.DEPTS, PU = WM.punch, { headOf, nameOf, refuse, missPage, missed, hater, sorted, unseen } = WM.toss;
 const START = 60, SWAP = 6, SIDE = ['L0', 'R0', 'L1', 'R1', 'L2', 'R2', 'L3', 'R3', 'L4', 'R4'], BIG = ['ortho', 'ob', 'ped', 'surg', 'eye', 'ent', 'psy', 'skin'], SMALL = Object.keys(D).filter(d => !BIG.includes(d) && !['med', 'er', 'home'].includes(d));
 /* there is no general เมด here, so its cases go to the service that would take them */
 const POOL = {}; for (const d in WM.CASES) for (const c of WM.CASES[d]) { const to = c.sub || (d === 'med' ? c.ok[0] : d); (POOL[to] = POOL[to] || []).push(Object.assign({}, c, { to, hard: 1, ok: [...(c.ok || []), c.sub ? d : 0].filter(k => k && k !== 'med' && k !== to) })); }
@@ -14,7 +14,7 @@ const toldFit = (dx, n, w, h) => { const M = fitIn(dx, true, w, 17), two = M.L.l
 const R = n => (Math.random() * n) | 0, mix = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = R(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 WM.scenes.hard = () => {
-  let phase = 'intro', since = G.t, slots = {}, shut = {}, swap = {}, pts = [null, null], sel = 0, lives = 3, clock = START, used = 0, score = 0, combo = 0, hate = {}, miss = [], recent = [], selfs = [], mood = {}, quip = 0, drag = null, hot = null, banner = null, over = null, res = null, page = 0, teach = 0;
+  let phase = 'intro', since = G.t, slots = {}, shut = {}, swap = {}, pts = [null, null], sel = 0, lives = 3, clock = START, used = 0, score = 0, combo = 0, hate = {}, miss = [], log = [], recent = [], selfs = [], mood = {}, quip = 0, drag = null, hot = null, banner = null, over = null, res = null, page = 0, teach = 0;
   const s = { title: 'โหมดยากสุดสุด | เวรแมว' };
 
   /* ---------- layout ---------- */
@@ -30,12 +30,12 @@ WM.scenes.hard = () => {
 
   /* ---------- flow ---------- */
   const begin = () => {
-    phase = 'play'; since = G.t; lives = 3; clock = START; used = score = combo = 0; hate = {}; miss = []; recent = []; selfs = []; mood = {}; swap = {}; banner = over = res = drag = hot = null; page = 0; sel = 0; teach = WM.save.get('hardSeen') ? 0 : 2;
+    phase = 'play'; since = G.t; lives = 3; clock = START; used = score = combo = 0; hate = {}; miss = []; log = []; recent = []; selfs = []; mood = {}; swap = {}; banner = over = res = drag = hot = null; page = 0; sel = 0; teach = WM.save.get('hardSeen') ? 0 : 2;
     const ds = mix([...mix(BIG).slice(0, 4), ...mix(SMALL).slice(0, 6)]); slots = { UP: 'er', DN: 'home' }; SIDE.forEach((k, i) => { slots[k] = ds[i]; shut[k] = -i * .05; }); pts = [null, null]; deal(0, .25); deal(1, .6); WM.A.music('rush'); WM.A.rate = 1.05; WM.A.sfx.open();
   };
   const deal = (j, wait = 0) => {
     const o = pts[1 - j], no = o ? o.c.to : '', L = []; for (const d of board()) if (d !== no) L.push(d, d, d, d); for (let i = 0; i < 6; i++) no !== 'er' && L.push('er'); for (let i = 0; i < 5; i++) no !== 'home' && L.push('home');
-    let c, n = 0; do { const P = POOL[L[R(L.length)]]; c = P[R(P.length)]; } while (recent.includes(c.q) && n++ < 60); recent.push(c.q); if (recent.length > 90) recent.shift(); const g = geo(), full = Math.max(9, 18 - score * .22);
+    let P, n = 0; do P = POOL[L[R(L.length)]]; while (P.every(q => recent.includes(q.q)) && n++ < 20); const c = unseen(P, recent); recent.push(c.q); if (recent.length > 90) recent.shift(); const g = geo(), full = Math.max(9, 18 - score * .22);
     pts[j] = { c, coat: WM.STREET[R(WM.STREET.length)], st: 'enter', t: -wait, left: full, full, x: g.px[j], y: g.py, r: 0, k: 1 }; if (busy(sel)) sel = j; if (!wait) WM.say(c.q);
   };
   const send = (j, k) => {
@@ -44,6 +44,7 @@ WM.scenes.hard = () => {
   };
   const land = (p, j) => {
     const k = p.to, d = slots[k], a = geo().at[k];
+    log.push(Object.assign({}, p.c, { m: p.no ? 0 : 1 }));
     if (p.no) { lives--; combo = 0; hate[d] = (hate[d] || 0) + 1; miss.push(Object.assign({}, p.c, { sent: d })); mood[d] = { k: 'no', t: G.t }; p.st = 'smack'; p.t = 0; p.arm = { d, k, t: 0, n: miss.length }; WM.A.sfx.boing(); return; }
     score++; combo++; const plus = score <= 15 ? 2 : score <= 30 ? 1.5 : 1; clock = Math.min(START + 15, clock + plus); mood[d] = { k: 'yes', t: G.t }; G.pop('+' + plus, G.W / 2 + 21, 20, { at: 'clock', c: '#8de0ab', l: .6, s: G.sm, vy: -10 });
     const hw = G.tw(p.c.dx, 1, G.sm) / 2 + 4; G.pop(p.c.dx, G.cl(a.cx, hw, G.W - hw), a.dir ? a.y + a.h * .45 : a.y - 2, { at: k, c: '#fff', l: .8, s: G.sm, vy: -14 }); WM.A.sfx.ok(combo); G.buzz(12);
@@ -55,14 +56,14 @@ WM.scenes.hard = () => {
     const keep = pts.filter(p => p && p.st !== 'gone').flatMap(p => [p.c.to, ...p.c.ok]), now = board(), free = mix(SIDE.filter(k => !keep.includes(slots[k]))).slice(0, 4); if (!free.length) return; const big = now.filter(d => BIG.includes(d)).length, fresh = [...mix(SMALL.filter(d => !now.includes(d))), ...(big < 5 ? mix(BIG.filter(d => !now.includes(d))).slice(0, 2) : [])]; mix(fresh).slice(0, free.length).forEach((d, i) => { swap[free[i]] = { d, t: 0 }; });
     banner = { s: 'แผนกเปลี่ยนแล้ว!', t: G.t }; WM.A.sfx.curtain();
   };
-  const gaveUp = p => { lives--; combo = 0; miss.push(Object.assign({}, p.c, { sent: null })); p.st = 'told'; p.t = 0; p.late = 1; p.said = 'รอไม่ไหวแล้ว'; WM.A.sfx.sad(); G.buzz(60); };
+  const gaveUp = p => { lives--; combo = 0; miss.push(Object.assign({}, p.c, { sent: null })); log.push(Object.assign({}, p.c, { m: 2 })); p.st = 'told'; p.t = 0; p.late = 1; p.said = 'รอไม่ไหวแล้ว'; WM.A.sfx.sad(); G.buzz(60); };
   const stopAll = why => { over = { t: 0, s: why }; drag = hot = null; WM.A.rate = 1; WM.A.sfx.bell(); };
   const finish = () => {
     phase = 'end'; since = G.t; over = null; const worst = Object.keys(hate).sort((a, b) => hate[b] - hate[a])[0] || null, best = WM.save.get('hardBest', 0); res = { ok: score, secs: Math.round(used), worst, n: worst ? hate[worst] : 0, miss, best: Math.max(best, score), isBest: score > best && score > 0 }; WM.save.set('hardBest', res.best); WM.A.music('hub');
-    WM.say(`ส่งคนไข้ได้ ${score} ตัว`); (score >= 8 ? WM.A.sfx.fanfare : WM.A.sfx.sad)(); if (score >= 8) for (let q = 0; q < 3; q++) setTimeout(() => G.name === 'hard' && G.burst(G.W * (.25 + q * .25), 70, [C.gold, C.red, '#4a8fd6', '#46b574'], 18, 140), q * 160);
+    WM.say(`consult ถูก ${score} ตัว`); (score >= 8 ? WM.A.sfx.fanfare : WM.A.sfx.sad)(); if (score >= 8) for (let q = 0; q < 3; q++) setTimeout(() => G.name === 'hard' && G.burst(G.W * (.25 + q * .25), 70, [C.gold, C.red, '#4a8fd6', '#46b574'], 18, 140), q * 160);
   };
 
-  s.exit = () => { WM.A.rate = 1; };
+  s.exit = () => { WM.A.rate = 1; }; s.drop = () => { drag = hot = null; }; s.again = () => begin;
   s.update = dt => {
     for (const k of SIDE) { const w = swap[k]; if (w) { w.t += dt; if (w.t < .2) shut[k] = 1 - w.t / .2; else { if (slots[k] !== w.d) slots[k] = w.d; shut[k] = G.cl((w.t - .25) / .25); if (w.t > .5) { shut[k] = 1; delete swap[k]; } } } else if (phase !== 'intro') shut[k] = Math.min(1, (shut[k] === undefined ? 1 : shut[k]) + dt * 3.4); }
     selfs = selfs.filter(q => (q.t += dt) < .8); if (phase === 'end' && !page && res.worst) { const a = G.t - since - .9; if (a >= 0 && a < dt) WM.A.sfx.meow(.75, 1); } if (phase !== 'play') return;
@@ -133,7 +134,7 @@ WM.scenes.hard = () => {
   };
   s.draw = () => {
     if (phase === 'intro') return intro(); const g = geo(), W = G.W; WM.floor(-8, 0, W + 16, G.H + 8); G.rect(-8, 24, W + 16, 70, '#8a3a5c'); G.rect(-8, 93, W + 16, 1, K); SIDE.forEach(stall); door(); erDesk(); [1 - sel, sel].forEach(patient); slaps(0); slaps(1); if (phase === 'end') return end(); card(1 - sel); card(sel); hud();
-    if (teach && !over && pts[sel] && pts[sel].st === 'wait') { const y = g.at.UP.y + g.at.UP.h + 18; G.lines(['แตะแผนก', 'ที่จะส่ง'], g.cx, y, 16, { al: 'c', b: true, c: '#fff', o: '#29366f' }); }
+    if (teach && !over && pts[sel] && pts[sel].st === 'wait') { const y = g.at.UP.y + g.at.UP.h + 18; const w = G.tw('จะ consult', 1); G.lines(['แตะแผนกที่', 'จะ consult'], g.cx, y, 16, { al: 'c', b: true, c: '#fff', o: '#29366f', s: w < g.at.R0.x - g.at.L0.x - g.sw ? 1 : G.sm }); }
     const strip = (t, c, q, len) => { const k = q < .12 ? q / .12 : q > len - .12 ? (len - q) / .12 : 1, y = g.at.UP.y + 2; if (k <= 0) return; G.rect(-8, y - 14 * k, W + 16, 28 * k, K); G.rect(-8, y - 12 * k, W + 16, 24 * k, c); if (k > .8) G.txt(t, W / 2, y + 6, { al: 'c', b: true, c: '#fff', o: K, s: 4 / 3 }); };
     if (over) strip(over.s, '#b8323f', over.t, 1.2); else if (banner && G.t - banner.t < 1.25) strip(banner.s, '#29366f', G.t - banner.t, 1.25);
   };
@@ -142,21 +143,21 @@ WM.scenes.hard = () => {
   const intro = () => {
     const W = G.W, H = G.H, room = Math.max(0, H - 300), tight = H < 318, top = tight ? 15 : 24 + Math.round(room * .1); G.rect(-9, -9, W + 18, H + 18, '#5a2140'); for (let j = 0; j < 12; j++) G.rect(-9, j * 32 + (G.t * 14) % 32 - 32, W + 18, 15, '#662849'); G.homeBtn(); G.muteBtn(); if (!tight) G.txt('โยนเคส', W / 2, top + 6, { al: 'c', b: true, c: '#ffd9e1' }); const k = G.tw('ยากสุดสุด', 1) * 3 < W - 10 ? 3 : 2; G.txt('ยากสุดสุด', W / 2, top + (k === 3 ? 50 : 40), { al: 'c', b: true, s: k, c: C.gold, o: K, sh: '#b8323f' });
     const y = top + (k === 3 ? 62 : 52), L = SMALL, step = 47, off = (G.t * 26) % (L.length * step); G.rect(-9, y, W + 18, 52, '#29366f'); G.rect(-9, y, W + 18, 1, K); for (let i = 0; i < L.length; i++) { const x = ((i * step - off) % (L.length * step) + L.length * step) % (L.length * step) - step; if (x > -step && x < W) G.img(headOf(L[i]), x, y + 5 + (Math.sin(G.t * 5 + i) > 0 ? 1 : 0)); } G.rect(-9, y + 50, W + 18, 3, K);
-    let yy = y + 60 + Math.round(room * .08); const F = [['3', 'ชีวิต'], ['60', 'วินาที'], ['2', 'ตัวพร้อมกัน']], fw = (W - 24) / 3; F.forEach(([a, b], i) => { const x = 8 + i * (fw + 4); G.box(x, yy, fw, 37, '#fffdf4', { lo: '#e5dcc0' }); G.txt(a, x + fw / 2, yy + 19, { al: 'c', b: true, s: 4 / 3, c: C.red2 }); G.txt(b, x + fw / 2, yy + 32, { al: 'c', c: K, s: G.sm }); }); yy += 52; G.txt('ส่งถูก ได้เวลาเพิ่ม', W / 2, yy, { al: 'c', b: true, c: '#fff' }); yy += 8 + Math.round(room * .08);
-    WM.talk('ann', 'พี่แอน', `มี ${BIG.length + SMALL.length} แผนก จะส่งเมดอย่างเดียวไม่ได้แล้วนะคะ`, yy, { since }); G.btn('go', 8, H - 36, W - 16, 28, 'รับคนไข้', begin, { main: true, pulse: true, skin: 'gold' });
+    let yy = y + 60 + Math.round(room * .08); const F = [['3', 'ชีวิต'], ['60', 'วินาที'], ['2', 'ตัวพร้อมกัน']], fw = (W - 24) / 3; F.forEach(([a, b], i) => { const x = 8 + i * (fw + 4); G.box(x, yy, fw, 37, '#fffdf4', { lo: '#e5dcc0' }); G.txt(a, x + fw / 2, yy + 19, { al: 'c', b: true, s: 4 / 3, c: C.red2 }); G.txt(b, x + fw / 2, yy + 32, { al: 'c', c: K, s: G.sm }); }); yy += 52; G.txt('consult ถูก ได้เวลาเพิ่ม', W / 2, yy, { al: 'c', b: true, c: '#fff' }); yy += 8 + Math.round(room * .08);
+    WM.talk('ann', 'พี่แอน', `มี ${BIG.length + SMALL.length} แผนก จะ consult แต่เมดไม่ได้แล้วนะคะ`, yy, { since }); G.btn('go', 8, H - 36, W - 16, 28, 'รับคนไข้', begin, { main: true, pulse: true, skin: 'gold' });
   };
-  const text = () => [`โยนเคส โหมดยากสุดสุด 🐱`, `ส่งคนไข้ได้ ${res.ok} ตัว ก่อนหมดแรง`, `ตำแหน่ง: ${rank(res.ok)[1]}`, res.worst ? `แผนกที่ไม่อยากเห็นหน้าเรา: ${nameOf(res.worst, 1)}` : 'ไม่โดนตบเลยสักที', WM.link('hard')].join('\n');
+  const text = () => [`โยนเคส โหมดยากสุดสุด 🐱`, `consult ถูก ${res.ok} ตัว ก่อนหมดแรง`, `ตำแหน่ง: ${rank(res.ok)[1]}`, res.worst ? `แผนกที่ไม่อยากเห็นหน้าเรา: ${nameOf(res.worst, 1)}` : 'ไม่โดนตบเลยสักที', WM.link('hard')].join('\n');
   const drawShare = () => {
     const d = res.worst, cast = SMALL.filter(k => k !== d), at = res.ok % cast.length; WM.cardFrame('โยนเคส ยากสุดสุด', '#7a2748', [0, 1, 2, 3].map(i => D[cast[(at + i * 5) % cast.length]].cat)); G.txt(`${res.ok} ตัว`, 90, 108, { al: 'c', b: true, s: 3, c: '#fff', o: K, sh: K }); const r = rank(res.ok)[1]; G.txt(r, 90, 137, { al: 'c', b: true, c: C.gold, o: K, s: G.tw(r, 1) * 4 / 3 < 160 ? 4 / 3 : 1 }); hater(d, 1);
   };
   const end = () => {
-    WM.dim(.88); G.homeBtn(); G.muteBtn(); if (page) return missPage(res.miss, page, n => { page = n; if (!n) since = G.t - 9; }); const W = G.W, H = G.H, cx = W / 2, rk = rank(res.ok), gap = Math.min(12, Math.max(0, Math.floor((H - 270) / 6))), at = WM.steps(since), rise = WM.rise; let y = 24 + gap; G.txt('โหมดยากสุดสุด', cx, y + 12, { al: 'c', b: true, c: '#ff9fb0' });
+    WM.dim(.88); G.homeBtn(); G.muteBtn(); if (page) return missPage(sorted(log), page, n => { page = n; if (!n) since = G.t - 9; }); const W = G.W, H = G.H, cx = W / 2, rk = rank(res.ok), gap = Math.min(12, Math.max(0, Math.floor((H - 270) / 6))), at = WM.steps(since), rise = WM.rise; let y = 24 + gap; G.txt('โหมดยากสุดสุด', cx, y + 12, { al: 'c', b: true, c: '#ff9fb0' });
     G.txt(`${res.ok} ตัว`, cx, y + 59 - (1 - E.back(at(0, .35))) * 12, { al: 'c', b: true, s: 3, c: '#fff', o: K, sh: K }); y += 68 + gap; const y1 = y, y2 = y + 22 + gap, sub = res.isBest ? 'สถิติใหม่!' : `สถิติของคุณ ${res.best} ตัว`; rise(at(.4), () => G.txt(rk[1], cx, y1 + 13, { al: 'c', b: true, c: C.gold, s: G.tw(rk[1], 1) * 4 / 3 < W - 12 ? 4 / 3 : 1 }), 10); rise(at(.65), () => G.txt(sub, cx, y2 + 8, { al: 'c', b: G.tw(sub, 1) <= W - 6, c: '#fff' }), 10); y = y2 + 16 + gap;
     const y0 = y; if (res.worst) { const d = res.worst, n = nameOf(d, 1), x = Math.min(60, W - 10 - G.tw('ไม่อยากเห็นหน้าคุณ')); rise(at(.9), () => { G.box(6, y0, W - 12, 62, '#fffdf4', { lo: '#e5dcc0', drop: true }); G.img(headOf(d, { eyes: 'angry', mouth: 'fang' }), 9, y0 + 10); G.txt(n, x, y0 + 18, { b: true, c: D[d].d }); G.txt('ไม่อยากเห็นหน้าคุณ', x, y0 + 36, { c: K }); G.txt(`ตบกลับไป ${res.n} ที`, x, y0 + 54, { c: '#5d6684' }); }, 60); y += 66 + gap; } else { rise(at(.9), () => WM.talk('ann', 'พี่แอน', rk[2], y0, { since: since + 1.1 })); y += WM.talkH(rk[2]) + 6 + gap; }
-    const by = Math.max(y, H - 72 - gap), half = (W - 22) / 2, n = res.miss.length; rise(at(1.4), () => G.btn('share', 8, by, W - 16, 28, 'อวดลงสตอรี่', () => WM.share({ draw: drawShare, text: text(), file: 'yon-hard' }), { main: true })); rise(at(1.55), () => { G.btn('ans', 8, by + 36, half, 24, missed(n, half), () => { if (n) page = 1; }, { skin: 'white', b: false }); G.btn('again', 14 + half, by + 36, half, 24, 'เล่นใหม่', begin, { skin: 'red' }); });
+    const by = Math.max(y, H - 72 - gap), half = (W - 22) / 2, n = res.miss.length; rise(at(1.4), () => G.btn('share', 8, by, W - 16, 28, 'อวดลงสตอรี่', () => WM.share({ draw: drawShare, text: text(), file: 'yon-hard' }), { main: true })); rise(at(1.55), () => { G.btn('ans', 8, by + 36, half, 24, missed(n, half), () => { if (log.length) page = 1; }, { skin: 'white', b: false }); G.btn('again', 14 + half, by + 36, half, 24, 'เล่นใหม่', begin, { skin: 'red' }); });
   };
   WM.A.music('hub');
-  s.timed = () => phase === 'play'; s.dbg = { get phase() { return phase; }, get pts() { return pts; }, get slots() { return slots; }, get sel() { return sel; }, get score() { return score; }, get lives() { return lives; }, get clock() { return clock; }, set clock(v) { clock = v; }, set score(v) { score = v; }, get res() { return res; }, get miss() { return miss; }, geo, send, begin, change, slotOf, right, fitIn, toldFit, POOL, SMALL, BIG, put(j, d, q) { const c = POOL[d].find(c => !q || c.q.includes(q)); pts[j].c = c; pts[j].left = pts[j].full; }, show(o) { res = o; phase = 'end'; since = G.t - 9; }, share: () => ({ draw: drawShare, text: text() }) };
+  s.timed = () => phase === 'play'; s.dbg = { get log() { return log; }, set log(v) { log = v; }, get phase() { return phase; }, get pts() { return pts; }, get slots() { return slots; }, get sel() { return sel; }, get score() { return score; }, get lives() { return lives; }, get clock() { return clock; }, set clock(v) { clock = v; }, set score(v) { score = v; }, get res() { return res; }, get miss() { return miss; }, geo, send, begin, change, slotOf, right, fitIn, toldFit, POOL, SMALL, BIG, put(j, d, q) { const c = POOL[d].find(c => !q || c.q.includes(q)); pts[j].c = c; pts[j].left = pts[j].full; }, show(o) { res = o; phase = 'end'; since = G.t - 9; }, share: () => ({ draw: drawShare, text: text() }) };
   return s;
 };
 })();

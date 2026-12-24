@@ -22,9 +22,9 @@ const clean = s => s.replace(/[เแโใไ]$/, '');
 
 /** time left until the next shift */
 WM.next = () => { const s = 86400 - Math.floor((Date.now() + 7 * 36e5) / 1000) % 86400, h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? `${h} ชม. ${m} นาที` : `${Math.max(1, m)} นาที`; };
-/** consecutive days played */
+/** consecutive days played. A shift counts for the day it began, so finishing after midnight does not break the chain */
 WM.streak = k => { const s = WM.save.get('st_' + k, { d: 0, n: 0 }), d = WM.day(); return s.d >= d - 1 ? s.n : 0; };
-WM.played = k => { const d = WM.day(), s = WM.save.get('st_' + k, { d: 0, n: 0 }); if (s.d !== d) WM.save.set('st_' + k, { d, n: s.d === d - 1 ? s.n + 1 : 1 }); };
+WM.played = (k, d) => { const s = WM.save.get('st_' + k, { d: 0, n: 0 }); if (d > s.d) WM.save.set('st_' + k, { d, n: s.d === d - 1 ? s.n + 1 : 1 }); };
 /** where the game lives. `url` is the same address in the ASCII spelling, because many chat apps do not turn Thai letters into a link */
 WM.SITE = { name: 'เวรแมว.prawees.com', url: 'https://xn--y3cdlc5ji.prawees.com/' };
 /** link to one game: WM.link('yon') */
@@ -58,11 +58,14 @@ const paw = WM.paw = (x, y, c, z = 1) => { G.rect(x + 3 * z, y + 5 * z, 6 * z, 4
 const sheet = document.getElementById('sheet'), $ = q => sheet.querySelector(q), ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1), touch = ios || matchMedia('(pointer: coarse)').matches,
   inApp = /; wv\)|\bLine\/|FBA[NV]|Instagram|musical_ly|Bytedance|TikTok/i.test(navigator.userAgent);   // browsers inside chat apps ignore downloads
 let back = null;
-const close = () => { sheet.hidden = true; $('img').removeAttribute('src'); if (back) back.focus && back.focus(); };
-sheet.addEventListener('click', e => { if (e.target === sheet) close(); }); addEventListener('keydown', e => { if (e.key === 'Escape' && !sheet.hidden) { e.stopImmediatePropagation(); close(); } }, true);
-sheet.tabIndex = -1; $('.x').onclick = close; $('.how').textContent = touch ? 'กดค้างที่รูปเพื่อเซฟ' : 'เอาไปอวดได้เลย';
+const close = () => { sheet.hidden = true; sheet.classList.remove('full'); $('img').removeAttribute('src'); if (back) back.focus && back.focus(); };
+sheet.addEventListener('click', e => { if (e.target === sheet) close(); }); addEventListener('keydown', e => { if (e.key === 'Escape' && !sheet.hidden) { e.stopImmediatePropagation(); if (!sheet.classList.contains('full')) return close(); sheet.classList.remove('full'); } }, true);
+WM.unshare = () => { if (sheet.hidden) return false; close(); return true; };   // for the phone's back button
+sheet.tabIndex = -1; $('.x').onclick = close; $('img').onclick = () => sheet.classList.toggle('full');   // the picture alone, for a clean screenshot
 /* inside a claude.ai artifact files are saved through the host page, which may take its time to answer or never do */
 const host = window.claude && window.claude.use ? Promise.resolve(window.claude.use('downloads')).catch(() => null) : null; let turn = 0;
+/** copy a text, also in browsers inside other apps, where the usual way may be blocked. Says whether it worked */
+WM.copy = async t => { try { await navigator.clipboard.writeText(t); return true; } catch (_) {} const q = document.createElement('textarea'); q.value = t; q.readOnly = true; q.style.cssText = 'position:fixed;top:0;opacity:0;font-size:16px'; document.body.append(q); q.select(); q.setSelectionRange(0, t.length); let ok = false; try { ok = document.execCommand('copy'); } catch (_) {} q.remove(); return ok; };
 /** run a drawing function on a new canvas, k real pixels per game pixel */
 WM.paint = (w, h, k, draw, ink) => { const c = document.createElement('canvas'); c.width = w * k; c.height = h * k; const x = c.getContext('2d'); x.setTransform(k, 0, 0, k, 0, 0); G.onto(x, w, h, draw, k); if (ink) G.onto(x, w, h, () => ink(x), k); return c; };
 /** WM.share({draw, text, file, ink, hash}): draw() paints a 180x320 card, ink(ctx) adds smooth lines at full size, text is what คัดลอกผล copies,
@@ -73,12 +76,14 @@ WM.share = async ({ draw, text, file, ink, hash }) => {
   /* a data: address, not blob:, so that browsers inside chat apps can save the picture too */
   const im = $('img'); im.src = await new Promise(r => { const q = new FileReader(); q.onload = () => r(q.result); q.readAsDataURL(blob); }); im.alt = text;
   const msg = $('p'), send = $('.send'), save = $('.save'), f = new File([blob], (file || 'wenmaew') + '.png', { type: 'image/png' }), mine = ++turn, link = WM.link(hash || (G.name === 'hub' ? '' : G.name));
-  const copy = (q, t, ok) => { $(q).onclick = async () => { try { await navigator.clipboard.writeText(t); msg.textContent = ok; WM.A.sfx.coin(); } catch (_) { msg.textContent = 'เครื่องนี้คัดลอกไม่ได้'; } }; };
+  const copy = (q, t, ok) => { $(q).onclick = async () => { const did = await WM.copy(t); msg.textContent = did ? ok : 'เครื่องนี้คัดลอกไม่ได้'; if (did) WM.A.sfx.coin(); }; };
   msg.textContent = 'ขนาดพอดีสตอรี่ IG'; copy('.copy', text, 'คัดลอกแล้ว เอาไปแปะในแชตได้เลย'); copy('.url', link, 'คัดลอกลิงก์แล้ว');
   let can = false; try { can = !window.claude && !!navigator.canShare && navigator.canShare({ files: [f] }); } catch (_) {}
   /* on an iPhone only the phone's own menu can put a picture in the photo album, and Instagram is in the same menu. Only the picture goes in: with text
      beside it some apps drop out of the menu. Elsewhere a download does it */
-  const menu = can && (ios || inApp); if (menu) msg.textContent = 'กดเซฟรูป แล้วเลือกบันทึกภาพหรือ IG ในเมนู'; send.hidden = !menu; send.onclick = async () => { try { await navigator.share({ files: [f] }); } catch (e) { if (e.name !== 'AbortError') msg.textContent = 'เปิดเมนูไม่ได้ กดค้างที่รูปแทนนะ'; } };
+  const menu = can && (ios || inApp), shot = inApp && !ios && !menu; $('.how').textContent = shot ? 'แตะรูป แล้วแคปจอ' : touch ? 'กดค้างที่รูปเพื่อเซฟ' : 'เอาไปอวดได้เลย';
+  if (menu) msg.textContent = 'กดเซฟรูป แล้วเลือกบันทึกภาพหรือ IG ในเมนู'; if (shot) msg.textContent = 'รูปจะขึ้นเต็มจอ ขนาดพอดีสตอรี่ IG';   // browsers inside Android apps have no menu and no downloads
+  send.hidden = !menu; send.onclick = async () => { try { await navigator.share({ files: [f] }); } catch (e) { if (e.name !== 'AbortError') msg.textContent = 'เปิดเมนูไม่ได้ กดค้างที่รูปแทนนะ'; } };
   if (host) { save.hidden = true; host.then(d => { if (d && mine === turn) { save.hidden = false; save.onclick = () => d.save({ filename: f.name, data: blob }).then(() => { msg.textContent = 'เซฟรูปแล้ว'; }, () => { msg.textContent = 'ยังไม่ได้เซฟ กดค้างที่รูปแทนก็ได้'; }); } }); }
   else { save.hidden = ios || inApp; save.onclick = () => { const l = document.createElement('a'), u = URL.createObjectURL(blob); l.href = u; l.download = f.name; l.click(); setTimeout(() => URL.revokeObjectURL(u), 9000); msg.textContent = touch ? 'เซฟแล้ว ดูในแกลเลอรีหรือโฟลเดอร์ดาวน์โหลด' : 'เซฟรูปแล้ว'; }; }
   try { await im.decode(); } catch (_) {} back = document.activeElement; sheet.hidden = false; sheet.scrollTop = 0; sheet.focus({ preventScroll: true });
