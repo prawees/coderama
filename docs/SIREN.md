@@ -1,20 +1,30 @@
-# The siren game (the front page of coderama.prawees.com)
+# The hospital and the siren (the front page of coderama.prawees.com)
 
-25 December 2026. The site now opens on a new game. One patient at a time, one thing to do first, then your own thumb does
-it. The clinic with its 31-day story is still here, unchanged, at `/clinic`, and its saves are untouched.
+25 December 2026, second version. The site opens on a small hospital you walk around in. You can do nothing there for as long
+as you like. The red button is one emergency, about half a minute, and then you are home again. The older clinic with its
+31-day story is still here, unchanged, at `/clinic`, and its saves are untouched.
 
-Why: the old front page asked for reading before anything happened, and the first thing after the cold open was a second
-title screen. The new one goes title, siren, patient. A shift takes about a minute and ends in a picture worth posting.
+Why: the first version of this page was only emergencies, one after another. It was fun but it was long, and it had lost what
+people liked about the old game: walking about, looking after a place, the 3D patient. So the calm part is home now, and the
+rush is something you choose.
 
 ## What a player meets
 
-1. Title: a call from 1669 and one button, ออกรถ!. No name, no menu, no setup.
-2. A shift: a triage splash, a patient, one short line, ทำอะไรก่อน, three cards. A wrong card is slapped away with a reason.
-   The right one becomes a hands-on act (press on the beat, place pads, push the cat off the bed, twist a tourniquet).
-3. The patient gets up, waves, says something, and one line to remember is left on screen.
-4. Everybody who came in stands in a group photo at sunrise. That is the card for a Story, and a ten-second clip.
-5. After the first shift: เวรวันนี้ (the same for everyone, one try, with an emoji result), ยื้อเวร (three hearts, faster and
-   faster), สมุดคนไข้ (51 faces to collect) and ใครช่วยเราได้ (make yourself, send a link, a friend has to save you).
+1. Somebody new: a title, one button, one patient (VF at a molam show). After that the front page is the hospital itself.
+2. The hospital: a ward, a lobby, a resus room, a staff room, a street and a garden on one map. Drag anywhere to walk, tap to
+   go somewhere. Twelve colleagues to talk to and give things to (hearts), a cat, a dog, a koi pond, plots to plant, a
+   wheelchair to ride, a fortune tree, a radio, a study timer at the desk. It follows the real clock: dusk, night, some rain.
+   Sit on the bench and the camera goes for a stroll on its own.
+3. The patients you saved lie in the ward for a few real minutes. They ask for small things. When they are well they go home,
+   leave something for the cabinet and come back as visitors, some of them with a job (a stall, a dance on the stage).
+4. The 3D bedside: turn the patient round, listen, shine a light, tap a knee, take a pulse, hold an X-ray lens over them. Three
+   checks per patient, then play as long as you like. The lens also shows what they ate.
+5. Coins buy more beds, plots, fish, lamps, a piano, a molam stage. Nothing is urgent and nothing can be lost.
+6. ออกรถ! (or the counter, or the phone when it rings): one call, or a whole shift. A triage splash, a patient, one short line,
+   ทำอะไรก่อน, three cards. A wrong card is slapped away with a reason, the right one becomes a hands-on act. The patient gets up,
+   one line to remember stays on screen, and a trolley brings them to your ward.
+7. A whole shift ends in a group photo at sunrise. The daily, the endless shift, the book of 51 patients and the friend link
+   (make yourself, send a link, a friend has to save you) are places and pages inside the hospital.
 
 Rules that hold everywhere: everything moves at 110 beats a minute, the middle of the CPR range, so whoever presses along
 with the music presses at the right speed. Nobody dies: when time runs out an older colleague steps in. Jokes tease the
@@ -28,9 +38,15 @@ Plain scripts on one canvas, no build step, one global `CR`. The page is `public
   file before it is used for teaching.** Each case names its source in `ref`, `more` links to the long version in the clinic.
 - `public/game/js/engine.js` canvas, text, input, saves (`localStorage` `coderama2`), scenes, the frame loop.
 - `audio.js` all music and sound, synthesised. `A.beat()` is the one clock: never let it jump, scenes count from it.
+- `world.js` the map, the furniture, what blocks the way and how to get somewhere. `mini.js` the small people, cat, dog and icons.
+- `home.js` the hospital: `CR.hq` keeps what is saved (coins, beds, ward, hearts, garden), `CR.scenes.hospital` is the place.
+- `panels.js` its pages (call, bed, shop, build, gifts, garden, mail, fortune, piano). `data/town.js` everything people say, want,
+  leave behind and cost, and every patient's findings at the bedside (`T.EXAM`).
+- `bed3d.js` the 3D bedside: a small WebGL renderer of its own at the size of the game's pixels, no library. `T.LYING` lists the
+  three who may not sit up, they get a quick examination in the ward.
 - `body.js` people, `tools.js` cards and instruments, `places.js` backgrounds, `stage.js` monitor, patient and voice box.
 - `acts.js` what the thumb does, 37 small jobs. `extras.js` wounds, babies, a snake, a bus.
-- `run.js` a shift. `scenes.js` the story (5 chapters, 14 shifts), title, daily, endless, photo, friend link, book, about.
+- `run.js` a shift. `scenes.js` the story (5 chapters, 14 shifts), first title, daily, endless, photo, friend link, book, about.
 - `ui.js` share sheet, links, nickname box, streak. `front.js` the hospital at night and at sunrise, the ambulance, the crowd.
 - `clip.js` the ten-second film of a shift. Offered only where the browser can write H.264 with AAC and hand over a file.
 
@@ -48,8 +64,11 @@ Bots, in `scripts/siren/` (they need the server above, `PW_MODULE` and `PW_CHROM
 - `auto.js "vf,choke" prefix` plays those cases by itself and takes pictures. `WRONG=1` picks a wrong card first.
 - `story.js` plays all 14 shifts from an empty phone (about five minutes). `strip.js` makes a film strip of the first minutes.
 - `scene.js out "CR.go('book')" 1` a picture of any page, also at other screen sizes. `cards.js` every share card.
+- `hqbot.js 8 21 save.json` taps about in the hospital at random for 8 minutes, `hqstory.js` plays all 14 shifts from the hospital.
+  `hq.js` takes pictures of it, `x3t.js vf` uses every instrument on one patient in 3D, `x3bot.js` does all 47 at random.
 - `beat.js` checks with real sound that the beat never jumps. `clip.js` films a clip the way a phone does.
-- `film.js` the trailer: `stills "4,20,33" name`, `video film/x.mp4`, `audio film/x.f32`. The shots are in `t/film.js`.
+- `film.js` the trailer: `stills "4,20,33" name`, `video film/x.mp4`, `audio film/x.f32`. The shots are in `t/film.js`,
+  `mix.sh` levels the sound and joins it to the picture. Second cut: calm first, every line up for two seconds or more.
 
 ## Putting it live
 
@@ -64,5 +83,7 @@ The site as it was before this game is on the host in `~/coderama-backup-2026122
 ## Open
 
 - Doses and the order of steps were checked against the sources named in each case, not by a clinician.
-- Never tried on a real iPhone: sound after the first tap, the share menu, the clip button, the safe areas.
-- Nobody but the author's bots has played it. Watch where the first five real players stop.
+- Sound coming back after leaving and returning was fixed for a simulated phone. The author reported the bug from a real one and
+  has not confirmed the fix yet.
+- The findings at the bedside (`T.EXAM` in `data/town.js`) are written to match how each case ended. They need the same reading.
+- Prices and recovery times are guesses. Watch how far people get in a first evening.

@@ -2,8 +2,9 @@
 
 Two games in one site, both for Thai medical students and their friends:
 
-- **The siren game** is the front page (`public/index.html`, `public/game/`): 51 emergencies of a few seconds each on one
-  canvas, plain scripts, no build step. **Read `docs/SIREN.md` before touching it**, it has the map, the bots and the deploy.
+- **The hospital and the siren** is the front page (`public/index.html`, `public/game/`): a small hospital to walk around in,
+  idle and look after, a 3D bedside, and 51 emergencies of half a minute each behind one red button. One canvas, plain
+  scripts, no build step. Calm is home and the rush is a choice: keep it that way, the author asked for it. **Read `docs/SIREN.md` before touching it**, it has the map, the bots and the deploy.
 - **The clinic** is at `/clinic`: a cozy pixel-art ER game (Next.js 14 static export, Pixi 8, Zustand, Capacitor iOS). The
   player walks a clinic, treats 51 emergency cases, and follows a 31-day story across four hospitals. The rest of this file
   is about the clinic.

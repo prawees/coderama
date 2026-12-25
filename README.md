@@ -1,8 +1,9 @@
 # 🏥 Code Rama (โค้ด รามา)
 ### เกมกู้ชีพสั้นๆ ของหมอรามา  https://coderama.prawees.com
 
-The front page is a siren game: one patient at a time, one thing to do first, then your own thumb does it, along with the
-music at 110 beats a minute. A shift takes about a minute and ends in a group photo. How it is built and deployed:
+The front page is a small hospital of your own: walk around, look after the patients you saved, examine them in 3D, plant
+things, sit with the cat. When you feel like it, press the red button and save somebody with your own thumb, along with the
+music at 110 beats a minute. How it is built and deployed:
 [docs/SIREN.md](docs/SIREN.md). The clinic described below, with its 31-day story, is at `/clinic`.
 
 ### 2D Hospital Simulation RPG & Emergency Room Clinical Engine
