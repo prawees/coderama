@@ -103,5 +103,6 @@ Since 25 December 2026 the game lives at https://coderama.online.
 - Sound coming back after leaving and returning was fixed for a simulated phone. The author reported the bug from a real one and
   has not confirmed the fix yet.
 - The findings at the bedside (`T.EXAM` in `data/town.js`) are written to match how each case ended. They need the same reading.
-- Sign-in in the clinic: coderama.online has to be added in Firebase under Authentication, Settings, Authorized domains.
+- Sign-in in the clinic does not work on coderama.online until that name is added in Firebase under Authentication, Settings,
+  Authorized domains. On 25 December the list held only the old address.
 - Prices and recovery times are guesses. Watch how far people get in a first evening.

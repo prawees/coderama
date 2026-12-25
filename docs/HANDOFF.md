@@ -238,8 +238,8 @@ and what wanted an action, and text appearing on different layers was dizzying.
 - Live since 8 November 2026, first at https://coderama.prawees.com (folder `domains/prawees.com/public_html/coderama`).
   Hostinger's automatic SSL is on and http redirects to https. The hook, custom and features bots pass against the live
   site. To update it: `scripts/deploy-hostinger.sh` (needs `.deploy.env` and the key on the dev Mac).
-- Still to do in Firebase: add coderama.online under Authentication, Settings, Authorized domains, and switch on
-  Google and the email link, or sign-in will not work on the live site.
+- Still to do in Firebase: add coderama.online under Authentication, Settings, Authorized domains, or sign-in will not work
+  there. Checked on 25 December 2026: the list holds coderama.prawees.com only, and Google sign-in is switched on.
 
 ## Accounts, cloud saves and the leaderboard
 
