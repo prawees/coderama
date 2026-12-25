@@ -1,45 +1,62 @@
-"""Step 4. python3 train.py MINUTES [checkpoint-to-resume|none] [learning rate] [max steps]
-Prints two scores per test set: right drug picked from the list / every letter right with no list."""
-import os; os.environ['XLA_FLAGS']='--xla_force_host_platform_device_count=4 --xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1'
-import jax, jax.numpy as jnp, numpy as np, optax, time, sys, glob, pickle, os
-from model import *; from words import GAME
-MIN=float(sys.argv[1]); RES=len(sys.argv)>2 and os.path.exists(sys.argv[2]); LR=float(sys.argv[3]) if len(sys.argv)>3 else 3e-3; B=128
-F=sorted(glob.glob('data/tr_*.npy')); X=np.concatenate([np.load(f) for f in F]); Y=np.concatenate([np.load(f.replace('tr_','trY_')) for f in F]).astype(np.int32); print(X.shape,flush=True)
-P,S=init(jax.random.key(0)); 
-if RES: P,S=pickle.load(open(sys.argv[2],'rb'))
-print(sum(v.size for v in jax.tree.leaves(P)),'weights',flush=True)
-steps=int(sys.argv[4]) if len(sys.argv)>4 else 6000
-from jax.sharding import Mesh,NamedSharding,PartitionSpec as Q
-mesh=Mesh(np.array(jax.devices()),('b',)); sh=NamedSharding(mesh,Q('b')); rp=NamedSharding(mesh,Q()); P,S=jax.device_put((P,S),rp)
-opt=optax.chain(optax.clip_by_global_norm(1.),optax.scale_by_adam(),optax.add_decayed_weights(1e-3)); O=opt.init(P)
-def lossf(P,S,x,y,k): l,N=apply(P,S,x,True,k); return optax.ctc_loss(l,jnp.zeros(l.shape[:2]),y,(y==0).astype(jnp.float32)).mean(),N
-@jax.jit
-def step(P,S,O,x,y,k,lr):
-    k1,k2,k3=jax.random.split(k,3); x=x.astype(jnp.float32)/255; n=x.shape[0]
-    # on the fly: small shifts, contrast, and a random smudge
-    a=jax.random.randint(k2,(2,),-2,3); x=jnp.roll(x,(a[0]//2,a[1]),(1,2)); x=x*jax.random.uniform(k3,(n,1,1),minval=.75,maxval=1.); (l,N),g=jax.value_and_grad(lossf,has_aux=True)(P,S,x[...,None],y,k1); u,O=opt.update(g,O,P); return jax.tree.map(lambda p,d:p-lr*d,P,u),N,O,l
-@jax.jit
-def fwd(P,S,x): return jax.nn.log_softmax(apply(P,S,x.astype(jnp.float32)[...,None]/255,False)[0])
-def ctc(lp,w):   # log p(word) for one image; lp TxC
-    lab=[0]+[z for c in w for z in (c,0)]; a=np.full(len(lab),-1e9); a[0]=lp[0,0]; a[1]=lp[0,lab[1]]
-    L=np.array(lab); skip=np.array([i>1 and lab[i]!=0 and lab[i]!=lab[i-2] for i in range(len(lab))])
-    for t in range(1,len(lp)):
-        p1=np.r_[-1e9,a[:-1]]; p2=np.where(skip,np.r_[-1e9,-1e9,a[:-2]],-1e9); a=np.logaddexp(np.logaddexp(a,p1),p2)+lp[t,L]
-    return np.logaddexp(a[-1],a[-2])
-LEX=[[ord(c)-96 for c in w.lower()] for w in GAME]; KEY={tuple(l):i for i,l in enumerate(LEX)}
-def evaluate(P,S,n=200):
-    P,S=jax.tree.map(np.asarray,(P,S))
-    r={}
-    for s in ('seen','font','human','human_rush'):
-        x=np.load(f'data/te_{s}.npy')[:n]; y=np.load(f'data/teY_{s}.npy')[:n]; lp=np.asarray(fwd(P,S,x)); g=lp.argmax(-1); ex=ok=0
-        for i in range(len(x)):
-            q=[c for j,c in enumerate(g[i]) if c and (j==0 or c!=g[i][j-1])]; t=[int(c) for c in y[i] if c]; ex+=q==t; ok+=int(np.argmax([ctc(lp[i],w) for w in LEX]))==KEY.get(tuple(t),-1)
-        r[s]=f'{ok/len(x):.2f}/{ex/len(x):.2f}'
-    return r
+"""Step 6. python3 train.py <name> <epochs> <parts> : the network. 32x192 picture -> 48 steps x 28 (a-z, 27 = nobody can read what follows, blank)"""
+import os, sys, time, numpy as np
+os.environ.setdefault('TF_CPP_MIN_LOG_LEVEL','2'); os.environ['TF_ENABLE_ONEDNN_OPTS']='1'
+import tensorflow as tf
+name,ep,parts=sys.argv[1],float(sys.argv[2]),int(sys.argv[3]); BF=os.environ.get('BF','1')=='1'; TH=int(os.environ.get('THR','4')); tf.config.threading.set_intra_op_parallelism_threads(TH); tf.config.threading.set_inter_op_parallelism_threads(2)
+C=[28,56,72,88]; H=120; DIL=[1,2,4,1,2]; B=256; T=48
+K=tf.keras; L=K.layers
+if BF: K.mixed_precision.set_global_policy('mixed_bfloat16')
+def net():
+    x=i=L.Input((32,192,1)); N=dict(momentum=.98,epsilon=1e-3)
+    for k,(o,w,st,p) in enumerate([(C[0],5,2,None),(C[1],3,2,None),(C[2],3,1,(2,1)),(C[3],3,1,None)]):
+        if st==2: x=L.ZeroPadding2D((w//2,w//2))(x)          # the same padding on every side, so that the browser can do it the same way
+        x=L.Conv2D(o,w,strides=st,padding='valid' if st==2 else 'same',use_bias=False,name=f'c{k}')(x); x=L.BatchNormalization(name=f'c{k}n',**N)(x); x=L.ReLU()(x)
+        if p: x=L.MaxPool2D(p)(x)
+    x=L.Conv2D(H,(4,1),use_bias=False,name='fl')(x); x=L.BatchNormalization(name='fln',**N)(x); x=L.ReLU()(x); x=L.SpatialDropout2D(.08)(x)
+    for k,d in enumerate(DIL):
+        y=L.DepthwiseConv2D((1,5),padding='same',dilation_rate=(1,d),use_bias=False,name=f'd{k}')(x); y=L.Conv2D(H,1,use_bias=False,name=f'p{k}')(y); y=L.BatchNormalization(name=f'p{k}n',**N)(y); x=L.Add()([x,L.ReLU()(y)])
+    x=L.Dropout(.1)(x); x=L.Conv2D(28,1,name='out')(x); x=L.Reshape((T,28))(x); return K.Model(i,L.Activation('linear',dtype='float32')(x))
 if __name__=='__main__':
-    rng=np.random.default_rng(int(time.time())); t0=time.time(); k=jax.random.key(int(t0)); i=0; m=0
-    while time.time()-t0<MIN*60 and i<steps:
-        idx=np.sort(rng.integers(0,len(X),B)); k,q=jax.random.split(k); f=(time.time()-t0)/(MIN*60); lr=LR*min(1,(i+20)/300)*(.02+.98*.5*(1+np.cos(np.pi*min(1,f)))); P,S,O,l=step(P,S,O,jax.device_put(X[idx],sh),jax.device_put(Y[idx],sh),q,jnp.float32(lr)); m=.98*m+.02*float(l) if i else float(l); i+=1
-        if i in (20,100,200) or i%500==0: print(i,round(time.time()-t0),'s loss',round(m,3),flush=True)
-        if i%1000==0 or i==steps: print('   lexicon/exact',evaluate(P,S),flush=True); pickle.dump(jax.tree.map(np.asarray,(P,S)),open('data/ck.pkl','wb'))
-    pickle.dump(jax.tree.map(np.asarray,(P,S)),open('data/ck.pkl','wb')); print('done',i,round(time.time()-t0),evaluate(P,S,400),flush=True)
+    X=np.concatenate([np.load(f'data/set/x{p}.npy') for p in range(parts)]); Y=np.concatenate([np.load(f'data/set/y{p}.npy') for p in range(parts)]); nv=4000; print(X.shape,flush=True); XV,YV=X[:nv],Y[:nv]; X,Y=X[nv:],Y[nv:]
+    m=net(); print('weights',m.count_params(),flush=True); steps=int(ep*len(X)/B); LR=float(os.environ.get('LR','3e-3')); lr=K.optimizers.schedules.CosineDecay(LR/20,steps-min(400,steps//10),alpha=.01,warmup_target=LR,warmup_steps=min(400,steps//10)); opt=K.optimizers.AdamW(lr,weight_decay=2e-3,clipnorm=2.); 
+    if os.environ.get('FROM'): m.load_weights(os.environ['FROM'])
+    ema=[tf.Variable(w,trainable=False) for w in m.trainable_variables]
+    def sparse(y):
+        ix=tf.where(y>0); return tf.SparseTensor(ix,tf.cast(tf.gather_nd(y,ix),tf.int32)-1,(tf.shape(y,out_type=tf.int64)[0],17))
+    def look(x):
+        x=tf.cast(x,tf.float32)/255.; return x[...,None]
+    def jitter(x):
+        n=tf.shape(x)[0]; p=tf.pad(x,[[0,0],[2,2],[5,5],[0,0]]); dy=tf.random.uniform((),0,5,tf.int32); dx=tf.random.uniform((),0,11,tf.int32); x=p[:,dy:dy+32,dx:dx+192]; return tf.minimum(x*tf.random.uniform((n,1,1,1),.75,1.25),1.)
+    @tf.function(reduce_retracing=True)
+    def step(x,y):
+        with tf.GradientTape() as g:
+            o=m(jitter(look(x)),training=True); l=tf.compat.v1.nn.ctc_loss(sparse(y),o,tf.fill([tf.shape(o)[0]],T),time_major=False,ignore_longer_outputs_than_inputs=True); l=tf.reduce_mean(l)
+        G=g.gradient(l,m.trainable_variables); opt.apply_gradients(zip(G,m.trainable_variables))
+        for e,w in zip(ema,m.trainable_variables): e.assign(e*.999+w*.001)
+        return l
+    @tf.function(reduce_retracing=True)
+    def out(x): return m(look(x),training=False)
+    def swap():
+        for e,w in zip(ema,m.trainable_variables): a=tf.identity(w); w.assign(e); e.assign(a)
+    def val():
+        ok=near=n=0
+        for a in range(0,nv,500):
+            p=out(tf.constant(XV[a:a+500])).numpy().argmax(-1)
+            for q,y in zip(p,YV[a:a+500]):
+                s=[]; last=27
+                for c in q:
+                    if c!=last and c!=27: s.append(c+1)
+                    last=c
+                t=[v for v in y if v]; n+=1; ok+=s==t; near+=len(s)==len(t) and sum(u!=v for u,v in zip(s,t))<=1
+        return ok/n,near/n
+    r=np.random.default_rng(5); t0=time.time(); it=0; run=None
+    while it<steps:
+        o=r.permutation(len(X))
+        for a in range(0,len(X)-B+1,B):
+            j=np.sort(o[a:a+B]); l=float(step(tf.constant(X[j]),tf.constant(Y[j]))); run=l if run is None else run*.98+l*.02; it+=1
+            if it%200==0 or it in (20,60): print(it,'of',steps,'loss %.3f'%run,'%.0f s'%(time.time()-t0),flush=True)
+            if it%1500==0 or it==steps:
+                if it>3000: swap()
+                print('   whole words %.3f, all but one letter %.3f'%val(),flush=True); m.save_weights(f'data/{name}.weights.h5')
+                if it>3000 and it<steps: swap()
+            if it>=steps: break

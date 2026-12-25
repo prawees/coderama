@@ -1,0 +1,4 @@
+// Step 4. The game's own single-stroke letters (public/arcade/data/pen.js) in x-heights, baseline 0, y down -> data/pen.json
+const fs = require('fs'), path = require('path'); global.window = global; global.WM = {}; eval(fs.readFileSync(path.join(__dirname, '../../public/arcade/data/pen.js'), 'utf8')); const o = {};
+for (const [set, L] of Object.entries(WM.PEN)) for (const [ch, t] of Object.entries(L)) { if (!/^[A-Za-z]$/.test(ch)) continue; const [w, s] = t.split('|'), k = set === 'cap' ? 1.68 / 19 : 1 / 9; o[ch] = [s.split('/').map(q => q.trim().split(' ').map(p => { const [x, y] = p.split(',').map(Number); return [+(x / 9).toFixed(3), +((y - 22) * k).toFixed(3)]; })), +(w / 9).toFixed(3)]; }
+fs.mkdirSync(path.join(__dirname, 'data'), { recursive: true }); fs.writeFileSync(path.join(__dirname, 'data/pen.json'), JSON.stringify(o)); console.log(Object.keys(o).length, 'letters');

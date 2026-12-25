@@ -1,26 +1,26 @@
-"""Step 6. Test handwriting for check.html: letters by writers and fonts the network never trained on.
-python3 check.py   then open check.html in a browser (no server needed)"""
-import numpy as np,json,os
-from synth import sample,compose,warp
+"""Step 8. Fixed test words from letters, writers and fonts that the network never saw -> data/check.json. Then: node check.js"""
+import numpy as np, json
+from hand import write
 from words import GAME
-NEW="Sitagliptin Apixaban Rivaroxaban Linagliptin Mirtazapine Venlafaxine Bupropion Topiramate Levetiracetam Cefepime Meropenem Ertapenem Tigecycline Favipiravir Remdesivir Semaglutide Dulaglutide Ticagrelor Prasugrel Ezetimibe Pitavastatin Valsartan Telmisartan Irbesartan Candesartan Febuxostat Etoricoxib Parecoxib Tapentadol Nalbuphine".split()
-r=np.random.default_rng(2026)
-js=lambda st:[[[round(float(x)*30,1),round(float(y)*30,1)] for x,y in p] for p in st]
-def part(w,f,h):
-    st,W=compose(r,w,'held','emn'); n=max(2,round(len(w)*f)); return warp(r,[q for q in st if q[0]<n],W,h)
-def squiggle(st):
-    P=np.concatenate(st); lo,hi=P.min(0),P.max(0); H=hi[1]-lo[1]; L=r.uniform(.9,2.6); n=int(L*26); x=np.linspace(0,L,n)
-    y=H*r.uniform(.08,.22)*np.exp(-x/L*r.uniform(.5,2.5))*np.sin(2*np.pi*x/r.uniform(.22,.5)+r.uniform(0,6))+x*r.normal(0,.05)+np.cumsum(r.normal(0,.006,n))
-    return st+[np.stack([hi[0]+r.uniform(0,.12)+x,lo[1]+H*r.uniform(.5,.75)+y],1)]
-def junk(k):
-    n=int(r.integers(20,70)); x=np.linspace(0,150,n)
-    if k==0: return [np.stack([x,np.where(np.arange(n)%2,0,1)*r.uniform(15,40)+r.normal(0,4,n)],1)]
-    if k==1: a=np.linspace(0,r.uniform(12,30)*3.14,160); return [np.stack([a*3+np.cos(a)*r.uniform(8,16),np.sin(a)*r.uniform(8,16)],1)]
-    if k==2: return [np.stack([x,np.sin(x/r.uniform(5,20))*r.uniform(2,8)+r.normal(0,1,n)],1)]
-    if k==3: return [np.cumsum(r.normal(0,14,(n,2)),0)]
-    return [np.stack([np.full(6,i*12.)+r.normal(0,1,6),np.linspace(0,r.uniform(20,40),6)],1) for i in range(int(r.integers(5,14)))]
-word=lambda src,h:[[w,js(sample(r,'held',w,src,h)[2])] for w in GAME for _ in range(3)]
-T={'calm':word('emn',.8),'rushed':word('emn',1.5),'wild':word('emn',2.4),'handwriting fonts':word('font',.8),
-   'first three quarters only':[[w,js(part(w,.75,1.2))] for w in GAME for _ in range(3)],'half the word, then a squiggle':[[w,js(squiggle(part(w,.55,1.2)))] for w in GAME for _ in range(3)],
-   'drugs it never trained on, rushed':[[w,js(sample(r,'held',w,'emn',1.5)[2])] for w in NEW for _ in range(6)],'scribbles':[['',js([np.asarray(p)/30 for p in junk(i%5)])] for i in range(150)]}
-os.makedirs('data',exist_ok=True); open('data/check.js','w').write('window.CHECK='+json.dumps({'extra':NEW,'sets':T})+';'); print({k:len(v) for k,v in T.items()})
+r=np.random.default_rng(777); T={}
+for nm,src,mess,kw in (('finger letters, tidy','mw',.15,{}),('finger letters, hurried','mw',.8,{}),('paper letters, tidy','emn',.15,{}),('paper letters, hurried','emn',.8,{}),('joined pen, hurried','pen',1.,{}),('fonts','font',.4,{}),('finger, half the word then a wave','mw',.6,dict(cut=.55,end='wave')),('paper, half the word then a mess','emn',.6,dict(cut=.55,end='mess')),('finger, big, onto a second line','mw',.5,dict(xh=24,wrap=True))):
+    L=[]
+    for w in GAME*(3 if src in('mw','emn') else 2): Q,v,rest=write(r,w,'held',src,mess,W=222,H=130,**kw); L.append((w,v,[q.astype(np.float32) for q in Q]))
+    T[nm]=L
+# pure scribbles: nobody can read these and the cat must not either
+L=[]
+for _ in range(120):
+    k=r.integers(0,5); W=222;H=130
+    if k==0: n=int(r.integers(12,60)); Q=[np.stack([r.uniform(10,210,n),r.uniform(20,110,n)],1)]
+    elif k==1: t=np.linspace(0,1,120); Q=[np.stack([10+t*r.uniform(80,200),65+r.uniform(5,30)*np.sin(t*r.uniform(15,70)+r.normal(0,.2,120).cumsum()*.1)],1)]
+    elif k==2: t=np.linspace(0,r.uniform(10,40),200); Q=[np.stack([20+t*4+r.uniform(8,20)*np.cos(t*2),65+r.uniform(8,25)*np.sin(t*2)],1)]
+    elif k==3: t=np.linspace(0,1,40); Q=[np.stack([20+t*180,60+r.normal(0,1,40).cumsum()],1)]
+    else: Q=[np.stack([r.uniform(10,210)+r.normal(0,14,6).cumsum(),r.uniform(30,100)+r.normal(0,14,6).cumsum()],1) for _ in range(int(r.integers(3,9)))]
+    L.append(('','',[q.astype(np.float32) for q in Q]))
+T['scribbles']=L
+# the clock ran out in the middle of a word, and words in capitals. GAME lists the drugs of the game at the time of the test
+r=np.random.default_rng(4242); L=[]; M=[]
+for w in GAME*3:
+    Q,v,rest=write(r,w,'held','mw',float(r.choice([.3,.8,1.2])),W=222,H=130,cut=float(r.uniform(.5,.85)),end='none'); L.append((w,v,Q)); Q,v,rest=write(r,w.upper(),'held','mw',float(r.choice([.3,.8])),W=222,H=130,cut=1.); M.append((w,v,Q))
+T['finger, stopped halfway']=L; T['finger, all capitals']=M
+json.dump({k:[[t[0],[[[round(float(x),2),round(float(y),2)] for x,y in q] for q in t[2] if len(q)]] for t in L] for k,L in T.items()},open('data/check.json','w')); print({k:len(v) for k,v in T.items()})

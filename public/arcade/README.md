@@ -2,7 +2,7 @@
 
 อยู่เวรดึกกับแมวกันเถอะ
 
-Three short Thai medical games with cats, forked from Code Rama's art and sense of humour. Each round takes about a minute and ends with a picture worth posting.
+Short Thai medical games with cats, forked from Code Rama's art and sense of humour. Each round takes about a minute and ends with a picture worth posting.
 
 **Play it:** [เวรแมว.prawees.com](https://xn--y3cdlc5ji.prawees.com/), or double-click `index.html`. That is the whole install. No build, no login, no API key. The boards, duels and staff cards need the small server described below. Without it every game still plays, and the boards say where the real ones are.
 Inside the main app it is served at `/arcade/index.html`.
@@ -11,15 +11,17 @@ Inside the main app it is served at `/arcade/index.html`.
 |---|---|---|---|
 | **โยนเคส** | Read one line, fling the patient cat to the right department. Wrong department slaps it back. Some cases belong to the ER cat itself: เราจัดการเอง! | 12 cases, about a minute | Score grid, plus the department that never wants to see you again |
 | **ลายมือหมอ** | Ten scribbled orders from 16:00 to 05:40, and the hand gets worse by the hour. Read the drug name before the queue gives up. | About a minute and a half | A score out of 100, and the order that beat you, as a puzzle for your friends |
-| **แมวเฉพาะทาง** | Six microgames of a few seconds each and four quick questions, while the specialties fight over you. | About a minute | Which of 25 cats you are, who to share a shift with, and what beats you |
+| **แมวเฉพาะทาง** | Six microgames of a few seconds each and four quick questions, while the specialties fight over you. | About a minute | Which of 48 cats you are, who to share a shift with, and what beats you |
 
-**And five things further in**
+**And six things further in**
+
+- **ไกด์** (`#guide`), the "?" on the menu: the cat hospital cut open. Every room shows its game being played, and the last page shows how to put the game on the home screen. On an iPhone the saved address carries the staff card, because an app on the home screen starts with an empty memory of its own.
 
 - **คู่เวร**, in แมวเฉพาะทาง: your cat and a friend's cat on the same shift, and how long the two of them get to sleep. The link you share carries your cat (`#chapo-med`), so a friend who opens it ends up at the pair. The minutes are worked out from the two names. Nothing is stored or sent.
 - **เวรยาว**, in โยนเคส: no end, three lives, faster and faster.
 - **โหมดยากสุดสุด** (`#hard`): two patients at a time, three lives, a 60 second clock that every right call tops up a little. No เมด and ศัลย์ to hide behind, only the services you would really have to phone. The stalls change hands while you play.
-- **มินิเกมรัว ๆ** (`#mini`), in แมวเฉพาะทาง: a lift that never stops. All 18 microgames in random order, faster on every floor, three mistakes and it breaks down.
-- **เขียนเองบ้าง** (`#khian`), in ลายมือหมอ: you write five drug names with your finger, and a cat really tries to read them. The result can be sent as a link that carries the strokes, so a friend can try too.
+- **มินิเกมรัว ๆ** (`#mini`), in แมวเฉพาะทาง: a lift that never stops. All 45 microgames in random order, faster on every floor, three mistakes and it breaks down. Once in a while a golden fish rides along.
+- **ลายมือแมว** (`#khian`): you write five drug names with your finger, and a cat really tries to read them. The result can be sent as a link that carries the strokes, so a friend can try too.
 
 In ลายมือหมอ a right answer is 10 points. The patient cat will tell you what it came in with, but then the order is worth 5. Phoning the doctor is always safe and gives 3. A wrong or late answer gives nothing. Nobody gets hurt: the pharmacist cat catches it.
 
@@ -99,8 +101,9 @@ js/logo.js            the เวรแมว wordmark
 js/yon.js             โยนเคส            data/cases.js   js/punch.js (the slap)
 js/hard.js            โหมดยากสุดสุด     data/wards.js
 js/reading.js         ลายมือหมอ         data/orders.js   js/scrawl.js (makes the handwriting)   data/pen.js (letter shapes)
-js/laimue.js          เขียนเองบ้าง      data/drugs.js   js/reader.js   data/reader-weights.js
-js/chapo.js           แมวเฉพาะทาง       data/specialties.js   data/asks.js   js/micro.js   data/duty.js (คู่เวร)   js/mini.js (the lift)
+js/laimue.js          ลายมือแมว         data/drugs.js   js/reader.js   data/reader-weights.js
+js/chapo.js           แมวเฉพาะทาง       data/specialties.js   data/asks.js   js/micro.js + js/micro2.js (45 microgames)   data/duty.js (คู่เวร)   js/mini.js (the lift)
+js/guide.js           ไกด์: the hospital cut open, a demonstration for every game, the home-screen steps
 js/net.js             the line to the server: my card, runs waiting to be sent, boards
 js/desk.js            stamps, ranks, the strip and buttons under every result, notes that drop in
 js/me.js              the staff card      data/crew.js (names, faculties, wardrobe)
@@ -135,17 +138,17 @@ The boards need PHP 8.1 and MySQL or MariaDB, and one settings file that lies ou
 
 ## The cat that reads
 
-`js/reader.js` runs a small neural network (83,923 numbers, 119 KB) in the browser. It turns finger strokes into a 160 by 32 image, reads it letter by letter, then asks which drug on the list fits best. It accepts half a word followed by a squiggle, because that is how doctors write. It is never told which word you were asked to write. The reading happens on the phone and keeps working with the network off. Only when the player has made a staff card, the pen strokes of the words the cat read correctly go to the board, where other people can have a go at them. Anyone can report one, and three reports take it down.
+`js/reader.js` runs a small neural network (230,316 numbers, 239 KB on the way to the phone) in the browser. It turns finger strokes into a 192 by 32 picture, reads it letter by letter, then asks which drug on the list fits best. It accepts half a word followed by a squiggle, because that is how doctors write, and a long word that goes on underneath. In doubt it favours the drug that the office is waiting for, which cannot turn a scribble or a clearly different word into it. The reading happens on the phone and keeps working with the network off. Only when the player has made a staff card, the pen strokes of the words the cat read correctly go to the board, where other people can have a go at them. Anyone can report one, and three reports take it down.
 
 The scribbles in the reading game need no network of either kind. `js/scrawl.js` draws neat letters and then runs the pen path through a filter, because a fast hand cannot turn corners.
 
-How often it dispenses the right drug, tested on letters from writers it never trained on:
+How often it dispenses the right drug, tested on letters that strangers wrote and that it never trained on:
 
-| Rushed | Wild | Half a word and a squiggle | Drugs added after training |
-|---|---|---|---|
-| 97% | 82% | 86% | 95% |
+| Finger, hurried | Finger, half a word and a wave | Finger, big, on two lines | Joined pen | Scribbles taken for a drug |
+|---|---|---|---|---|
+| 98% | 98% | 94% | 97% | 4% |
 
-These test words were assembled by a program from real letters. No real phone handwriting has been tested yet, so expect the true figures to be lower.
+A program put these test words together from real single letters. Nobody has written whole drug names for the test yet, so expect the true figures to be lower.
 
 Training scripts and how to redo it: [`tools/reader`](../../tools/reader/README.md).
 

@@ -1,20 +1,11 @@
-"""Step 3. python3 gen.py 40 -> 40 files of 8,000 words each for training, plus four test sets."""
-import numpy as np, sys, time
-from multiprocessing import Pool
-from synth import sample
-from words import GAME
-L=16
-def enc(w): return np.array([ord(c)-96 for c in w[:L]]+[0]*(L-len(w[:L])),np.uint8)
-def shard(a):
-    k,n=a; r=np.random.default_rng(1000+k); X=np.zeros((n,32,160),np.uint8); Y=np.zeros((n,L),np.uint8)
-    for i in range(n): im,w,_=sample(r); X[i]=im; Y[i]=enc(w)
-    np.save(f'data/tr_{k}.npy',X); np.save(f'data/trY_{k}.npy',Y); return k
-def test(a):
-    name,sp,src,hard,n=a; r=np.random.default_rng(7); X=np.zeros((n,32,160),np.uint8); Y=np.zeros((n,L),np.uint8)
-    for i in range(n): w=GAME[i%len(GAME)]; im,w,_=sample(r,sp,w,src,hard); X[i]=im; Y[i]=enc(w)
-    np.save(f'data/te_{name}.npy',X); np.save(f'data/teY_{name}.npy',Y); return name
-if __name__=='__main__':
-    t=time.time()
-    with Pool(4) as p:
-        print(p.map(test,[('font','held','font',.8,1200),('human','held','emn',.8,1200),('human_rush','held','emn',1.5,1200),('seen','train',None,.8,1200)]),round(time.time()-t),flush=True)
-        for k in p.imap_unordered(shard,[(k,8000) for k in range(int(sys.argv[1]))]): print(k,round(time.time()-t),flush=True)
+"""Step 5. python3 gen.py <part> <samples> : training pictures with their letters. 27 = something follows that nobody can read"""
+import os, sys, numpy as np, time
+from hand import write
+from ink import raster, TW, TH
+from words import word
+part,n=int(sys.argv[1]),int(sys.argv[2]); r=np.random.default_rng(910000+part); X=np.zeros((n,TH,TW),np.uint8); Y=np.zeros((n,17),np.uint8); t=time.time(); i=0
+while i<n:
+    w=word(r)
+    if not 2<=len(w)<=15: continue
+    Q,v,rest=write(r,w); X[i]=raster(Q,r.uniform(1.6,2.6)); l=[ord(c)-96 for c in v]+([27] if rest else []); Y[i,:len(l)]=l; i+=1
+os.makedirs('data/set',exist_ok=True); np.save(f'data/set/x{part}.npy',X); np.save(f'data/set/y{part}.npy',Y); print(part,round(time.time()-t),'s',flush=True)
