@@ -9,6 +9,7 @@ const ROWS = {
   cup: ['..KKKKKKK..', 'KKKLGGGgKKK', 'KgKLGGGgKgK', 'KgKLGGGgKgK', '.KKLGGGgKK.', '...KGGgK...', '....KgK....', '....KgK....', '...KGGgK...', '...KKKKK...'],
   fish: ['.....KKKKKK.....K', '...KKBBBBBBKK..KB', '..KBbBBbBBbBBKKBK', '.KWWBYYYYYYYBBBK.', 'KWKWSSSSSSSSSBBK.', '.KWWSSSSSSSSKKBBK', '..KKSSSSSSKK..KBK', '....KKKKKK.....K.'],
   fire: ['....R....', '...RR....', '...RRR.R.', '..ROORRR.', '.RROOORRR', '.ROOYOORR', '.ROYYYORR', '.RROYYOR.', '..RRRRR..'],
+  loop: ['...WWWW..W', '..W....W.W', '.W......WW', 'W.....WWWW', 'W.........', '.........W', 'WWWW.....W', 'WW......W.', 'W.W....W..', 'W..WWWW...'],
   heart: ['.RR.RR.', 'RWRRRRR', 'RRRRRRR', '.RRRRR.', '..RRR..', '...R...'],
   lock: ['..KKK..', '.K...K.', '.K...K.', 'KKKKKKK', 'KGGGGgK', 'KGGKGgK', 'KGGKGgK', 'KKKKKKK'],
   flag: ['.K.......', '.KRRR.RR.', '.KRRRRRRr', '.KRRRRRRr', '.KRr.RRr.', '.K.......', '.K.......', 'KKK......'],
@@ -34,7 +35,7 @@ WM.headS = (look, cx, y, o) => G.img(WM.headOf(look, o), cx - 11.5, y - 22, { s:
 
 /* ---------- the six things to do in a night ---------- */
 /** k = the stamp, g = the boards that count for it, go = the page */
-WM.MODES = [{ k: 'yon', th: 'โยนเคส', go: 'yon', c: '#cf3d51' }, { k: 'rd', th: 'ลายมือหมอ', go: 'laimue', c: '#3572b6' }, { k: 'chapo', th: 'แมวเฉพาะทาง', go: 'chapo', c: '#7a5ec2' }, { k: 'mini', th: 'มินิเกมรัว ๆ', go: 'mini', c: '#d9762b' }, { k: 'hard', th: 'ยากสุดสุด', go: 'hard', c: '#8a2440' }, { k: 'khian', th: 'ลายมือแมว', go: 'khian', c: '#2b8a7f' }];
+WM.MODES = [{ k: 'yon', th: 'โยนเคส', go: 'yon', c: '#cf3d51' }, { k: 'rd', th: 'ลายมือหมอ', go: 'laimue', c: '#3572b6' }, { k: 'chapo', th: 'แมวเฉพาะทาง', go: 'chapo', c: '#7a5ec2' }, { k: 'mini', th: 'มินิเกมรัว ๆ', go: 'mini', c: '#d9762b' }, { k: 'hard', th: 'โหมดยากสุดสุด', go: 'hard', c: '#8a2440' }, { k: 'khian', th: 'ลายมือแมว', go: 'khian', c: '#2b8a7f' }];
 const STAMP = { long: 'hard' };
 /** a mode was finished tonight. Kept on the phone, so the stamps work without an office too */
 WM.stamp = g => { const d = WM.day(), t = S.get('tonight') || {}, L = t.d === d ? t.L : [], k = STAMP[g] || g; if (!L.includes(k)) S.set('tonight', { d, L: L.concat(k) }); };

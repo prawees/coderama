@@ -28,10 +28,15 @@ function cfg(): array {
   static $c = null; if ($c) return $c; $f = getenv('WENMAEW_CONFIG'); for ($d = __DIR__, $i = 0; !($f && is_file($f)) && $i < 9; $i++, $d = dirname($d)) if (@is_file("$d/.wenmaew/config.php")) $f = "$d/.wenmaew/config.php";
   if (!$f || !is_file($f)) no('closed', 503); $c = require $f; if (!empty($c['log'])) ini_set('error_log', $c['log']); return $c;
 }
-function db(): PDO { static $d = null; if (!$d) { $c = cfg(); $d = new PDO($c['dsn'], $c['user'], $c['pass'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC, PDO::ATTR_EMULATE_PREPARES => false, PDO::ATTR_TIMEOUT => 4]); } return $d; }
+function db(): PDO { static $d = null; if (!$d) { $c = cfg(); $d = new PDO($c['dsn'], $c['user'], $c['pass'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC, PDO::ATTR_EMULATE_PREPARES => false, PDO::ATTR_TIMEOUT => 4, PDO::MYSQL_ATTR_INIT_COMMAND => "SET SESSION sql_mode = 'STRICT_TRANS_TABLES,NO_ENGINE_SUBSTITUTION', innodb_lock_wait_timeout = 5"]); } return $d; }
 function q(string $sql, array $v = []): PDOStatement { $s = db()->prepare($sql); $s->execute($v); return $s; }
 function row(string $sql, array $v = []): ?array { return q($sql, $v)->fetch() ?: null; }
 function num(string $sql, array $v = []): int { return (int) q($sql, $v)->fetchColumn(); }
+/** changes that belong together. When two phones get in each other's way the database turns one of them down, and that one simply has another go */
+function tx(callable $f): mixed {
+  $d = db(); for ($i = 0; ; $i++) try { $d->exec('SET TRANSACTION ISOLATION LEVEL READ COMMITTED'); $d->beginTransaction(); $r = $f(); $d->commit(); return $r; }
+  catch (PDOException $e) { if ($d->inTransaction()) $d->rollBack(); if ($i > 4 || !in_array($e->errorInfo[1] ?? 0, [1020, 1205, 1213], true)) throw $e; usleep(random_int(4, 30) * 1000 * ($i + 1)); }
+}
 function lists(): array { static $l = null; return $l ??= require __DIR__ . '/lists.php'; }
 /** the night it is in Bangkok, counted like WM.day() */
 function night(int $ahead = 0): int { static $t = null; $t ??= time(); return intdiv($t + $ahead + 25200, 86400) - intdiv(gmmktime(0, 0, 0, 12, 23, 2026), 86400) + 1; }
@@ -148,8 +153,9 @@ switch ($in['a'] ?? '') {
 
   /* a finished game. Yesterday's may still come in late, from a phone that was offline */
   case 'run': {
-    $m = me(); $p = (int) $m['id']; limit('run', 200, $p); $g = $in['g'] ?? ''; $n = $in['night'] ?? 0; $tape = $in['tape'] ?? ''; if (!is_string($g) || !in_array($g, GAMES, true) || !is_int($n) || $n < $now - 1 || $n > night(120) || $n < 1 || !is_string($tape) || !preg_match('/^[\w-]{0,600}$/D', $tape)) no('run'); [$score, $a, $b, $time, $perk] = judge($g, $in); $d = db(); $why = [];
-    $d->beginTransaction(); q('SELECT id FROM players WHERE id = ? FOR UPDATE', [$p]); $old = row('SELECT * FROM scores WHERE g = ? AND span = ? AND p = ?', [$g, $n, $p]); $w = week($n);
+    $m = me(); $p = (int) $m['id']; limit('run', 200, $p); $g = $in['g'] ?? ''; $n = $in['night'] ?? 0; $tape = $in['tape'] ?? ''; if (!is_string($g) || !in_array($g, GAMES, true) || !is_int($n) || $n < $now - 1 || $n > night(120) || $n < 1 || !is_string($tape) || !preg_match('/^[\w-]{0,600}$/D', $tape)) no('run'); [$score, $a, $b, $time, $perk] = judge($g, $in);
+    [$why, $got, $m] = tx(function () use ($p, $g, $n, $in, $tape, $score, $a, $b, $time, $perk, $now, $t): array {
+    $why = []; $m = row('SELECT * FROM players WHERE id = ? FOR UPDATE', [$p]) ?? no('card', 401); $old = row('SELECT * FROM scores WHERE g = ? AND span = ? AND p = ?', [$g, $n, $p]); $w = week($n);
     if (!$old) {
       q('INSERT INTO scores (g, span, p, score, a, b, t, at, tape) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', [$g, $n, $p, $score, $a, $b, $time, $t, $tape]); $why[] = ['run', 10]; if ($perk) $why[] = ['perk', $perk];
       q('INSERT INTO scores (g, span, p, score, a, b, t, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE ' . (isset(NIGHTLY[$g]) ? 'score = score + VALUES(score), a = a + VALUES(a), b = b + VALUES(b), t = t + VALUES(t), at = VALUES(at)' : 'at = IF(VALUES(score) > score, VALUES(at), at), a = IF(VALUES(score) > score, VALUES(a), a), t = IF(VALUES(score) > score, VALUES(t), t), score = GREATEST(score, VALUES(score))'), [$g, $w, $p, $score, $a, $b, $time, $t]);
@@ -163,8 +169,9 @@ switch ($in['a'] ?? '') {
     if ($g === 'chapo' && in_array($in['spec'] ?? '', lists()['spec'], true)) q('UPDATE players SET spec = ? WHERE id = ?', [$in['spec'], $p]);
     /* strokes of the words the cat could read: at most five a night, and only pen strokes, in the alphabet of js/laimue.js */
     if ($g === 'khian' && is_array($in['hands'] ?? null)) { $have = num('SELECT COUNT(*) FROM hands WHERE p = ? AND night = ?', [$p, $n]); foreach (array_slice($in['hands'], 0, 5) as $h) { if ($have >= 5 || !is_array($h) || !preg_match('/^[\w-]{3}$/D', (string) ($h['w'] ?? '')) || !preg_match('/^[\w-]{8,1400}$/D', (string) ($h['i'] ?? '')) || !is_int($h['t'] ?? null) || $h['t'] < 2 || $h['t'] > 80) continue; $have += q('INSERT IGNORE INTO hands (p, night, word, ink, t, at) VALUES (?, ?, ?, ?, ?, ?)', [$p, $n, $h['w'], $h['i'], $h['t'], $t])->rowCount(); } }
-    $got = array_sum(array_column($why, 1)); fish($p, $got, $n);
-    $d->commit(); $r = row('SELECT * FROM scores WHERE g = ? AND span = ? AND p = ?', [$g, $n, $p]); $s = (int) $r['score']; $near = fn (string $c, string $o) => ($x = row('SELECT ' . FACE . ", s.a, s.b, s.t FROM scores s JOIN players p ON p.id = s.p AND p.hidden = 0 WHERE s.g = ? AND s.span = ? AND s.p <> ? AND (s.score $c ? OR (s.score = ? AND s.at $o ?)) ORDER BY s.score " . ($c === '>' ? 'ASC, s.at DESC' : 'DESC, s.at') . ' LIMIT 1', [$g, $n, $p, $s, $s, $r['at']])) ? line($x) : null;
+    $got = array_sum(array_column($why, 1)); fish($p, $got, $n); return [$why, $got, $m];
+    });
+    $r = row('SELECT * FROM scores WHERE g = ? AND span = ? AND p = ?', [$g, $n, $p]); $s = (int) $r['score']; $near = fn (string $c, string $o) => ($x = row('SELECT ' . FACE . ", s.a, s.b, s.t FROM scores s JOIN players p ON p.id = s.p AND p.hidden = 0 WHERE s.g = ? AND s.span = ? AND s.p <> ? AND (s.score $c ? OR (s.score = ? AND s.at $o ?)) ORDER BY s.score " . ($c === '>' ? 'ASC, s.at DESC' : 'DESC, s.at') . ' LIMIT 1', [$g, $n, $p, $s, $s, $r['at']])) ? line($x) : null;
     out(['fish' => ['got' => $got, 'why' => $why, 'all' => num('SELECT fish FROM players WHERE id = ?', [$p])], 'g' => $g, 'a' => (int) $r['a'], 'b' => (int) $r['b'], 't' => (int) $r['t'], 'rank' => place($g, $n, $s, (int) $r['at']), 'of' => crowd($g, $n), 'up' => $near('>', '<'), 'down' => $near('<', '>'), 'streak' => (int) $m['streak'], 'stamps' => stamps($p, $n)]);
   }
 
@@ -180,8 +187,9 @@ switch ($in['a'] ?? '') {
   /* the answer to a challenge: what a friend's run of that night has to beat is their own row on the board. The first answer counts, whenever it comes */
   case 'reply': {
     $m = me(); $p = (int) $m['id']; limit('reply', 100, $p); $g = $in['g'] ?? ''; $n = $in['night'] ?? 0; $x = is_string($g) && is_int($n) && $n > 0 && $n <= $now && is_string($in['to'] ?? null) ? row('SELECT s.* FROM players p JOIN scores s ON s.p = p.id AND s.g = ? AND s.span = ? WHERE p.pub = ?', [$g, $n, $in['to']]) : null;
-    if (!$x || $g === 'chapo' || !isset(STAMPS[$g])) no('gone', 404); $o = (int) $x['p']; if ($o === $p) no('self'); [$score, $a, $b, $time] = judge($g, $in); $got = 0; $key = [$g, $n, $o, $p];
-    if (q('INSERT IGNORE INTO replies (g, night, o, p, score, a, b, t, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', [...$key, $score, $a, $b, $time, $t])->rowCount()) foreach ([[$p, 'p'], [$o, 'o']] as [$who, $side]) if (num("SELECT COUNT(*) FROM replies WHERE $side = ? AND at > ?", [$who, $t - 86400]) <= 10) { fish($who, 5, $now); if ($who === $p) $got = 5; }
+    if (!$x || $g === 'chapo' || !isset(STAMPS[$g])) no('gone', 404); $o = (int) $x['p']; if ($o === $p) no('self'); [$score, $a, $b, $time] = judge($g, $in); $key = [$g, $n, $o, $p];
+    $got = tx(function () use ($o, $p, $key, $score, $a, $b, $time, $t, $now): int { $got = 0; q('SELECT id FROM players WHERE id IN (?, ?) ORDER BY id FOR UPDATE', [$o, $p])->fetchAll();
+    if (q('INSERT IGNORE INTO replies (g, night, o, p, score, a, b, t, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', [...$key, $score, $a, $b, $time, $t])->rowCount()) foreach ([[$p, 'p'], [$o, 'o']] as [$who, $side]) if (num("SELECT COUNT(*) FROM replies WHERE $side = ? AND at > ?", [$who, $t - 86400]) <= 10) { fish($who, 5, $now); if ($who === $p) $got = 5; } return $got; });
     $r = row('SELECT * FROM replies WHERE g = ? AND night = ? AND o = ? AND p = ?', $key); out(['won' => (int) $r['score'] <=> (int) $x['score'], 'a' => (int) $r['a'], 'b' => (int) $r['b'], 't' => (int) $r['t'], 'fish' => $got]);
   }
 
@@ -200,7 +208,7 @@ switch ($in['a'] ?? '') {
   case 'take': { limit('take', 300); $x = is_string($in['code'] ?? null) ? row('SELECT * FROM moves WHERE code = ? AND till > ?', [$in['code'], $t]) : null; if (!$x) no('gone', 404); q('DELETE FROM moves WHERE code = ?', [$x['code']]); $k = q('SELECT tok FROM phones WHERE p = ? ORDER BY at DESC LIMIT 100 OFFSET 5', [$x['p']])->fetchAll(PDO::FETCH_COLUMN); foreach ($k as $old) q('DELETE FROM phones WHERE tok = ?', [$old]); $tok = phone((int) $x['p']); out(['key' => $tok, 'me' => face(row('SELECT * FROM players WHERE id = ?', [$x['p']]))]); }
   /* everything about this player, gone */
   case 'bye': {
-    $m = me(); $p = $m['id']; $d = db(); $d->beginTransaction(); q('DELETE x FROM guesses x JOIN hands h ON h.id = x.h WHERE h.p = ?', [$p]); q('DELETE x FROM flags x JOIN hands h ON h.id = x.h WHERE h.p = ?', [$p]); q('DELETE FROM replies WHERE o = ?', [$p]);
-    foreach (['hands', 'guesses', 'flags', 'replies', 'crew', 'moves', 'scores', 'phones'] as $T) q("DELETE FROM $T WHERE p = ?", [$p]); q('DELETE g FROM gangs g LEFT JOIN crew c ON c.gang = g.id WHERE c.gang IS NULL'); q('UPDATE players SET ref = NULL WHERE ref = ?', [$p]); q('DELETE FROM players WHERE id = ?', [$p]); $d->commit(); setcookie('wm', '', ['expires' => 1, 'path' => '/']); out(['ok' => 1]);
+    $m = me(); $p = $m['id']; tx(function () use ($p) { q('DELETE x FROM guesses x JOIN hands h ON h.id = x.h WHERE h.p = ?', [$p]); q('DELETE x FROM flags x JOIN hands h ON h.id = x.h WHERE h.p = ?', [$p]); q('DELETE FROM replies WHERE o = ?', [$p]);
+    foreach (['hands', 'guesses', 'flags', 'replies', 'crew', 'moves', 'scores', 'phones'] as $T) q("DELETE FROM $T WHERE p = ?", [$p]); q('DELETE g FROM gangs g LEFT JOIN crew c ON c.gang = g.id WHERE c.gang IS NULL'); q('UPDATE players SET ref = NULL WHERE ref = ?', [$p]); q('DELETE FROM players WHERE id = ?', [$p]); }); setcookie('wm', '', ['expires' => 1, 'path' => '/']); out(['ok' => 1]);
   }
 } no('what');
