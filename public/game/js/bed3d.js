@@ -20,7 +20,9 @@ const inside = ([e, f], [x, y, z]) => Math.pow(Math.pow(Math.abs(x), 2 / f) + Ma
 /* ---------- the engine ---------- */
 const VS = 'attribute vec3 p,n;uniform mat4 M,V;uniform mat3 N;varying vec3 a,b,w;void main(){vec4 q=M*vec4(p,1.);w=q.xyz;a=p;b=N*n;gl_Position=V*q;}';
 /* one part. H = where hair ends: front line, its slope, zigzag, how far round the front goes; J = sides, nape, a bald top, an upper edge. k = what is printed on it */
-const FS = `precision mediump float;varying vec3 a,b,w;uniform vec3 c,o,L;uniform vec4 H,J,Z;uniform float k,id;uniform sampler2D t;
+/* phones round hard at low precision, so ask for the full one where it exists */
+const HI = '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n';
+const FS = HI + `varying vec3 a,b,w;uniform vec3 c,o,L;uniform vec4 H,J,Z;uniform float k,id;uniform sampler2D t;
 void main(){vec3 q=c;float x=abs(a.x);
 if(H.w<8.){if(J.w<8.&&a.y>J.w)discard;if(a.z>H.w){float l=H.x+x*H.y+(H.z>0.?(abs(fract(a.x*H.z+.25)-.5)-.25)*.34:0.);if(x<.84?a.y<l:a.y<J.x)discard;}else if(a.y<mix(J.y,J.x,smoothstep(-.35,H.w,a.z)))discard;if(J.z>.5&&a.y>.02-a.z*.25&&x<.86&&a.z>-.62)discard;}
 vec4 e=vec4(0.);if(k>.5&&k<1.5&&a.z>0.)e=texture2D(t,vec2(a.x*.5+.5,.5-a.y*.5));
@@ -33,7 +35,7 @@ if(Z.w>0.){float r=distance(w,Z.xyz);if(r<Z.w)s=min(vec3(1.),s*1.12+vec3(.24,.21
 gl_FragColor=vec4(s,id/255.);}`;
 const QV = 'attribute vec2 p;varying vec2 u;void main(){u=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
 /* the outline goes on whichever side has the lower number. Inside the lens the second picture shows, on dark film */
-const QF = `precision mediump float;varying vec2 u;uniform sampler2D A,B;uniform vec2 r;uniform vec3 l;
+const QF = HI + `varying vec2 u;uniform sampler2D A,B;uniform vec2 r;uniform vec3 l;
 void main(){vec2 q=floor(u*r),e=1./r;float d=l.z>0.?distance(vec2(q.x,r.y-1.-q.y),l.xy):1e4;vec2 U=(q+.5)*e;
 if(d<l.z){vec4 s=texture2D(B,U);float m=0.;m=max(m,texture2D(B,U+vec2(e.x,0.)).a);m=max(m,texture2D(B,U-vec2(e.x,0.)).a);m=max(m,texture2D(B,U+vec2(0.,e.y)).a);m=max(m,texture2D(B,U-vec2(0.,e.y)).a);float f=max(max(texture2D(A,U).a,0.),0.);vec3 g=f>.35?vec3(.10,.22,.42):vec3(.05,.10,.24);if(mod(q.y,3.)<1.)g*=.88;vec3 z=m>s.a+.002?vec3(.03,.07,.18):s.a>0.?s.rgb:g;gl_FragColor=vec4(z,1.);return;}
 if(d<l.z+2.){gl_FragColor=vec4(.08,.07,.12,1.);return;}

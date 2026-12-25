@@ -43,7 +43,7 @@ Plain scripts on one canvas, no build step, one global `CR`. The page is `public
 - `panels.js` its pages (call, bed, shop, build, gifts, garden, mail, fortune, piano). `data/town.js` everything people say, want,
   leave behind and cost, and every patient's findings at the bedside (`T.EXAM`).
 - `bed3d.js` the 3D bedside: a small WebGL renderer of its own at the size of the game's pixels, no library. `T.LYING` lists the
-  three who may not sit up, they get a quick examination in the ward.
+  three who may not sit up, they get a quick examination in the ward. So does everybody in a browser without WebGL.
 - `body.js` people, `tools.js` cards and instruments, `places.js` backgrounds, `stage.js` monitor, patient and voice box.
 - `acts.js` what the thumb does, 37 small jobs. `extras.js` wounds, babies, a snake, a bus.
 - `run.js` a shift. `scenes.js` the story (5 chapters, 14 shifts), first title, daily, endless, photo, friend link, book, about.
@@ -65,7 +65,8 @@ Bots, in `scripts/siren/` (they need the server above, `PW_MODULE` and `PW_CHROM
 - `story.js` plays all 14 shifts from an empty phone (about five minutes). `strip.js` makes a film strip of the first minutes.
 - `scene.js out "CR.go('book')" 1` a picture of any page, also at other screen sizes. `cards.js` every share card.
 - `hqbot.js 8 21 save.json` taps about in the hospital at random for 8 minutes, `hqstory.js` plays all 14 shifts from the hospital.
-  `hq.js` takes pictures of it, `x3t.js vf` uses every instrument on one patient in 3D, `x3bot.js` does all 47 at random.
+  `hq.js` takes pictures of it, `x3t.js vf` uses every instrument on one patient in 3D, `x3bot.js` does all 47 at random,
+  `x3lost.js` takes the graphics away mid-examination the way a phone does.
 - `beat.js` checks with real sound that the beat never jumps. `clip.js` films a clip the way a phone does.
 - `film.js` the trailer: `stills "4,20,33" name`, `video film/x.mp4`, `audio film/x.f32`. The shots are in `t/film.js`,
   `mix.sh` levels the sound and joins it to the picture. Second cut: calm first, every line up for two seconds or more.
@@ -83,6 +84,7 @@ The site as it was before this game is on the host in `~/coderama-backup-2026122
 ## Open
 
 - Doses and the order of steps were checked against the sources named in each case, not by a clinician.
+- The 3D bedside has only been drawn by a computer without a graphics chip. Look at it once on a real iPhone.
 - Sound coming back after leaving and returning was fixed for a simulated phone. The author reported the bug from a real one and
   has not confirmed the fix yet.
 - The findings at the bedside (`T.EXAM` in `data/town.js`) are written to match how each case ended. They need the same reading.
