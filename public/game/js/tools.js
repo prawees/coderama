@@ -98,9 +98,9 @@ const at = (h, x, y) => CR.G.g.drawImage(h, Math.round(x - h.ox), Math.round(y -
 /** the middle of the palm goes to (x, y); the arm comes from (fx, fy), somewhere off the screen. o.r turns it, o.flip makes it the other hand */
 CR.reach = (kind, x, y, fx, fy, o = {}) => at(CR.hand(kind, Math.atan2(x - fx, fy - y) + (o.r || 0), o.n || Math.min(320, Math.hypot(x - fx, y - fy)), o.flip), x, y);
 /** hold a thing: the fingers close around (x, y) */
-CR.hold = (x, y, o = {}) => { const a = o.a === undefined ? -.625 : o.a, m = o.flip ? -1 : 1; at(CR.hand('grip', a, o.n || 80, o.flip), x + 9 * Math.cos(a) * m, y + 9 * Math.sin(a) * m); };
+CR.hold = (x, y, o = {}) => { const a = o.a === undefined ? -.625 : o.a, m = o.flip ? -1 : 1; at(CR.hand('grip', a, o.n || 208, o.flip), x + 9 * Math.cos(a) * m, y + 9 * Math.sin(a) * m); };
 /** touch a thing: the fingertip is at (x, y) */
-CR.touch = (x, y, o = {}) => { const a = o.a === undefined ? -.5 : o.a, u = o.flip ? 6.4 : -6.4, v = 25.6; at(CR.hand('point', a, o.n || 80, o.flip), x - u * Math.cos(a) - v * Math.sin(a), y - u * Math.sin(a) + v * Math.cos(a)); };
+CR.touch = (x, y, o = {}) => { const a = o.a === undefined ? -.5 : o.a, u = o.flip ? 6.4 : -6.4, v = 25.6; at(CR.hand('point', a, o.n || 208, o.flip), x - u * Math.cos(a) - v * Math.sin(a), y - u * Math.sin(a) + v * Math.cos(a)); };
 /** two hands locked over the breastbone and the straight arms behind them, seen by whoever is pressing. (x, y) = the breastbone, h = down to the edge of the picture */
 CR.press = (x, y, h, sq = 0) => {
   h = Math.max(60, Math.round(h / 8) * 8); const sl = mySleeve(), W = 172, X = W / 2, Y = 40, skin = CR.mySkin || ['#f8c79c', '#e09f70', '#ffe2c4'], im = spr(['press', h, sl, skin[0]].join('|'), W, h + Y, p => {

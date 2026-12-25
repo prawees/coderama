@@ -32,7 +32,7 @@ add('burn', 3, 1, 'a', 'market', 'ann', 'ป้าแต๋ว', 52, look('2 bun
   bye: 'กล้วยทอดฟรีถุงนึงนะลูก', tip: 'น้ำก๊อกไหล 20 นาที แล้วค่อยไป รพ.', ref: 'AHA/Red Cross 2024', wave: 0 });
 add('nose', 4, 1, 'a', 'home', 'ann', 'น้องภูมิ', 8, look('1 bowl black', 'tee #ffcf4a heart #e8344e', 'shorts #4a8fd6', 'bare', { age: 'kid' }), {
   tag: 'เลือดกำเดา', st: { lie: 'stand', face: { eyes: 'wide', mouth: 'o', blood: 1, brow: 'worry' } }, say: 'เลือดกำเดาไหล แม่บอกให้แหงนหน้าไว้',
-  steps: [{ ok: ['pinch', 'ก้มหน้า บีบจมูก'], no: [['headback', 'แหงนหน้า', 'เลือดลงคอ เดี๋ยวอ้วกเป็นเลือดค่ะ'], ['tissue', 'ทิชชูยัดจมูก', 'ตอนดึงออก เลือดมาอีกรอบค่ะ'], ['legs', 'นอนราบ', 'ลงคอเหมือนกันค่ะ']], act: ['press', { at: 'nose', dy: 1, sec: 3, hint: 'บีบปีกจมูกค้างไว้', time: 'ของจริง 10-15 นาที' }], then: { face: { eyes: 'open', mouth: 'smile' } } }],
+  steps: [{ ok: ['pinch', 'ก้มหน้า บีบจมูก'], no: [['headback', 'แหงนหน้า', 'เลือดลงคอ เดี๋ยวอ้วกเป็นเลือดค่ะ'], ['tissue', 'ทิชชูยัดจมูก', 'ตอนดึงออก เลือดมาอีกรอบค่ะ'], ['legs', 'นอนราบ', 'ลงคอเหมือนกันค่ะ']], act: ['press', { at: 'nose', dy: 1, sec: 3, pinch: 1, hint: 'บีบปีกจมูกค้างไว้', time: 'ของจริง 10-15 นาที' }], then: { face: { eyes: 'open', mouth: 'smile' } } }],
   bye: 'หนูไม่ได้แคะนะ', tip: 'ก้มหน้า บีบ 10-15 นาที หายใจทางปาก', ref: 'AHA/Red Cross 2024' });
 add('drown', 1, 1, 'a', 'pool', 'bob', 'น้องต้นน้ำ', 6, look('1 bowl black', 'tee #7fe0d0 stripe #fff', 'swim #e8344e', 'bare', { age: 'kid' }), {
   tag: 'จมน้ำ', st: { tint: 'blue', q: .8, rr: 0, face: OUT }, say: 'เด็กจมน้ำ ไม่หายใจ มีคนจะอุ้มพาดบ่า!',
