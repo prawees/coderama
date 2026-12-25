@@ -6,5 +6,5 @@ return [
   'uni' => explode(' ', 'cu mu tu ku cm kk ps sw sp nu bu ms ub su wu mf up kl kt kn mj ts nv pb rm st rb rj au bk rs sm hc uc dp py ot fr'),
   'fac' => explode(' ', 'dent phar nurs vet mt rt pt ph ems sci eng arch art law biz comm edu pol econ psy fine agri it soc spo tour oth'),
   'folk' => explode(' ', 'hs md ward work cat'),
-  'spec' => explode(' ', 'ortho surg med ob ped er anes radio skin eye ent psych cardio neuro nsx gi nephro plastic uro cvt rehab fammed patho prevent stray'),
+  'spec' => explode(' ', 'ortho surg med ob ped er anes radio skin eye ent psych cardio neuro nsx gi nephro plastic uro cvt rehab fammed patho prevent stray chest endo hemato id rheum onco geri icu neo pedsx tox forensic radonc nuc intern nurse pharm dent medtech pt rt ems vet'),
 ];

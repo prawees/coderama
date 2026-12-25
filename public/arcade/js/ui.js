@@ -73,6 +73,7 @@ const paw = WM.paw = (x, y, c, z = 1) => { G.rect(x + 3 * z, y + 5 * z, 6 * z, 4
 /* ---------- share page: hold the picture to save it ---------- */
 const sheet = document.getElementById('sheet'), $ = q => sheet.querySelector(q), ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1), touch = ios || matchMedia('(pointer: coarse)').matches,
   inApp = /; wv\)|\bLine\/|FBA[NV]|Instagram|musical_ly|Bytedance|TikTok/i.test(navigator.userAgent);   // browsers inside chat apps ignore downloads
+WM.ios = ios; WM.inApp = inApp;
 let back = null;
 const close = () => { sheet.hidden = true; sheet.classList.remove('full'); $('img').removeAttribute('src'); if (back) back.focus && back.focus(); };
 sheet.addEventListener('click', e => { if (e.target === sheet) close(); }); addEventListener('keydown', e => { if (e.key === 'Escape' && !sheet.hidden) { e.stopImmediatePropagation(); if (!sheet.classList.contains('full')) return close(); sheet.classList.remove('full'); } }, true);

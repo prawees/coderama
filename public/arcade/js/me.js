@@ -72,8 +72,8 @@ WM.scenes.me = arg => {
 
   /* ---------- the wardrobe ---------- */
   const TABS = [['coat', 'แมว'], ['hat', 'หมวก'], ['face', 'หน้า'], ['wear', 'ชุด'], ['prop', 'ของ'], ['mood', 'อารมณ์'], ['bg', 'พื้น']];
-  const stock = () => tab === 'coat' ? WM.STREET.map(k => [k, WM.COATS[k].th, 0]) : WM.CLOSET[tab], open = q => q[2] === 'pal' ? (m.pals || 0) > 0 : q[2] <= WM.rankOf(m.fish || 0);
-  const wear = q => { if (!open(q)) { WM.A.sfx.bad(); msg = q[2] === 'pal' ? 'ชวนเพื่อนมาเล่น 1 คนก่อนนะ' : 'ใส่ได้ตอนเป็น ' + WM.RANKS[q[2]][1]; hop = 0; return; } const l = WM.unlook(m.look); l[tab] = q[0]; put({ look: WM.pack7(l) }); hop = .3; msg = q[1]; WM.A.sfx.open(); };
+  const stock = () => tab === 'coat' ? WM.STREET.map(k => [k, WM.COATS[k].th, 0]) : WM.CLOSET[tab], open = q => q[2] === 'pal' ? (m.pals || 0) > 0 : q[2] === 'gold' ? WM.save.get('gold', 0) > 0 : q[2] <= WM.rankOf(m.fish || 0);
+  const wear = q => { if (!open(q)) { WM.A.sfx.bad(); msg = q[2] === 'pal' ? 'ชวนเพื่อนมาเล่น 1 คนก่อนนะ' : q[2] === 'gold' ? 'มันแอบอยู่ในลิฟต์' : 'ใส่ได้ตอนเป็น ' + WM.RANKS[q[2]][1]; hop = 0; return; } const l = WM.unlook(m.look); l[tab] = q[0]; put({ look: WM.pack7(l) }); hop = .3; msg = q[1]; WM.A.sfx.open(); };
   let look0 = 999; const dress = () => {
     const W = G.W, H = G.H, ph = G.cl(H - 214, 86, 128), l = WM.unlook(m.look); back('#3a4a86'); bar('ห้องแต่งตัว'); const px = 6, pw = W - 12, me = cat(WM.dress(l)), low = tab === 'wear' || tab === 'prop' ? ph - 126 : Math.max(ph - 126, Math.min(ph - 90, 3 - WM.topOf(me) * 2)); G.box(px, 30, pw, ph, WM.BGS[+l.bg] || WM.BGS[0]); look0 += (low - look0) * Math.min(1, look0 === 999 ? 1 : .22); if (look0 > 500) look0 = low; WM.inside(px + 1, 31, pw - 2, ph - 2, () => { G.rect(px, 30 + ph - 16, pw, 16, 'rgba(18,20,42,.18)'); G.img(me, W / 2 - 46, 30 + Math.round(look0) - (hop > 0 ? Math.sin(hop / .3 * 3.14) * 9 : 0), { s: 2 }); });
     if (msg) { const k = G.tw(msg, 1) <= W - 30 ? 1 : G.sm, w = G.tw(msg, 1, k) + 14; G.box(W / 2 - w / 2, 30 + ph - 21, w, 17, '#fffdf4', { drop: true }); G.txt(msg, W / 2, 30 + ph - 9, { al: 'c', b: true, c: K, s: k }); }
@@ -82,7 +82,7 @@ WM.scenes.me = arg => {
     grid(L, cols, 40, (q, x, y, w, h) => {
       const on = l[tab] === q[0], can = open(q), t = Object.assign({}, l, { [tab]: q[0] }); G.box(x, y, w, h, tab === 'bg' ? WM.BGS[+q[0]] : on ? '#ffe9a8' : '#e4ecfb', { lo: on ? '#f0c24b' : '#b9c7e4' });
       if (tab !== 'bg') WM.inside(x + 1, y + 1, w - 2, h - 2, () => { const body = tab === 'wear' || tab === 'prop'; if (body) G.img(cat(WM.dress(Object.assign({}, t, { hat: '' }))), x + w / 2 - 23 - (tab === 'prop' ? 6 : 0), y - (tab === 'wear' ? 26 : 23)); else G.img(WM.headOf(Object.assign({}, t, tab === 'face' || tab === 'mood' || tab === 'coat' ? { hat: '' } : {})), x + w / 2 - 23, y - 4 + (tab === 'hat' ? 3 : 0)); });
-      if (!can) { G.g.globalAlpha = .62; G.rect(x + 1, y + 1, w - 2, h - 2, '#26315f'); G.g.globalAlpha = 1; WM.drawIcon(q[2] === 'pal' ? 'heart' : 'lock', x + w / 2, y + h / 2); } if (on) WM.drawIcon('heart', x + w - 5, y + 5);
+      if (!can) { G.g.globalAlpha = .62; G.rect(x + 1, y + 1, w - 2, h - 2, '#26315f'); G.g.globalAlpha = 1; WM.drawIcon(q[2] === 'pal' ? 'heart' : q[2] === 'gold' ? 'fish' : 'lock', x + w / 2, y + h / 2); } if (on) WM.drawIcon('heart', x + w - 5, y + 5);
     }, wear, ty + 21, H - 2);
   };
 

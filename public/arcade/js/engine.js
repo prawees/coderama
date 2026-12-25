@@ -231,6 +231,8 @@ G.puff = (x, y, n = 6) => { for (let i = 0; i < n; i++) parts.push({ x: x + (Mat
 G.kick = m => { shake = Math.max(shake, calm ? 0 : m); };
 G.freeze = s => { stop = calm ? 0 : s; };
 G.flash = (c, l = .12) => { if (!calm) flash = { c, l, m: l }; };
+/** the round is over: words still in the air go, sparks stay */
+G.unpop = () => { parts = parts.filter(p => !p.txt); };
 G.clear = () => { parts = []; shake = 0; stop = 0; flash = null; };
 G.buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (_) {} };
 G.ease = { out: t => 1 - Math.pow(1 - t, 3), in: t => t * t * t, back: t => 1 + 2.7 * Math.pow(t - 1, 3) + 1.7 * Math.pow(t - 1, 2), io: t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, bounce: t => { const n = 7.5625, d = 2.75; return t < 1 / d ? n * t * t : t < 2 / d ? n * (t -= 1.5 / d) * t + .75 : t < 2.5 / d ? n * (t -= 2.25 / d) * t + .9375 : n * (t -= 2.625 / d) * t + .984375; } };

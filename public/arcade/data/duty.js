@@ -38,7 +38,12 @@ const WAY = {
   cardio: W('rush+1 wake+1 coffee+1 music+1 moan+1 talk+1'), neuro: W('talk+2 lose-2 run-2 coffee-1 wake+1'), nsx: W('wake-2 talk-2 food-2 alarm+2 music-1'),
   gi: W('food+2 talk+1 quiet+1 coffee+1 rush-1'), nephro: W('moan+2 coffee+2 lose-1 food-1 quiet-1 exact+1'), plastic: W('music-1 moan+1 lose-1 alarm-1 food+1 rush-1'),
   uro: W('quiet+2 food-2 music+1 talk+1 wake-1'), cvt: W('alarm+2 moan-2 wake-1 talk-1 run+1'), rehab: W('run+2 wake+2 music+2 rush-1 quiet+1 exact-1'),
-  fammed: W('talk+2 food-2 coffee+2 rush-2 moan-1'), patho: W('talk-2 lose-2 moan-1 call-1 run-2 coffee-1 exact+1'), prevent: W('quiet-2 moan+2 alarm+2 talk+1 run-1'), stray: {},
+  fammed: W('talk+2 food-2 coffee+2 rush-2 moan-1'), patho: W('talk-2 lose-2 moan-1 call-1 run-2 coffee-1 exact+1'), prevent: W('quiet-2 moan+2 alarm+2 talk+1 run-1'),
+  chest: W('talk+1 quiet-1 rush-1 wake+1 food-1'), endo: W('food+2 exact+2 rush-2 lose+1'), hemato: W('coffee+1 wake-2 talk-1 lose-1 alarm-1'), id: W('talk+2 exact+1 lose-1 food-1 quiet+1'), rheum: W('moan+1 exact+1 rush-1 run-1 alarm+1'),
+  onco: W('talk-1 moan-2 coffee+2 food+1'), geri: W('talk-2 rush-2 coffee+1 alarm+1 lose+1'), icu: W('alarm+2 quiet-2 exact+2 wake+1'), neo: W('music-2 quiet-1 wake-1 exact+2 rush-1'), pedsx: W('food+1 run+1 exact+1 wake-1 quiet+1'),
+  tox: W('quiet+1 talk+2 lose+1 coffee-1'), forensic: W('lose-2 talk-1 music-1 rush-1 coffee-1'), radonc: W('exact+2 rush-1 music+1 lose-1 run-1'), nuc: W('talk+1 moan-1 music+1 run-1 wake-1'), intern: W('run+2 wake-2 coffee+1 lose+2 call+1 alarm-1'),
+  nurse: W('wake+2 lose-2 run+2 moan+1 exact+1'), pharm: W('exact+2 call-1 lose-2 moan+1 alarm+1'), dent: W('talk+2 music+2 food-1 exact+1'), medtech: W('exact+1 call-1 moan-1 run-2 talk-1'), pt: W('run+1 wake+1 moan-1 food+1 music+1'),
+  rt: W('rush+1 music+1 call-1 exact+1 wake-1'), ems: W('rush+2 run+2 call+2 coffee-1 lose+1'), vet: W('food-1 lose+1 quiet+1 talk+1 run+1'), stray: {},
 };
 const TITLE = [[20, 'คู่เวรคู่กรรม'], [60, 'คู่ทุกข์คู่ยาก'], [150, 'คู่กัด'], [300, 'คู่ซี้'], [1e9, 'คู่หูตัวจริง']];
 /** the same words always give the same number, 0 to 1 */

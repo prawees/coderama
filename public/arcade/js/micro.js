@@ -1,4 +1,4 @@
-/* แมวเฉพาะทาง: the eighteen microgames. Each one lasts about four seconds and is understood from a single word.
+/* แมวเฉพาะทาง: the microgames. Each one lasts about five seconds and is understood from a single word. There are more in js/micro2.js.
    What a good score says about you is in data/asks.js (WM.PLAYS).
 
    cmd    the one-word order                 hint  what to do with your finger
@@ -220,5 +220,5 @@ M.pe = { cmd: 'จัด!', hint: 'แตะตอนภาพต่อกัน
     if (s.i <= 3) { const [a, b] = CUT[s.i], my = y + (a + b) - 8; for (const k of [-1, 1]) for (let i = 0; i < 7; i++) { const w = 13 - i * 2, q = z.cx + k * (74 + Math.sin(G.t * 9) * 2) - k * i; G.rect(q, my - (w >> 1), 1, w, '#fff'); } }
     label(s.i <= 3 ? `แตะ! เหลืออีก ${4 - s.i} ชิ้น` : this.sum(s) <= 3 ? 'ตรงเป๊ะ' : this.sum(s) <= 9 ? 'มีสไตล์ดี' : 'ศิลปะมาก', z.cx, y + 148);
   }, score(s) { return cl(1.06 - this.sum(s) / 17); }, note(s) { const d = this.sum(s); return s.i <= 3 ? `จัดรูปได้ ${s.i - 1} จาก 3 ชิ้น` : d <= 3 ? 'จัดรูปได้ตรงเป๊ะ' : d <= 9 ? 'จัดรูปเอียงนิดเดียว มีสไตล์ดี' : 'จัดรูปจนได้งานศิลปะสมัยใหม่'; } };
-Object.assign(M.tok, { keys: true, multi: true }); M.chok.keys = M.ya.keys = true;
+Object.assign(M.tok, { keys: true, multi: true }); M.chok.keys = M.ya.keys = true; WM.KIT = { mk, label, fan, grip };
 })();
