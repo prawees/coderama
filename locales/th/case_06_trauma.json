@@ -1,0 +1,214 @@
+{
+  "title": "22yo M - Unhelmeted Motorcycle Crash (ATLS)",
+  "age": "22",
+  "sex": "M",
+  "chiefComplaint": "อุบัติเหตุจักรยานยนต์ชนเสาไฟฟ้า 20 นาทีก่อนมารพ.",
+  "diagnoses": [
+    "Traumatic Brain Injury",
+    "Open Femur Fracture",
+    "Hemorrhagic Shock"
+  ],
+  "background": "ขับมอเตอร์ไซค์ชนเสาไฟความเร็วสูง ไม่ใส่หมวก กู้ภัยบอกว่ากลิ่นเหล้าแรงมาก ต้นขาขวาผิดรูปชัดเจน",
+  "patientAppearance": {
+    "skinTone": "#c68642",
+    "bmiFactor": 1.1,
+    "ageGroup": "adult"
+  },
+  "vitals": {
+    "hr": {
+      "value": 135,
+      "abnormal": true
+    },
+    "sbp": {
+      "value": 85,
+      "abnormal": true
+    },
+    "dbp": {
+      "value": 40,
+      "abnormal": true
+    },
+    "rr": {
+      "value": 28,
+      "abnormal": true
+    },
+    "temp": {
+      "value": 36.0,
+      "abnormal": false
+    },
+    "spo2": {
+      "value": 91,
+      "abnormal": true
+    },
+    "gcs": {
+      "value": 8,
+      "abnormal": true
+    }
+  },
+  "exam": [
+    {
+      "id": "ga1",
+      "system": "General appearance",
+      "finding": "Lethargic, groaning to pain. Right thigh swollen and deformed with a laceration.",
+      "abnormal": true
+    },
+    {
+      "id": "cvs1",
+      "system": "Cardiovascular",
+      "finding": "Tachycardic, weak pulses, delayed capillary refill.",
+      "abnormal": true
+    },
+    {
+      "id": "rs1",
+      "system": "Respiratory",
+      "finding": "Tachypneic, breath sounds equal bilaterally.",
+      "abnormal": true
+    },
+    {
+      "id": "cns1",
+      "system": "Neurological",
+      "finding": "GCS 8 (E2 V2 M4), pupils sluggish.",
+      "abnormal": true
+    }
+  ],
+  "investigations": [
+    {
+      "id": "fast1",
+      "kind": "imaging",
+      "category": "Imaging",
+      "name": "eFAST",
+      "report": "ไม่มี pericardial effusion ไม่มี free fluid ในช่องท้อง lung sliding มีทั้งสองข้าง",
+      "imageUrl": "",
+      "abnormal": false
+    }
+  ],
+  "managementGraph": {
+    "nodes": {
+      "start": {
+        "vitals": {
+          "bp": "85/40",
+          "hr": 135,
+          "o2": "91%"
+        },
+        "narrative": "Major trauma มาถึง shock อยู่ (HR 135, BP 85/40) และ GCS 8 ตาม ATLS ต้องทำอะไรเป็นอย่างแรก",
+        "options": [
+          {
+            "id": "opt1",
+            "text": "A: Airway ใส่ ET tube เลย (GCS ≤ 8)",
+            "targetNode": "correct_airway",
+            "requiredRank": "R2"
+          },
+          {
+            "id": "opt2",
+            "text": "ส่ง CT brain ทันที",
+            "targetNode": "wrong_ct",
+            "requiredRank": "Intern"
+          },
+          {
+            "id": "opt3",
+            "text": "Splint femur ขวาที่ผิดรูปก่อน",
+            "targetNode": "wrong_splint",
+            "requiredRank": "Intern"
+          },
+          {
+            "id": "opt4",
+            "text": "C: Circulation เปิด massive transfusion protocol",
+            "targetNode": "wrong_mtp_first",
+            "requiredRank": "R1"
+          }
+        ]
+      },
+      "correct_airway": {
+        "vitals": {
+          "bp": "88/45",
+          "hr": 130,
+          "o2": "100%"
+        },
+        "narrative": "ใส่ ET tube ได้แล้ว (protect C-spine) SpO2 ขึ้นเป็น 100% แต่ยัง hypovolemic shock อยู่ primary survey ต่อไปคืออะไร",
+        "options": [
+          {
+            "id": "opt1",
+            "text": "B/C: pelvic binder, splint femur และเปิด MTP",
+            "targetNode": "correct_circulation",
+            "requiredRank": "R1"
+          },
+          {
+            "id": "opt2",
+            "text": "Load NSS 2 ลิตรเร็วๆ",
+            "targetNode": "wrong_fluids",
+            "requiredRank": "Intern"
+          }
+        ]
+      },
+      "wrong_ct": {
+        "slip": true,
+        "vitals": {
+          "bp": "70/30",
+          "hr": 150,
+          "o2": "85%"
+        },
+        "narrative": "ห้ามส่งคนไข้ unstable ที่ airway ยังไม่ secure ไป CT เด็ดขาด คนไข้ aspirate ในห้อง CT และเสียชีวิตจาก hypoxia",
+        "options": null
+      },
+      "wrong_splint": {
+        "slip": true,
+        "vitals": {
+          "bp": "75/35",
+          "hr": 140,
+          "o2": "88%"
+        },
+        "narrative": "กระดูก femur หักก็จริง แต่ ATLS ให้ A กับ B มาก่อน C ระหว่างที่มัวสนใจขา airway ของคนไข้ก็แย่ลง",
+        "options": [
+          {
+            "id": "opt1",
+            "text": "กลับไปที่ airway: intubate",
+            "targetNode": "correct_airway",
+            "requiredRank": "R2"
+          }
+        ]
+      },
+      "wrong_mtp_first": {
+        "slip": true,
+        "vitals": {
+          "bp": "95/50",
+          "hr": 120,
+          "o2": "86%"
+        },
+        "narrative": "เลือดเริ่มให้แล้ว แต่ GCS 8 แปลว่า protect airway เองไม่ได้ คนไข้เริ่ม aspirate อาเจียนของตัวเอง",
+        "options": [
+          {
+            "id": "opt1",
+            "text": "กลับไปที่ airway: intubate",
+            "targetNode": "correct_airway",
+            "requiredRank": "R2"
+          }
+        ]
+      },
+      "wrong_fluids": {
+        "slip": true,
+        "vitals": {
+          "bp": "85/40",
+          "hr": 135,
+          "o2": "100%"
+        },
+        "narrative": "ATLS ปัจจุบันไม่แนะนำ crystalloid ปริมาณมาก (เจือจาง clotting factor และทำให้ตัวเย็น) hemorrhagic shock ต้องได้ blood products สัดส่วน 1:1:1",
+        "options": [
+          {
+            "id": "opt1",
+            "text": "เปิด massive transfusion protocol",
+            "targetNode": "correct_circulation",
+            "requiredRank": "R1"
+          }
+        ]
+      },
+      "correct_circulation": {
+        "vitals": {
+          "bp": "110/65",
+          "hr": 95,
+          "o2": "100%"
+        },
+        "narrative": "ใส่ traction splint ที่ femur ลดเลือดออก เปิด MTP แล้ว BP เริ่มนิ่ง ตอนนี้พอจะไป CT pan-scan และ consult ortho ได้แล้ว",
+        "options": null
+      }
+    }
+  }
+}

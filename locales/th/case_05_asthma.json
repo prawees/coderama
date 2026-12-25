@@ -1,0 +1,199 @@
+{
+  "title": "6yo M - Severe Asthma Exacerbation",
+  "age": "6",
+  "sex": "M",
+  "chiefComplaint": "หายใจหอบเหนื่อย 2 ชั่วโมงก่อนมารพ.",
+  "diagnoses": [
+    "Severe Asthma Exacerbation",
+    "Impending Respiratory Failure"
+  ],
+  "background": "พ่อแม่พาลูกชาย 6 ขวบมา ER ช่วงฝุ่น PM 2.5 หนัก ¦p เป็น asthma อยู่เดิม พ่น salbutamol ที่บ้านแล้วไม่ดีขึ้น",
+  "patientAppearance": {
+    "skinTone": "#e0ac69",
+    "bmiFactor": 1.0,
+    "ageGroup": "child"
+  },
+  "vitals": {
+    "hr": {
+      "value": 140,
+      "abnormal": true
+    },
+    "sbp": {
+      "value": 110,
+      "abnormal": false
+    },
+    "dbp": {
+      "value": 70,
+      "abnormal": false
+    },
+    "rr": {
+      "value": 40,
+      "abnormal": true
+    },
+    "temp": {
+      "value": 37.0,
+      "abnormal": false
+    },
+    "spo2": {
+      "value": 88,
+      "abnormal": true
+    },
+    "gcs": {
+      "value": 15,
+      "abnormal": false
+    }
+  },
+  "exam": [
+    {
+      "id": "ga1",
+      "system": "General appearance",
+      "finding": "Restless, sitting up, using accessory muscles (suprasternal retractions), speaking in single words.",
+      "abnormal": true
+    },
+    {
+      "id": "cvs1",
+      "system": "Cardiovascular",
+      "finding": "Tachycardic, strong pulses",
+      "abnormal": false
+    },
+    {
+      "id": "rs1",
+      "system": "Respiratory",
+      "finding": "Decreased breath sounds bilaterally, prolonged expiratory phase, loud inspiratory and expiratory wheezing.",
+      "abnormal": true
+    },
+    {
+      "id": "cns1",
+      "system": "Neurological",
+      "finding": "Alert but extremely anxious.",
+      "abnormal": false
+    }
+  ],
+  "investigations": [
+    {
+      "id": "cxr1",
+      "kind": "imaging",
+      "category": "Imaging",
+      "name": "CXR",
+      "report": "Hyperinflation, flattened diaphragm ไม่มี consolidation หรือ pneumothorax",
+      "imageUrl": "",
+      "abnormal": true
+    }
+  ],
+  "managementGraph": {
+    "nodes": {
+      "start": {
+        "vitals": {
+          "bp": "110/70",
+          "hr": 140,
+          "o2": "88%"
+        },
+        "narrative": "เด็กหอบมาก SpO2 88% มี retraction พูดได้ทีละคำ ได้ยินเสียงวี้ดทั้งสองข้าง ต้องทำอะไรทันที",
+        "options": [
+          {
+            "id": "opt1",
+            "text": "O2 mask + NB salbutamol/ipratropium",
+            "targetNode": "correct_o2_neb",
+            "requiredRank": "MS5"
+          },
+          {
+            "id": "opt2",
+            "text": "Intubate ทันที",
+            "targetNode": "wrong_intubate",
+            "requiredRank": "R2"
+          },
+          {
+            "id": "opt3",
+            "text": "ให้ midazolam IV แก้กังวล",
+            "targetNode": "wrong_sedate",
+            "requiredRank": "Intern"
+          },
+          {
+            "id": "opt4",
+            "text": "จ่าย amoxicillin กิน แล้ว D/C",
+            "targetNode": "wrong_discharge",
+            "requiredRank": "MS5"
+          }
+        ]
+      },
+      "correct_o2_neb": {
+        "vitals": {
+          "bp": "115/75",
+          "hr": 130,
+          "o2": "94%"
+        },
+        "narrative": "ให้ O2 แล้ว SpO2 ขึ้นเป็น 94% NB ช่วยเปิดหลอดลม แต่ยังมี wheeze กับ retraction อยู่ ต่อไปต้องทำอะไร",
+        "options": [
+          {
+            "id": "opt1",
+            "text": "ให้ systemic steroid (dexamethasone หรือ hydrocortisone IV)",
+            "targetNode": "correct_steroids",
+            "requiredRank": "Intern"
+          },
+          {
+            "id": "opt2",
+            "text": "ให้ MgSO4 IV",
+            "targetNode": "magnesium_early",
+            "requiredRank": "R1"
+          }
+        ]
+      },
+      "wrong_intubate": {
+        "slip": true,
+        "vitals": {
+          "bp": "90/50",
+          "hr": 160,
+          "o2": "80%"
+        },
+        "narrative": "Intubate คนไข้ severe asthma เสี่ยงมาก (bronchospasm, barotrauma) ใช้เป็นทางสุดท้าย ต้อง maximize medical treatment ก่อน เด็ก desat ลงเร็ว",
+        "options": null
+      },
+      "wrong_sedate": {
+        "slip": true,
+        "vitals": {
+          "bp": "100/60",
+          "hr": 120,
+          "o2": "75%"
+        },
+        "narrative": "Sedate คนไข้ asthma กด respiratory drive เด็กหายใจไม่พอจนเกิด respiratory arrest",
+        "options": null
+      },
+      "wrong_discharge": {
+        "slip": true,
+        "vitals": {
+          "bp": "110/70",
+          "hr": 140,
+          "o2": "88%"
+        },
+        "narrative": "นี่คือ severe life-threatening exacerbation ส่งกลับบ้านโดยไม่รักษาและไม่ observe เลยไม่ได้",
+        "options": null
+      },
+      "correct_steroids": {
+        "vitals": {
+          "bp": "110/70",
+          "hr": 115,
+          "o2": "98%"
+        },
+        "narrative": "Systemic steroid ลด airway inflammation ผ่านไป 1 ชม. retraction หาย wheeze ลดลง พูดได้เป็นประโยค admit ward เด็ก",
+        "options": null
+      },
+      "magnesium_early": {
+        "slip": true,
+        "vitals": {
+          "bp": "100/60",
+          "hr": 130,
+          "o2": "94%"
+        },
+        "narrative": "MgSO4 IV เป็น adjunct ที่ดีใน severe asthma แต่ steroid คือแกนหลักในการรักษา inflammation และกันกำเริบซ้ำ ยังต้องให้ steroid",
+        "options": [
+          {
+            "id": "opt1",
+            "text": "ให้ systemic steroid",
+            "targetNode": "correct_steroids",
+            "requiredRank": "Intern"
+          }
+        ]
+      }
+    }
+  }
+}

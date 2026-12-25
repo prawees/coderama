@@ -1,0 +1,470 @@
+{
+  "title": "34yo M Opioid Overdose",
+  "age": "34",
+  "sex": "M",
+  "chiefComplaint": "Unresponsive with slow breathing",
+  "diagnoses": [
+    "Opioid overdose",
+    "Benzodiazepine co-ingestion",
+    "Hypoglycaemia",
+    "Pontine haemorrhage",
+    "Organophosphate poisoning"
+  ],
+  "background": "Found by his brother slumped in the bathroom, unresponsive, with a syringe and a burnt spoon on the floor. Unknown down time, last seen well 90 minutes earlier. His brother says he was discharged from a rehabilitation programme three weeks ago after a period of abstinence. Bystanders gave no naloxone. Past history of hepatitis C. No prescribed medications.",
+  "patientAppearance": {
+    "skinTone": "#b98a68",
+    "bmiFactor": 0.85,
+    "ageGroup": "adult"
+  },
+  "vitals": {
+    "hr": {
+      "value": 52,
+      "abnormal": true
+    },
+    "sbp": {
+      "value": 92,
+      "abnormal": true
+    },
+    "dbp": {
+      "value": 54,
+      "abnormal": true
+    },
+    "rr": {
+      "value": 5,
+      "abnormal": true
+    },
+    "temp": {
+      "value": 35.4,
+      "abnormal": true
+    },
+    "spo2": {
+      "value": 78,
+      "abnormal": true
+    },
+    "gcs": {
+      "value": 6,
+      "abnormal": true
+    }
+  },
+  "exam": [
+    {
+      "id": "ga1",
+      "system": "General appearance",
+      "finding": "Unresponsive to voice, withdraws to pain only, cyanosed around the lips, thin and unkempt",
+      "abnormal": true
+    },
+    {
+      "id": "hent1",
+      "system": "HEENT",
+      "finding": "Pinpoint pupils 1 mm bilaterally with sluggish reaction, snoring stertorous airway relieved by jaw thrust, vomitus at the angle of the mouth, no head injury or haemotympanum",
+      "abnormal": true
+    },
+    {
+      "id": "cvs1",
+      "system": "Cardiovascular",
+      "finding": "Sinus bradycardia at 52/min, regular, normal heart sounds, capillary refill 3 seconds, peripheral pulses present",
+      "abnormal": true
+    },
+    {
+      "id": "rs1",
+      "system": "Respiratory",
+      "finding": "Shallow irregular respirations at 5/min, bibasal coarse crackles, no wheeze, chest expansion symmetrical",
+      "abnormal": true
+    },
+    {
+      "id": "abd1",
+      "system": "Abdomen",
+      "finding": "Soft, non-distended, absent bowel sounds, no organomegaly, bladder not palpable",
+      "abnormal": true
+    },
+    {
+      "id": "skin1",
+      "system": "Skin",
+      "finding": "Cool and dry, old and fresh needle track marks over both antecubital fossae, a fresh puncture with surrounding erythema on the left forearm, a pressure area with induration over the right hip, no diaphoresis",
+      "abnormal": true
+    },
+    {
+      "id": "cns1",
+      "system": "Neurological",
+      "finding": "GCS 6 (E1V1M4), generalised hypotonia, no lateralising signs, plantars downgoing, no fasciculations or seizure activity",
+      "abnormal": true
+    }
+  ],
+  "investigations": [
+    {
+      "id": "poc1",
+      "kind": "lab",
+      "category": "POCT",
+      "name": "Capillary glucose",
+      "value": "96",
+      "unit": "mg/dL",
+      "normalRange": "70-140",
+      "abnormal": false,
+      "report": "Normal. Hypoglycaemia excluded as the cause of coma. Check this in every unresponsive patient before anything else."
+    },
+    {
+      "id": "vbg1",
+      "kind": "lab",
+      "category": "ABG",
+      "name": "Venous blood gas",
+      "value": "pH 7.16 / pCO2 74 / HCO3 24",
+      "unit": "-",
+      "normalRange": "pH 7.32-7.42",
+      "abnormal": true,
+      "report": "Acute respiratory acidosis from hypoventilation. This is the finding that kills, not the pupils."
+    },
+    {
+      "id": "ck1",
+      "kind": "lab",
+      "category": "Chemistry",
+      "name": "Creatine kinase",
+      "value": "4280",
+      "unit": "U/L",
+      "normalRange": "30-200",
+      "abnormal": true,
+      "report": "Rhabdomyolysis from prolonged immobility. Check renal function and start fluids."
+    },
+    {
+      "id": "cr1",
+      "kind": "lab",
+      "category": "Chemistry",
+      "name": "Creatinine",
+      "value": "1.6",
+      "unit": "mg/dL",
+      "normalRange": "0.7-1.3",
+      "abnormal": true,
+      "report": "Acute kidney injury, likely myoglobinuric and pre-renal."
+    },
+    {
+      "id": "para1",
+      "kind": "lab",
+      "category": "Toxicology",
+      "name": "Serum paracetamol",
+      "value": "<10",
+      "unit": "mcg/mL",
+      "normalRange": "<10",
+      "abnormal": false,
+      "report": "Undetectable at 4 hours or more post ingestion. Co-ingestion of paracetamol combination tablets excluded."
+    },
+    {
+      "id": "sal1",
+      "kind": "lab",
+      "category": "Toxicology",
+      "name": "Serum salicylate",
+      "value": "<2",
+      "unit": "mg/dL",
+      "normalRange": "<2",
+      "abnormal": false,
+      "report": "Negative."
+    },
+    {
+      "id": "ecg1",
+      "kind": "imaging",
+      "category": "Imaging",
+      "name": "12-Lead ECG",
+      "report": "Sinus bradycardia at 50/min. QRS 92 ms, QTc 430 ms. No Brugada pattern and no terminal R wave in aVR, which argues against sodium channel blocking co-ingestion.",
+      "imageUrl": "",
+      "abnormal": true
+    },
+    {
+      "id": "cxr1",
+      "kind": "imaging",
+      "category": "Imaging",
+      "name": "Portable Chest X-ray",
+      "report": "Patchy bilateral basal airspace opacification consistent with aspiration or naloxone associated non-cardiogenic pulmonary oedema. Normal heart size. No pneumothorax.",
+      "imageUrl": "",
+      "abnormal": true
+    }
+  ],
+  "managementGraph": {
+    "nodes": [
+      {
+        "id": "start1",
+        "type": "start",
+        "position": {
+          "x": 0,
+          "y": 200
+        },
+        "data": {
+          "label": "Start"
+        }
+      },
+      {
+        "id": "req1",
+        "type": "required",
+        "position": {
+          "x": 240,
+          "y": 200
+        },
+        "data": {
+          "choice": "Suction, jaw thrust and bag-mask ventilation",
+          "distractors": [
+            {
+              "label": "Give naloxone 2 mg IV before touching the airway",
+              "feedback": "Hypoxia is what kills him. Open the airway and ventilate first. Large naloxone doses cause violent withdrawal and vomiting."
+            },
+            {
+              "label": "Place him in recovery position and wait",
+              "feedback": "He is hypoventilating with low saturations. He needs active airway support and bag-mask ventilation."
+            }
+          ],
+          "label": "Airway first: suction, jaw thrust and bag-mask ventilation with oxygen",
+          "actions": [
+            "Suction airway",
+            "Jaw thrust and oropharyngeal airway",
+            "Bag-valve-mask ventilation with 15 L/min oxygen"
+          ],
+          "doseMap": {
+            "Bag-valve-mask ventilation with 15 L/min oxygen": "10-12 breaths/min until spontaneous respiration returns"
+          }
+        }
+      },
+      {
+        "id": "req2",
+        "type": "required",
+        "position": {
+          "x": 480,
+          "y": 200
+        },
+        "data": {
+          "distractors": [
+            {
+              "label": "Skip the glucose, the cause is obviously opioids",
+              "feedback": "Hypoglycaemia mimics or coexists with overdose and is quick to exclude. Always check glucose."
+            },
+            {
+              "label": "CT brain before any further treatment",
+              "feedback": "There is a clear toxidrome. Monitoring, glucose and access come first, and imaging can wait."
+            }
+          ],
+          "label": "Check glucose and attach monitoring",
+          "actions": [
+            "Capillary glucose",
+            "Cardiac monitor, SpO2 and end-tidal CO2",
+            "IV access"
+          ],
+          "doseMap": {}
+        }
+      },
+      {
+        "id": "req3",
+        "type": "required",
+        "position": {
+          "x": 720,
+          "y": 200
+        },
+        "data": {
+          "choice": "Naloxone 0.04-0.4 mg IV, titrated to breathing",
+          "distractors": [
+            {
+              "label": "Naloxone until he is fully awake and talking",
+              "feedback": "The goal is adequate breathing, not full arousal. Titrating to consciousness precipitates severe withdrawal."
+            },
+            {
+              "label": "Flumazenil in case benzodiazepines are involved",
+              "feedback": "Flumazenil can trigger seizures in mixed overdoses or chronic benzodiazepine users. It is not routine."
+            }
+          ],
+          "label": "Titrated naloxone to restore ventilation, not consciousness",
+          "actions": [
+            "Naloxone IV"
+          ],
+          "doseMap": {
+            "Naloxone IV": "Start at 0.04 to 0.4 mg IV, repeat every 2-3 min and escalate as needed. Aim for a respiratory rate above 12, not a fully awake patient. No response after 10 mg in total means look for another cause. Use 0.4-0.8 mg IM if there is no IV access"
+          }
+        }
+      },
+      {
+        "id": "out1",
+        "type": "outcome",
+        "position": {
+          "x": 960,
+          "y": 200
+        },
+        "data": {
+          "label": "Ventilation restored",
+          "outcomeType": "improved",
+          "narrative": "After 0.4 mg in divided doses his respiratory rate rises to 14 and saturations reach 96%. He opens his eyes, is confused and agitated, and pulls at the mask. He is not in florid withdrawal because you titrated. Intubation is avoided.",
+          "vitalChanges": {
+            "hr": 78,
+            "sbp": 108,
+            "dbp": 64,
+            "rr": 14,
+            "spo2": 96,
+            "gcs": 13
+          }
+        }
+      },
+      {
+        "id": "ethical_1",
+        "type": "ethicalChoice",
+        "position": {
+          "x": 1200,
+          "y": 400
+        },
+        "data": {
+          "label": "Speak to him without judgement, ask what he used, and offer harm reduction rather than a lecture (Empathy)",
+          "ethicalValue": 15,
+          "narrative": "You avoid the word addict, explain that his tolerance dropped during abstinence and that this is why the same dose nearly killed him, and ask what would actually help. He tells you it was fentanyl-adulterated heroin and agrees to talk to the addiction team. Dr. Bob calls it a waste of a bed. Nurse Ann quietly disagrees."
+        }
+      },
+      {
+        "id": "req4",
+        "type": "required",
+        "position": {
+          "x": 1440,
+          "y": 200
+        },
+        "data": {
+          "distractors": [
+            {
+              "label": "Discharge as soon as he is awake after naloxone",
+              "feedback": "Naloxone wears off before many opioids do. Observe for re-sedation for at least 4 to 6 hours."
+            },
+            {
+              "label": "Ignore the CK, he is young and fit",
+              "feedback": "A long down time causes rhabdomyolysis. Check CK and give IV fluids to protect the kidneys."
+            }
+          ],
+          "label": "Observe for re-sedation and treat rhabdomyolysis",
+          "actions": [
+            "Monitored observation at least 4-6 hours after the last naloxone dose",
+            "Naloxone infusion if repeated dosing is needed",
+            "IV crystalloid for rhabdomyolysis",
+            "Repeat venous gas"
+          ],
+          "doseMap": {
+            "Naloxone infusion if repeated dosing is needed": "Run at two thirds of the effective bolus dose per hour and titrate",
+            "IV crystalloid for rhabdomyolysis": "Normal saline to maintain urine output of 1-2 mL/kg/h"
+          }
+        }
+      },
+      {
+        "id": "out2",
+        "type": "outcome",
+        "position": {
+          "x": 1680,
+          "y": 200
+        },
+        "data": {
+          "label": "Re-sedation event",
+          "outcomeType": "worsened",
+          "narrative": "At 70 minutes his respiratory rate drops to 7 again. Naloxone has a shorter half life than the long acting synthetic opioid he took. You give another dose and start an infusion.",
+          "vitalChanges": {
+            "hr": 62,
+            "sbp": 98,
+            "dbp": 58,
+            "rr": 7,
+            "spo2": 88,
+            "gcs": 10
+          }
+        }
+      },
+      {
+        "id": "req5",
+        "type": "required",
+        "position": {
+          "x": 1920,
+          "y": 200
+        },
+        "data": {
+          "choice": "Methadone clinic referral and an overdose plan",
+          "distractors": [
+            {
+              "label": "Discharge with a lecture about drug use and no follow-up",
+              "feedback": "Recent rehab discharge means lost tolerance and very high overdose risk. Link him to a methadone clinic and give an overdose plan."
+            },
+            {
+              "label": "Call the police before discharge",
+              "feedback": "Clinical care does not require police notification for drug use. It damages trust and deters future help seeking."
+            }
+          ],
+          "label": "Discharge planning with treatment linkage and an overdose plan",
+          "actions": [
+            "Methadone maintenance clinic referral",
+            "Naloxone through a harm reduction programme",
+            "Hepatitis C and HIV screening offer",
+            "Written overdose advice for him and his brother"
+          ],
+          "doseMap": {
+            "Methadone maintenance clinic referral": "Many Thai government hospitals run methadone maintenance clinics. Buprenorphine programmes are not generally available in Thailand.",
+            "Naloxone through a harm reduction programme": "Take-home naloxone is not routine in Thai hospitals, but outreach programmes for people who inject drugs carry it."
+          }
+        }
+      },
+      {
+        "id": "out3",
+        "type": "outcome",
+        "position": {
+          "x": 2160,
+          "y": 200
+        },
+        "data": {
+          "label": "Disposition",
+          "outcomeType": "resolved",
+          "narrative": "After 12 hours he is off the infusion, breathing normally, and his creatine kinase is falling on fluids. He leaves with a methadone clinic appointment in two days. His brother knows the recovery position and has the number of the outreach team, who carry naloxone.",
+          "vitalChanges": {
+            "hr": 76,
+            "sbp": 116,
+            "dbp": 70,
+            "rr": 16,
+            "spo2": 97,
+            "gcs": 15
+          }
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "source": "start1",
+        "target": "req1"
+      },
+      {
+        "id": "e2",
+        "source": "req1",
+        "target": "req2"
+      },
+      {
+        "id": "e3",
+        "source": "req2",
+        "target": "req3"
+      },
+      {
+        "id": "e4",
+        "source": "req3",
+        "target": "out1"
+      },
+      {
+        "id": "e5",
+        "source": "out1",
+        "target": "ethical_1"
+      },
+      {
+        "id": "e6",
+        "source": "ethical_1",
+        "target": "req4"
+      },
+      {
+        "id": "e_skip",
+        "source": "out1",
+        "target": "req4"
+      },
+      {
+        "id": "e7",
+        "source": "req4",
+        "target": "out2"
+      },
+      {
+        "id": "e8",
+        "source": "out2",
+        "target": "req5"
+      },
+      {
+        "id": "e9",
+        "source": "req5",
+        "target": "out3"
+      }
+    ]
+  }
+}

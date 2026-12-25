@@ -1,0 +1,224 @@
+{
+  "title": "55yo M - Code Blue (V-Fib)",
+  "age": "55",
+  "sex": "M",
+  "chiefComplaint": "เจ็บหน้าอกแล้วหมดสติขณะรอตรวจ",
+  "diagnoses": [
+    "Acute Myocardial Infarction",
+    "Ventricular Fibrillation"
+  ],
+  "background": "คนไข้กุมหน้าอกแล้วล้มลงในห้องรอตรวจ คลำ pulse ไม่ได้",
+  "patientAppearance": {
+    "skinTone": "#ffc0cb",
+    "bmiFactor": 1.2,
+    "ageGroup": "adult"
+  },
+  "vitals": {
+    "hr": {
+      "value": 0,
+      "abnormal": true
+    },
+    "sbp": {
+      "value": 0,
+      "abnormal": true
+    },
+    "dbp": {
+      "value": 0,
+      "abnormal": true
+    },
+    "rr": {
+      "value": 0,
+      "abnormal": true
+    },
+    "temp": {
+      "value": 36.5,
+      "abnormal": false
+    },
+    "spo2": {
+      "value": 0,
+      "abnormal": true
+    },
+    "gcs": {
+      "value": 3,
+      "abnormal": true
+    }
+  },
+  "exam": [
+    {
+      "id": "ga1",
+      "system": "General appearance",
+      "finding": "Unresponsive, cyanotic, diaphoretic",
+      "abnormal": true
+    },
+    {
+      "id": "cvs1",
+      "system": "Cardiovascular",
+      "finding": "No palpable pulse",
+      "abnormal": true
+    },
+    {
+      "id": "rs1",
+      "system": "Respiratory",
+      "finding": "Apneic",
+      "abnormal": true
+    },
+    {
+      "id": "cns1",
+      "system": "Neurological",
+      "finding": "GCS 3, pupils fixed and dilated",
+      "abnormal": true
+    }
+  ],
+  "investigations": [
+    {
+      "id": "ecg1",
+      "kind": "imaging",
+      "category": "Imaging",
+      "name": "Rhythm strip",
+      "report": "Chaotic irregular deflections ขนาดไม่เท่ากัน ไม่เห็น P wave, QRS หรือ T wave",
+      "imageUrl": "",
+      "abnormal": true
+    }
+  ],
+  "managementGraph": {
+    "nodes": {
+      "start": {
+        "vitals": {
+          "bp": "0/0",
+          "hr": 0,
+          "o2": "0%"
+        },
+        "narrative": "คนไข้ pulseless, apnea monitor ขึ้น VF",
+        "options": [
+          {
+            "id": "opt1",
+            "text": "เริ่ม CPR และ defib 200 J",
+            "targetNode": "cpr_shock",
+            "requiredRank": "Intern"
+          },
+          {
+            "id": "opt2",
+            "text": "Push adrenaline 1 mg IV",
+            "targetNode": "epi_early",
+            "requiredRank": "R1"
+          },
+          {
+            "id": "opt3",
+            "text": "Push amiodarone 300 mg IV",
+            "targetNode": "amio_early",
+            "requiredRank": "R3"
+          },
+          {
+            "id": "opt4",
+            "text": "Intubate ทันที",
+            "targetNode": "intubate_early",
+            "requiredRank": "R2"
+          }
+        ]
+      },
+      "cpr_shock": {
+        "vitals": {
+          "bp": "0/0",
+          "hr": 0,
+          "o2": "0%"
+        },
+        "narrative": "เริ่ม CPR และ shock ไป 1 ครั้ง กดหน้าอกครบ 2 นาที rhythm check ยังเป็น VF",
+        "options": [
+          {
+            "id": "opt1",
+            "text": "Shock อีกครั้ง 200 J กดต่อทันที แล้วให้ adrenaline 1 mg IV",
+            "targetNode": "correct_epi",
+            "requiredRank": "Intern"
+          },
+          {
+            "id": "opt2",
+            "text": "Shock ติดกันอีก 2 ครั้งโดยไม่กดหน้าอกคั่น",
+            "targetNode": "shock_again",
+            "requiredRank": "Intern"
+          }
+        ]
+      },
+      "epi_early": {
+        "slip": true,
+        "vitals": {
+          "bp": "0/0",
+          "hr": 0,
+          "o2": "0%"
+        },
+        "narrative": "ให้ adrenaline ไปแล้ว แต่ถ้าไม่มี high-quality CPR กับ defib ก็ไม่ convert rhythm",
+        "options": null
+      },
+      "amio_early": {
+        "slip": true,
+        "vitals": {
+          "bp": "0/0",
+          "hr": 0,
+          "o2": "0%"
+        },
+        "narrative": "Amiodarone ไม่ใช่สิ่งแรกที่ทำใน VF ก่อน shock คนไข้ยังเป็น VF อยู่",
+        "options": null
+      },
+      "intubate_early": {
+        "slip": true,
+        "vitals": {
+          "bp": "0/0",
+          "hr": 0,
+          "o2": "0%"
+        },
+        "narrative": "Intubate ตอนนี้ทำให้ CPR กับ defib ช้าลง ซึ่งสองอย่างนี้สำคัญที่สุดในช่วงแรกของ VF",
+        "options": null
+      },
+      "correct_epi": {
+        "vitals": {
+          "bp": "0/0",
+          "hr": 0,
+          "o2": "0%"
+        },
+        "narrative": "Shock ครั้งที่สอง กดต่อทันที ให้ adrenaline 1 mg ระหว่างรอบ rhythm check ที่ 2 นาที ยัง VF",
+        "options": [
+          {
+            "id": "opt1",
+            "text": "Shock อีกครั้ง กด CPR ต่อ แล้วให้ amiodarone 300 mg IV",
+            "targetNode": "correct_amio",
+            "requiredRank": "R1"
+          },
+          {
+            "id": "opt2",
+            "text": "Push atropine 1 mg IV",
+            "targetNode": "wrong_atropine",
+            "requiredRank": "Intern"
+          }
+        ]
+      },
+      "shock_again": {
+        "slip": true,
+        "vitals": {
+          "bp": "0/0",
+          "hr": 0,
+          "o2": "0%"
+        },
+        "narrative": "Shock ติดกันโดยไม่กดหน้าอก กล้ามเนื้อหัวใจไม่มีเลือดไปเลี้ยงระหว่างนั้น rhythm กลายเป็น asystole",
+        "options": null
+      },
+      "correct_amio": {
+        "vitals": {
+          "bp": "110/70",
+          "hr": 85,
+          "o2": "96%"
+        },
+        "narrative": "Shock ครั้งที่สาม แล้วให้ amiodarone 300 mg ในรอบถัดไป rhythm check เห็น organized rhythm คลำ carotid ได้ ROSC แล้ว เตรียม post-cardiac arrest care และทำ EKG 12 leads",
+        "options": null
+      },
+      "wrong_atropine": {
+        "slip": true,
+        "vitals": {
+          "bp": "0/0",
+          "hr": 0,
+          "o2": "0%"
+        },
+        "narrative": "Atropine ไม่มีที่ใช้ใน VF คนไข้แย่ลงเป็น asystole",
+        "options": null
+      }
+    }
+  }
+}

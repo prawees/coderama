@@ -1,0 +1,174 @@
+{
+  "title": "35yo F - Palpitations (Unstable SVT)",
+  "age": "35",
+  "sex": "F",
+  "chiefComplaint": "ใจสั่น 30 นาทีก่อนมารพ.",
+  "diagnoses": [
+    "Supraventricular Tachycardia (SVT)",
+    "Hemodynamic Instability"
+  ],
+  "background": "คนไข้มา ER ด้วยใจสั่นเร็วขึ้นมาทันที ตอนนี้เวียนหัวมาก หน้าซีด",
+  "patientAppearance": {
+    "skinTone": "#ffdbac",
+    "bmiFactor": 1.0,
+    "ageGroup": "adult"
+  },
+  "vitals": {
+    "hr": {
+      "value": 185,
+      "abnormal": true
+    },
+    "sbp": {
+      "value": 80,
+      "abnormal": true
+    },
+    "dbp": {
+      "value": 50,
+      "abnormal": true
+    },
+    "rr": {
+      "value": 22,
+      "abnormal": true
+    },
+    "temp": {
+      "value": 36.8,
+      "abnormal": false
+    },
+    "spo2": {
+      "value": 96,
+      "abnormal": false
+    },
+    "gcs": {
+      "value": 14,
+      "abnormal": true
+    }
+  },
+  "exam": [
+    {
+      "id": "ga1",
+      "system": "General appearance",
+      "finding": "Pale, diaphoretic, anxious",
+      "abnormal": true
+    },
+    {
+      "id": "cvs1",
+      "system": "Cardiovascular",
+      "finding": "Tachycardic, weak thready pulse, no murmurs",
+      "abnormal": true
+    },
+    {
+      "id": "rs1",
+      "system": "Respiratory",
+      "finding": "Clear to auscultation bilaterally",
+      "abnormal": false
+    },
+    {
+      "id": "cns1",
+      "system": "Neurological",
+      "finding": "Dizzy, slightly confused (GCS 14)",
+      "abnormal": true
+    }
+  ],
+  "investigations": [
+    {
+      "id": "ecg1",
+      "kind": "imaging",
+      "category": "Imaging",
+      "name": "EKG 12 lead",
+      "report": "Narrow complex tachycardia rate 185 ไม่เห็น P wave regular",
+      "imageUrl": "",
+      "abnormal": true
+    }
+  ],
+  "managementGraph": {
+    "nodes": {
+      "start": {
+        "vitals": {
+          "bp": "80/50",
+          "hr": 185,
+          "o2": "96%"
+        },
+        "narrative": "ใจสั่นขึ้นมาทันที ชีพจรเร็วมากและสม่ำเสมอ BP 80/50 เวียนหัว เหงื่อแตก ต้องทำอะไรก่อน",
+        "options": [
+          {
+            "id": "opt1",
+            "text": "Synchronized cardioversion 50-100 J",
+            "targetNode": "correct_cardioversion",
+            "requiredRank": "R1"
+          },
+          {
+            "id": "opt2",
+            "text": "Adenosine 6 mg IV rapid push",
+            "targetNode": "wrong_adenosine",
+            "requiredRank": "Intern"
+          },
+          {
+            "id": "opt3",
+            "text": "Unsynchronized defib 200 J",
+            "targetNode": "wrong_defib",
+            "requiredRank": "Intern"
+          },
+          {
+            "id": "opt4",
+            "text": "Vagal maneuver",
+            "targetNode": "wrong_vagal",
+            "requiredRank": "MS6"
+          }
+        ]
+      },
+      "correct_cardioversion": {
+        "vitals": {
+          "bp": "110/70",
+          "hr": 85,
+          "o2": "98%"
+        },
+        "narrative": "Synchronized cardioversion ครั้งเดียว rhythm กลับเป็น sinus เลย BP ดีขึ้น หายเวียนหัว",
+        "options": null
+      },
+      "wrong_adenosine": {
+        "slip": true,
+        "vitals": {
+          "bp": "70/40",
+          "hr": 185,
+          "o2": "95%"
+        },
+        "narrative": "ใน unstable regular narrow-complex tachycardia ลอง adenosine ได้แค่ระหว่างรอเตรียม cardioversion ไม่ใช่ให้แทน เคสนี้มันทำให้ shock ช้าไป คนไข้หมดสติ",
+        "options": [
+          {
+            "id": "opt1",
+            "text": "ไปทำ synchronized cardioversion",
+            "targetNode": "correct_cardioversion",
+            "requiredRank": "R1"
+          }
+        ]
+      },
+      "wrong_defib": {
+        "slip": true,
+        "vitals": {
+          "bp": "0/0",
+          "hr": 0,
+          "o2": "0%"
+        },
+        "narrative": "Shock แบบไม่ sync ไปตกช่วง relative refractory (R-on-T) คนไข้เข้า VF cardiac arrest",
+        "options": null
+      },
+      "wrong_vagal": {
+        "slip": true,
+        "vitals": {
+          "bp": "75/45",
+          "hr": 185,
+          "o2": "95%"
+        },
+        "narrative": "Vagal maneuver ใช้เวลาและไม่ได้ผลในคนไข้ที่ unstable คนไข้แย่ลงเรื่อยๆ",
+        "options": [
+          {
+            "id": "opt1",
+            "text": "ไปทำ synchronized cardioversion",
+            "targetNode": "correct_cardioversion",
+            "requiredRank": "R1"
+          }
+        ]
+      }
+    }
+  }
+}
