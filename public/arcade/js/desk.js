@@ -15,7 +15,8 @@ const ROWS = {
   flag: ['.K.......', '.KRRR.RR.', '.KRRRRRRr', '.KRRRRRRr', '.KRr.RRr.', '.K.......', '.K.......', 'KKK......'],
   gang: ['..KK...KK..', '.KGGK.KGGK.', '.KGGK.KGGK.', '..KK...KK..', '.KGGKKKGGK.', 'KGGGGKGGGGK', 'KGGGGKGGGGK', 'KKKKKKKKKKK'],
   gear: ['....KKK....', '.KK.KKK.KK.', '.KKKKKKKKK.', '..KKKKKKK..', 'KKKK...KKKK', 'KKKK...KKKK', 'KKKK...KKKK', '..KKKKKKK..', '.KKKKKKKKK.', '.KK.KKK.KK.', '....KKK....'],
-  dice: ['KKKKKKKKK', 'KWWWWWWWK', 'KWKKWKKWK', 'KWKKWKKWK', 'KWWWWWWWK', 'KWKKWKKWK', 'KWKKWKKWK', 'KWWWWWWWK', 'KKKKKKKKK'],
+  pen: ['......KKK.', '.....KPPPK', '....KSKPPK', '...KGGSKPK', '..KGGGGSK.', '.KGGGGGK..', 'KtGGGGK...', 'KttGGK....', 'KKtTK.....', 'KKKK......'],
+  dice: ['..KKKKKKKKK..', '.KWWWWWWWWWK.', 'KWWWWWWWWWWWK', 'KWWKKWWWKKWWK', 'KWWKKWWWKKWWK', 'KWWWWWWWWWWWK', 'KWWWWWKWWWWWK', 'KWWWWWWWWWWWK', 'KWWKKWWWKKWWK', 'KWWKKWWWKKWWK', 'KWWWWWWWWWWWK', '.KSSSSSSSSSK.', '..KKKKKKKKK..'],
   /* what goes on the stamps: white shapes, 9x9 */
   yon: ['.WW...WW.', '.WW.W.WW.', '...WWW...', 'WW.WWW.WW', 'WW.....WW', '..WWWWW..', '.WWWWWWW.', '.WWWWWWW.', '..WW.WW..'],
   hard: ['....W....', '...WW....', '...WWW.W.', '..WWWW.WW', '.WWWWWWWW', '.WWW.WWWW', '.WW...WWW', '..WW..WW.', '...WWWW..'],
@@ -35,7 +36,7 @@ WM.headS = (look, cx, y, o) => G.img(WM.headOf(look, o), cx - 11.5, y - 22, { s:
 
 /* ---------- the six things to do in a night ---------- */
 /** k = the stamp, g = the boards that count for it, go = the page */
-WM.MODES = [{ k: 'yon', th: 'โยนเคส', go: 'yon', c: '#cf3d51' }, { k: 'rd', th: 'ลายมือหมอ', go: 'laimue', c: '#3572b6' }, { k: 'chapo', th: 'แมวเฉพาะทาง', go: 'chapo', c: '#7a5ec2' }, { k: 'mini', th: 'มินิเกมรัว ๆ', go: 'mini', c: '#d9762b' }, { k: 'hard', th: 'โหมดยากสุดสุด', go: 'hard', c: '#8a2440' }, { k: 'khian', th: 'ลายมือแมว', go: 'khian', c: '#2b8a7f' }];
+WM.MODES = [{ k: 'yon', th: 'โยนเคส', go: 'yon', c: '#cf3d51' }, { k: 'rd', th: 'ลายมือหมอ', go: 'laimue', c: '#3572b6' }, { k: 'chapo', th: 'แมวเฉพาะทาง', go: 'chapo', c: '#7a5ec2' }, { k: 'mini', th: 'มินิเกมรัวๆ', go: 'mini', c: '#d9762b' }, { k: 'hard', th: 'โหมดยากสุดสุด', go: 'hard', c: '#8a2440' }, { k: 'khian', th: 'ลายมือแมว', go: 'khian', c: '#2b8a7f' }];
 const STAMP = { long: 'hard' };
 /** a mode was finished tonight. Kept on the phone, so the stamps work without an office too */
 WM.stamp = g => { const d = WM.day(), t = S.get('tonight') || {}, L = t.d === d ? t.L : [], k = STAMP[g] || g; if (!L.includes(k)) S.set('tonight', { d, L: L.concat(k) }); };
@@ -94,7 +95,7 @@ WM.secs = t => (t / 10).toFixed(t < 1000 ? 1 : 0) + ' วิ';
 WM.slip = (g, y, at = 1) => {
   const h = 24, W = G.W, x = 8, w = W - 16, a = N.stand(g), me = N.me(); if (at <= 0) return h; let skin = '#1b2347', edge = '#5d70b8', go, body; const txt = (s, X, o) => G.txt(s, X, y + 15, Object.assign({ b: true, c: '#fff' }, o)), fit = (s, room) => G.tw(s, 1) <= room ? 1 : G.sm, arrow = c => { for (let i = 0; i < 4; i++) for (const j of [-i, i]) G.rect(x + w - 8 - i, y + 11 + j, 1, 1, c); };
   const say = (s, c = '#fff') => { const k = fit(s, w - 50), cup = G.tw(s, 1, k) <= w - 42; if (cup) icon('cup', x + 15, y + 11); G.txt(s, x + w / 2 + (cup ? 6 : 0), y + (k === 1 ? 16 : 15), { al: 'c', b: true, c, s: k }); };
-  if (!N.on) { body = () => { say('กระดานเปิดที่ ' + WM.SITE.name, '#dfe6ff'); }; go = () => WM.peek('board', g); }
+  if (!N.on) { body = () => { say(['กระดานเปิดที่ ', 'เปิดที่ ', ''].map(t => t + WM.SITE.name).find(t => G.tw(t, 1, G.sm) <= w - 8) || WM.SITE.name, '#dfe6ff'); }; go = () => WM.peek('board', g); }
   else if (!me) { skin = '#ffcf4a'; edge = '#fff0b3'; body = () => { say('ทำบัตรแมว ขึ้นกระดานอันดับ', K); arrow(K); }; go = () => WM.peek('me', 'new.' + g); }
   else if (!a && N.hi && !N.busy && !N.due(g)) { body = () => { say('ดูกระดานอันดับคืนนี้', '#ffe08a'); arrow('#ffd24a'); }; go = () => WM.peek('board', g); }
   else if (!a) { const off = !N.busy && N.ok === false; body = () => { say(off ? 'เน็ตหลุด เดี๋ยวส่งผลให้เอง' : 'กำลังส่งผลขึ้นกระดาน' + '.'.repeat(1 + Math.floor(G.t * 3) % 3), '#dfe6ff'); }; go = () => { off ? N.sync(true) : WM.peek('board', g); }; }
@@ -111,7 +112,7 @@ WM.cupBtn = g => G.btn('board', G.W - 48, 4, 20, 18, '', () => WM.peek('board', 
 /** the sign in the top bar of a start page: who leads tonight, or how you did. A tap opens the board */
 WM.sign = g => {
   const W = G.W, hi = N.hi && N.hi.night === WM.day() ? N.hi : null, my = hi && hi.mine && hi.mine[g] && hi.mine[g].n, top = hi && hi.tops && hi.tops[g], one = top && top.first, room = W - 60; let s = 'กระดานอันดับ', c = '#ffe08a';
-  if (my) s = `คืนนี้อันดับ ${my.rank} จาก ${my.of}`; else if (one) { s = `ที่ 1 ${WM.nameOf(one)} ${WM.tally(g, one)}`; if (G.tw(s, 1, G.sm) > room - 22) s = `ที่ 1 ${WM.NICKS[one.nick]} ${WM.tally(g, one)}`; } else if (hi) s = 'คืนนี้ที่ 1 ยังว่าง';
+  if (my) s = `คืนนี้อันดับ ${my.rank} จาก ${my.of}`; else if (one) s = WM.fitName(one, room - 26, G.sm, 'ที่ 1 ', ' ' + WM.tally(g, one))[0]; else if (hi) s = 'คืนนี้ที่ 1 ยังว่าง';
   const w = Math.min(room, Math.ceil(G.tw(s, 1, G.sm)) + 26), x = Math.round((W - w) / 2), d = G.held('sign') ? 1 : 0; G.rect(x + 1, 7, w - 2, 16, K); G.box(x, 4 + d, w, 16, '#1b2347', { hi: '#ffd24a' }); icon('cup', x + 11, 12 + d); G.txt(s, x + 20, 15 + d, { b: true, c, s: G.sm }); G.zone('sign', x - 2, 0, w + 4, 25, () => WM.peek('board', g));
 };
 
@@ -124,7 +125,7 @@ WM.invite = async (text, hash) => {
 };
 /** dare a friend to beat this run. It has to be on the board first, because the link points there */
 WM.dare = (g, what) => {
-  const me = N.me(), a = N.stand(g); if (!N.on) return WM.toast('ท้าเพื่อนได้ที่ ' + WM.SITE.name, { soon: 1, icon: 'flag' }); if (!me) { WM.peek('me', 'new.' + g); WM.toast('ทำบัตรก่อน เพื่อนจะได้รู้ว่าใครท้า', { icon: 'flag' }); return; } if (!me.id || !a) { N.sync(true); return WM.toast(N.ok === false ? 'เน็ตหลุด ลองอีกทีนะ' : 'แป๊บนึง กำลังส่งผลขึ้นกระดาน', { soon: 1, icon: 'flag' }); }
+  const me = N.me(), a = N.stand(g); if (!N.on) return WM.toast('ท้าเพื่อนได้ที่เว็บเวรแมว', { soon: 1, icon: 'flag' }); if (!me) { WM.peek('me', 'new.' + g); WM.toast('ทำบัตรก่อน เพื่อนจะได้รู้ว่าใครท้า', { icon: 'flag' }); return; } if (!me.id || !a) { N.sync(true); return WM.toast(N.ok === false ? 'เน็ตหลุด ลองอีกทีนะ' : 'แป๊บนึง กำลังส่งผลขึ้นกระดาน', { soon: 1, icon: 'flag' }); }
   return WM.invite(`${WM.nameOf(me)} ท้าคุณ! ${what}`, `duel-${g}.${a.night}.${me.id}`);
 };
 

@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <title>เวรแมว by Code Rama</title>
-<meta name="claude:search" content="เวรแมว is a pixel-art arcade of short Thai medical games with cats, forked from Code Rama. โยนเคส: twelve patient cats a night, fling each to the right hospital department. โหมดยากสุดสุด: two at a time against the clock. ลายมือหมอ: read ten scribbled orders before morning, or write your own and see what the pharmacist cat makes of them. มินิเกมรัว ๆ: 45 microgames, faster on every floor. แมวเฉพาะทาง: six microgames and four questions that tell you which of 48 specialty cats you are. Every game has a leaderboard, and a staff card to play for your faculty.">
+<meta name="claude:search" content="เวรแมว is a pixel-art arcade of short Thai medical games with cats, forked from Code Rama. โยนเคส: twelve patient cats a night, fling each to the right hospital department. โหมดยากสุดสุด: two at a time against the clock. ลายมือหมอ: read ten scribbled orders before morning, or write your own and see what the pharmacist cat makes of them. มินิเกมรัวๆ: 45 microgames, faster on every floor. แมวเฉพาะทาง: six microgames and four questions that tell you which of 48 specialty cats you are. Every game has a leaderboard, and a staff card to play for your faculty.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1a1c2c">
-<meta name="description" content="อยู่เวรดึกกับแมวกันเถอะ เกมแมวสั้น ๆ ของ นศพ. consult ให้ถูกแผนก อ่านลายมือหมอให้ออก แล้วมาดูว่าเราเป็นแมวแผนกไหน เล่นฟรี ไม่ต้องโหลด">
-<link rel="canonical" href="https://xn--y3cdlc5ji.prawees.com/">
+<meta name="description" content="อยู่เวรดึกกับแมวกันเถอะ เกมแมวสั้นๆ ของ นศพ. consult ให้ถูกแผนก อ่านลายมือหมอให้ออก แล้วมาดูว่าคุณเป็นแมวแผนกไหน เล่นฟรี ไม่ต้องโหลด">
+<link rel="canonical" href="https://xn--y3cdlc5ji.coderama.online/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="เวรแมว by Code Rama">
 <meta property="og:description" content="อยู่เวรดึกกับแมวกันเถอะ">
-<meta property="og:url" content="https://xn--y3cdlc5ji.prawees.com/">
-<meta property="og:image" content="https://xn--y3cdlc5ji.prawees.com/og.png?v=4">
+<meta property="og:url" content="https://xn--y3cdlc5ji.coderama.online/">
+<meta property="og:image" content="https://xn--y3cdlc5ji.coderama.online/og.png?v=4">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -27,7 +27,7 @@
 </head>
 <body>
 <!-- the game is drawn on a canvas, so this is all that a search engine or a screen reader gets to read of it -->
-<div class="sr"><h1>เวรแมว by Code Rama</h1><p>อยู่เวรดึกกับแมวกันเถอะ เกมแมวสั้น ๆ ของนักศึกษาแพทย์ โยนเคส consult ให้ถูกแผนก โหมดยากสุดสุด มาทีละสองเคส ลายมือหมอ อ่านใบสั่งยาให้ออก ลายมือแมว เขียนชื่อยาให้แมวอ่านออก มินิเกมรัว ๆ 45 เกม และแมวเฉพาะทาง เราเป็นแมวแผนกไหนใน 48 ตัว ทุกเกมมีกระดานอันดับ แข่งกับเพื่อนหรือแข่งทั้งคณะ เล่นฟรี ไม่ต้องโหลด</p></div>
+<div class="sr"><h1>เวรแมว by Code Rama</h1><p>อยู่เวรดึกกับแมวกันเถอะ เกมแมวสั้นๆ ของนักศึกษาแพทย์ โยนเคส consult ให้ถูกแผนก โหมดยากสุดสุด มาทีละสองเคส ลายมือหมอ อ่านใบสั่งยาให้ออก ลายมือแมว เขียนชื่อยาให้แมวอ่านออก มินิเกมรัวๆ 45 เกม และแมวเฉพาะทาง คุณเป็นแมวแผนกไหนใน 48 ตัว ทุกเกมมีกระดานอันดับ แข่งกับเพื่อนหรือแข่งทั้งคณะ เล่นฟรี ไม่ต้องโหลด</p></div>
 <main id="stage" aria-label="เวรแมว by Code Rama"></main>
 <div id="live" class="sr" aria-live="polite"></div>
 <div id="sheet" class="sheet" role="dialog" aria-modal="true" aria-label="อวดผล" hidden>
@@ -43,6 +43,21 @@
 <claude-header class="corner"></claude-header>
 <div id="load"><img src="icon.png?v=2" alt=""><b>กำลังปลุกแมว</b><button hidden onclick="location.reload()">ลองใหม่</button></div>
 <noscript><style>#load { display: none; }</style>เกมนี้ต้องเปิด JavaScript ก่อนนะ</noscript>
+<script>
+/* save carried from the old address (เวรแมว.prawees.com) in #carry=; merged before the game reads it. Anybody can write such a link, so it only counts
+   when the old address is the page that sent us here */
+(function () {
+  var m = location.hash.match(/^#carry=([A-Za-z0-9_-]*)(?:&(.*))?$/); if (!m) return;
+  if (/^https:\/\/xn--y3cdlc5ji\.prawees\.com(\/|$)/.test(document.referrer)) try {
+    var b64 = m[1].replace(/-/g, '+').replace(/_/g, '/'); while (b64.length % 4) b64 += '=';
+    var t = atob(b64), u = new Uint8Array(t.length); for (var i = 0; i < t.length; i++) u[i] = t.charCodeAt(i);
+    var got = JSON.parse(new TextDecoder().decode(u)), have = {};
+    try { have = JSON.parse(localStorage.getItem('wenmeow') || '{}') || {}; } catch (e) {}
+    if (got && typeof got === 'object') { for (var k in got) if (!(k in have)) have[k] = got[k]; localStorage.setItem('wenmeow', JSON.stringify(have)); }
+  } catch (e) {}
+  try { history.replaceState(null, '', location.pathname + location.search + (m[2] ? '#' + m[2] : '')); } catch (e) { location.hash = m[2] || ''; }
+})();
+</script>
 <script>
 // #load is up until the game is. If a file gets lost on the way the game cannot start: say so and offer to try again
 const lost = t => { const q = document.getElementById('load'); if (document.body.classList.contains('ready')) return; q.querySelector('b').textContent = t; q.querySelector('button').hidden = false; };

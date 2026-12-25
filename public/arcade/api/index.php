@@ -8,7 +8,7 @@
         ?p=Ab3dE9x            who is that: for the link a friend sent
    POST {a: 'hi' | 'join' | 'save' | 'run' | 'deal' | 'guess' | 'flag' | 'reply' | 'gang' | 'move' | 'take' | 'bye', ...}
 
-   There is nothing personal in here: a player is a random cat, and the key to it lives on the player's phone.
+   A player is a cat with a made-up name, or a name they typed (checked by name_()), and the key to it lives on the player's phone.
    The settings are in ~/.wenmaew/config.php, outside the website. The tables are in server/wenmaew/schema.sql. */
 declare(strict_types=1);
 const NIGHTLY = ['yon' => 1, 'rd' => 1];                       // one try a night, the week adds up. In the other games the best run counts
@@ -66,14 +66,25 @@ function me(bool $must = true): ?array {
   }
   if (!$m && $must) no('card', 401); return $m;
 }
-function face(array $p): array { return ['id' => $p['pub'], 'nick' => (int) $p['nick'], 'tail' => (int) $p['tail'], 'org' => $p['org'], 'yr' => (int) $p['yr'], 'look' => $p['look'], 'spec' => $p['spec'], 'fish' => (int) $p['fish']]; }
-const FACE = 'p.pub, p.nick, p.tail, p.org, p.yr, p.look, p.spec, p.fish';
+function face(array $p): array { return ['id' => $p['pub'], 'nick' => (int) $p['nick'], 'tail' => (int) $p['tail'], 'name' => (string) ($p['name'] ?? ''), 'org' => $p['org'], 'yr' => (int) $p['yr'], 'look' => $p['look'], 'spec' => $p['spec'], 'fish' => (int) $p['fish']]; }
+const FACE = 'p.pub, p.nick, p.tail, p.name, p.org, p.yr, p.look, p.spec, p.fish';
 /** a faculty, a school or a folk key that exists, or nothing */
 function org(mixed $o): string { if (!is_string($o)) return ''; $l = lists(); [$f, $u] = array_pad(explode('.', $o, 3), 2, ''); return $f === 'med' ? (in_array($u, $l['med'], true) ? "med.$u" : '') : (in_array($f, $l['fac'], true) ? (in_array($u, $l['uni'], true) ? "$f.$u" : '') : ($o === $f && in_array($f, $l['folk'], true) ? $f : '')); }
-/** the fields of a card that came from a phone */
+/** a typed name: '' for none, null if it may not go on a board. WM.readName in data/crew.js says why; the two lists here are the ones over there */
+const FINE = '/เหี่ยว|หีบ|แกงกะหรี่|ผงกะหรี่|กะหรี่ปั|สัสดี|ดอกทองกวาว|ดอกทองหลาง|ดอกทองอุไร|shit[aeiou]/u';
+const UNSAY = '/ควย|เหี้ย|หี|สัส|เย็ด|แตด|กะหรี่|กระหรี่|ร่าน|ดอกทอง|อีดอก|อีสัตว์|ไอ้สัตว์|ส้นตีน|เงี่ยน|ชักว่าว|แม่มึง|พ่อมึง|fuck|shit|cunt|bitch|nigg|pussy|pornhub|xvideo|ในหลวง|กษัตริย์|รัชกาล|พระเจ้าอยู่หัว|พระราช|เจ้าฟ้า|ล้มเจ้า|ภูมิพล|วชิราลงกรณ์|^ร(9|10|๙|๑๐)/u';
+function name_(mixed $s): ?string {
+  if ($s === null || $s === '') return ''; if (!is_string($s) || strlen($s) > 400 || !mb_check_encoding($s, 'UTF-8')) return null; $sub = fn (string $re, string $to, string $in): string => preg_replace($re, $to, $in) ?? '';
+  $s = trim($sub('/ +/', ' ', $sub('/[\x{0000}-\x{001F}\x{007F}-\x{009F}\x{00AD}\x{200B}-\x{200F}\x{202A}-\x{202E}\x{2060}-\x{2069}\x{FEFF}]/u', '', $sub('/\s+/u', ' ', $s))));
+  $s = str_replace([' ๆ', 'เเ'], ['ๆ', 'แ'], $s); $s = $sub('/([\x{0E48}-\x{0E4B}])([\x{0E31}\x{0E34}-\x{0E39}\x{0E47}])/u', '$2$1', $s); $s = $sub('/\x{0E4D}([\x{0E48}-\x{0E4B}]?)\x{0E32}/u', '$1' . 'ำ', $s); if ($s === '') return '';
+  if (mb_strlen($s) > 24 || !preg_match('/^[\x{0E01}-\x{0E3A}\x{0E40}-\x{0E4E}\x{0E50}-\x{0E59}A-Za-z0-9 ._\'!?-]+$/uD', $s) || !preg_match('/[\x{0E01}-\x{0E2E}A-Za-z0-9\x{0E50}-\x{0E59}]/u', $s) || preg_match('/(^|[^\x{0E01}-\x{0E4E}])[\x{0E31}\x{0E34}-\x{0E3A}\x{0E47}-\x{0E4E}]|[\x{0E31}\x{0E34}-\x{0E3A}\x{0E47}-\x{0E4E}]{3}/u', $s)) return null;
+  $flat = $sub('/[\s._\'!?-]+/u', '', strtolower($s)); if (preg_match('/https?|www\.|\.(com|net|org|co|th|me|io|ly|gg|online)\b/i', $s) || (preg_match('/[0-9\x{0E50}-\x{0E59}]{8,}/u', $flat, $num) && !preg_match('/^(.)\1*$/uD', $num[0]))) return null;
+  return preg_match(UNSAY, $sub(FINE, ' ', $flat)) ? null : $s;
+}
+/** the fields of a card that came from a phone. The last two: the typed name ('' for the made-up one), and whether a typed name was turned down */
 function card(array $in): array {
   $l = lists(); $n = $in['nick'] ?? -1; $t = $in['tail'] ?? -1; $k = $in['look'] ?? ''; $y = $in['yr'] ?? 0;
-  if (!is_int($n) || $n < 0 || $n >= $l['nick'] || !is_int($t) || $t < 0 || $t >= $l['tail'] || !is_string($k) || !preg_match('/^[a-z0-9]{0,9}(\.[a-z0-9]{0,9}){6}$/D', $k) || !is_int($y) || $y < 0 || $y > 12) no('card'); return [$n, $t, org($in['org'] ?? ''), $y, $k];
+  if (!is_int($n) || $n < 0 || $n >= $l['nick'] || !is_int($t) || $t < 0 || $t >= $l['tail'] || !is_string($k) || !preg_match('/^[a-z0-9]{0,9}(\.[a-z0-9]{0,9}){6}$/D', $k) || !is_int($y) || $y < 0 || $y > 12) no('card'); $nm = name_($in['name'] ?? ''); return [$n, $t, org($in['org'] ?? ''), $y, $k, $nm ?? '', $nm === null];
 }
 
 /* ---------- boards ---------- */
@@ -145,11 +156,11 @@ switch ($in['a'] ?? '') {
     } out($o);
   }
   case 'join': {
-    if ($m = me(false)) out(['me' => face($m)]); limit('join', 1500); [$n, $l, $g, $y, $k] = card($in); $ref = is_string($in['ref'] ?? null) ? row('SELECT id FROM players WHERE pub = ?', [$in['ref']]) : null; $s = in_array($in['spec'] ?? '', lists()['spec'], true) ? $in['spec'] : '';
-    for ($try = 0; ; $try++) try { $pub = code(7); q('INSERT INTO players (pub, nick, tail, org, yr, look, spec, ref, born, seen) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [$pub, $n, $l, $g, $y, $k, $s, $ref['id'] ?? null, $t, $t]); break; } catch (PDOException $e) { if ($e->getCode() !== '23000' || $try > 4) throw $e; }
-    $id = (int) db()->lastInsertId(); $tok = phone($id); out(['key' => $tok, 'me' => face(row('SELECT * FROM players WHERE id = ?', [$id]))]);
+    if ($m = me(false)) out(['me' => face($m)]); limit('join', 1500); [$n, $l, $g, $y, $k, $nm, $bad] = card($in); $ref = is_string($in['ref'] ?? null) ? row('SELECT id FROM players WHERE pub = ?', [$in['ref']]) : null; $s = in_array($in['spec'] ?? '', lists()['spec'], true) ? $in['spec'] : '';
+    for ($try = 0; ; $try++) try { $pub = code(7); q('INSERT INTO players (pub, nick, tail, name, org, yr, look, spec, ref, born, seen) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [$pub, $n, $l, $nm, $g, $y, $k, $s, $ref['id'] ?? null, $t, $t]); break; } catch (PDOException $e) { if ($e->getCode() !== '23000' || $try > 4) throw $e; }
+    $id = (int) db()->lastInsertId(); $tok = phone($id); out(['key' => $tok, 'me' => face(row('SELECT * FROM players WHERE id = ?', [$id]))] + ($bad ? ['bad' => 'name'] : []));
   }
-  case 'save': { $m = me(); limit('save', 120, (int) $m['id']); [$n, $l, $g, $y, $k] = card($in); q('UPDATE players SET nick = ?, tail = ?, org = ?, yr = ?, look = ? WHERE id = ?', [$n, $l, $g, $y, $k, $m['id']]); out(['me' => face(['nick' => $n, 'tail' => $l, 'org' => $g, 'yr' => $y, 'look' => $k] + $m)]); }
+  case 'save': { $m = me(); limit('save', 120, (int) $m['id']); [$n, $l, $g, $y, $k, $nm, $bad] = card($in); q('UPDATE players SET nick = ?, tail = ?, name = ?, org = ?, yr = ?, look = ? WHERE id = ?', [$n, $l, $nm, $g, $y, $k, $m['id']]); out(['me' => face(['nick' => $n, 'tail' => $l, 'name' => $nm, 'org' => $g, 'yr' => $y, 'look' => $k] + $m)] + ($bad ? ['bad' => 'name'] : [])); }
 
   /* a finished game. Yesterday's may still come in late, from a phone that was offline */
   case 'run': {
@@ -182,7 +193,11 @@ switch ($in['a'] ?? '') {
     if (q('INSERT IGNORE INTO guesses (h, p, ok, night) VALUES (?, ?, ?, ?)', [$h['id'], $p, $ok, $now])->rowCount()) { q('UPDATE hands SET seen = seen + 1, got = got + ? WHERE id = ?', [$ok, $h['id']]); if ($ok && num('SELECT COUNT(*) FROM guesses WHERE p = ? AND night = ? AND ok = 1', [$p, $now]) <= 10) { fish($p, 1, $now); $got = 1; } }
     out(['ok' => $ok, 'seen' => (int) num('SELECT seen FROM hands WHERE id = ?', [$h['id']]), 'got' => (int) num('SELECT got FROM hands WHERE id = ?', [$h['id']]), 'fish' => $got]);
   }
-  case 'flag': { $m = me(); limit('flag', 40, (int) $m['id']); if (is_int($in['h'] ?? null) && num('SELECT COUNT(*) FROM hands WHERE id = ?', [$in['h']]) && q('INSERT IGNORE INTO flags (h, p) VALUES (?, ?)', [$in['h'], $m['id']])->rowCount()) q('UPDATE hands SET bad = LEAST(bad + 1, 250) WHERE id = ?', [$in['h']]); out(['ok' => 1]); }
+  /* a handwriting (h) or a typed name (p) that has no place on a board. Three players are enough. A name that went that way is gone: the card goes on with
+     its made-up one. The reports stay, so the next one that somebody new has to report goes at once */
+  case 'flag': { $m = me(); limit('flag', 40, (int) $m['id']); $o = is_string($in['p'] ?? null) ? (int) num("SELECT id FROM players WHERE pub = ? AND name <> ''", [$in['p']]) : 0;
+    if ($o && $o !== (int) $m['id'] && q('INSERT IGNORE INTO tells (o, p) VALUES (?, ?)', [$o, $m['id']])->rowCount() && num('SELECT COUNT(*) FROM tells WHERE o = ?', [$o]) >= 3) q("UPDATE players SET name = '' WHERE id = ?", [$o]);
+    if (is_int($in['h'] ?? null) && num('SELECT COUNT(*) FROM hands WHERE id = ?', [$in['h']]) && q('INSERT IGNORE INTO flags (h, p) VALUES (?, ?)', [$in['h'], $m['id']])->rowCount()) q('UPDATE hands SET bad = LEAST(bad + 1, 250) WHERE id = ?', [$in['h']]); out(['ok' => 1]); }
 
   /* the answer to a challenge: what a friend's run of that night has to beat is their own row on the board. The first answer counts, whenever it comes */
   case 'reply': {
@@ -208,7 +223,7 @@ switch ($in['a'] ?? '') {
   case 'take': { limit('take', 300); $x = is_string($in['code'] ?? null) ? row('SELECT * FROM moves WHERE code = ? AND till > ?', [$in['code'], $t]) : null; if (!$x) no('gone', 404); q('DELETE FROM moves WHERE code = ?', [$x['code']]); $k = q('SELECT tok FROM phones WHERE p = ? ORDER BY at DESC LIMIT 100 OFFSET 5', [$x['p']])->fetchAll(PDO::FETCH_COLUMN); foreach ($k as $old) q('DELETE FROM phones WHERE tok = ?', [$old]); $tok = phone((int) $x['p']); out(['key' => $tok, 'me' => face(row('SELECT * FROM players WHERE id = ?', [$x['p']]))]); }
   /* everything about this player, gone */
   case 'bye': {
-    $m = me(); $p = $m['id']; tx(function () use ($p) { q('DELETE x FROM guesses x JOIN hands h ON h.id = x.h WHERE h.p = ?', [$p]); q('DELETE x FROM flags x JOIN hands h ON h.id = x.h WHERE h.p = ?', [$p]); q('DELETE FROM replies WHERE o = ?', [$p]);
-    foreach (['hands', 'guesses', 'flags', 'replies', 'crew', 'moves', 'scores', 'phones'] as $T) q("DELETE FROM $T WHERE p = ?", [$p]); q('DELETE g FROM gangs g LEFT JOIN crew c ON c.gang = g.id WHERE c.gang IS NULL'); q('UPDATE players SET ref = NULL WHERE ref = ?', [$p]); q('DELETE FROM players WHERE id = ?', [$p]); }); setcookie('wm', '', ['expires' => 1, 'path' => '/']); out(['ok' => 1]);
+    $m = me(); $p = $m['id']; tx(function () use ($p) { q('DELETE x FROM guesses x JOIN hands h ON h.id = x.h WHERE h.p = ?', [$p]); q('DELETE x FROM flags x JOIN hands h ON h.id = x.h WHERE h.p = ?', [$p]); q('DELETE FROM replies WHERE o = ?', [$p]); q('DELETE FROM tells WHERE o = ?', [$p]);
+    foreach (['hands', 'guesses', 'flags', 'tells', 'replies', 'crew', 'moves', 'scores', 'phones'] as $T) q("DELETE FROM $T WHERE p = ?", [$p]); q('DELETE g FROM gangs g LEFT JOIN crew c ON c.gang = g.id WHERE c.gang IS NULL'); q('UPDATE players SET ref = NULL WHERE ref = ?', [$p]); q('DELETE FROM players WHERE id = ?', [$p]); }); setcookie('wm', '', ['expires' => 1, 'path' => '/']); out(['ok' => 1]);
   }
 } no('what');

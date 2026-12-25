@@ -1,5 +1,5 @@
 /* The staff card: a random cat with a made-up name, in the colours of the place you come from. The department on it stays ??? until แมวเฉพาะทาง
-   has told you which cat you are. Everything on it is picked from data/crew.js; nothing is typed, so there is nothing personal to give away. */
+   has told you which cat you are. The name can be typed instead (WM.askName); everything else is picked from data/crew.js. */
 (() => {
 const WM = window.WM, G = WM.G, C = G.C, K = C.K, E = G.ease, S = WM.save, N = WM.net, cat = WM.cat;
 
@@ -25,7 +25,7 @@ WM.badge = (x, y, w, ph, m, o = {}) => {
     G.img(cat(WM.dress(l, o.face)), px + pw / 2 - 46, py + Math.round(ph - 90 - G.cl((ph - 70) * .42, 0, 14)) - (o.lift || 0), { s: 2 });
   });
   if (o.shine !== undefined && o.shine >= 0 && o.shine < 1) WM.inside(px, py, pw, ph, () => { const u = px - 30 + (pw + 60) * o.shine; for (let j = 0; j < ph; j++) G.rect(u - j * .4, py + j, 9, 1, 'rgba(255,255,255,.4)'); });
-  let yy = py + ph + 5; const nm = WM.nameOf(m), k = G.snug(nm, 1, w - 14, 4 / 3); G.txt(nm, cx, yy + 15, { al: 'c', b: true, c: K, s: k }); yy += 22;
+  let yy = py + ph + 5; const pen = o.zones ? 11 : 0, [nm, k0] = WM.fitName(m, w - 14 - pen * 2), k = k0 < 1 ? k0 : G.snug(nm, 1, w - 14 - pen * 2, 4 / 3); G.txt(nm, cx, yy + 15, { al: 'c', b: true, c: K, s: k }); if (pen) WM.drawIcon('pen', cx + G.tw(nm, 1, k) / 2 + pen, yy + 10); yy += 22;
   /* where from */
   const from = org.th + (yr ? ' ' + yr : ''), f = G.tw(from, 1) <= w - 16 ? 1 : G.sm; G.rect(x + 6, yy, w - 12, 17, K); G.rect(x + 7, yy + 1, w - 14, 15, org.c); G.txt(from, cx, yy + (f === 1 ? 13 : 12), { al: 'c', b: true, c: '#fff', o: K, s: f }); yy += 21;
   /* department and rank */
@@ -36,6 +36,25 @@ WM.badge = (x, y, w, ph, m, o = {}) => {
 };
 /** a colour that can be read on white */
 WM.inkOf = c => { const n = parseInt(c.slice(1), 16), r = n >> 16, g = n >> 8 & 255, b = n & 255, l = (r * .3 + g * .59 + b * .11) / 255; if (l < .46) return c; const k = .44 / l; return '#' + [r, g, b].map(v => Math.round(v * k).toString(16).padStart(2, '0')).join(''); };
+
+/* ---------- a typed name ---------- */
+const WHY = { sign: 'ใช้ได้แค่ไทย อังกฤษ กับตัวเลข', bare: 'ขอตัวอักษรสักตัวนะ', long: 'ยาวไปนิดนึง ลองสั้นลงหน่อย', link: 'ไม่ใส่ลิงก์หรือเบอร์โทรนะ', word: 'ชื่อนี้ขอไม่ใช้นะ ลองชื่ออื่น' };
+/** WM.askName(m, done): a small form over the game, because a canvas cannot take text. m = the card as it is, done({name, nick, tail}): name is '' for a
+    made-up one. Nothing happens on ×. It sits at the top, clear of the keyboard, and the cat on it makes a face at what is being typed. Why a name
+    will not do is said once the fingers rest, because the first half of a good word can look like a bad one */
+WM.askName = (m, done) => {
+  if (document.querySelector('.ask')) return; const d = document.createElement('div'), back = document.activeElement, vv = window.visualViewport; d.className = 'sheet ask'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', 'ตั้งชื่อแมว');
+  d.innerHTML = '<form><div class="row top"><canvas width="46" height="44"></canvas><b class="how">ตั้งชื่อแมว</b><button type="button" class="x" aria-label="ยกเลิก">×</button></div><input type="text" maxlength="40" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" aria-label="ชื่อแมว"><p aria-live="polite"></p><div class="row"><button type="button" class="alt dice">สุ่มชื่อ</button><button type="submit">ตกลง</button></div></form>';
+  const box = d.querySelector('input'), why = d.querySelector('p'), pic = d.querySelector('canvas').getContext('2d'); let pair = { nick: m.nick, tail: m.tail }, bell = 0; const made = () => WM.nameOf(pair);
+  const read = () => { const s = box.value.trim(); if (!s || s === made()) return { name: '', no: '' }; const r = WM.readName(s); return !r.no && G.tw(r.name, 1) > 140 ? { name: '', no: 'long' } : r; };
+  const face = no => { pic.clearRect(0, 0, 46, 44); pic.drawImage(WM.headOf(m.look, no ? { eyes: no === 'long' ? 'dizzy' : no === 'word' ? 'angry' : 'side', mouth: 'flat' } : box.value.trim() ? { eyes: 'happy', mouth: 'open' } : null), 0, 0); }, tell = no => { why.textContent = WHY[no] || ''; face(no); };
+  const follow = () => { d.style.paddingTop = Math.max(0, vv.offsetTop) + 10 + 'px'; }, close = () => { clearTimeout(bell); if (vv) for (const n of ['resize', 'scroll']) vv.removeEventListener(n, follow); box.blur(); d.remove(); scrollTo(0, 0); if (back && back.focus) back.focus(); };
+  box.addEventListener('input', () => { clearTimeout(bell); tell(''); bell = setTimeout(() => { const { no } = read(); if (no !== 'bare') tell(no); }, 650); });
+  d.firstChild.addEventListener('submit', e => { e.preventDefault(); const r = read(); if (r.no) { clearTimeout(bell); tell(r.no); WM.A.sfx.bad(); box.focus(); return; } close(); done(Object.assign({}, pair, { name: r.name })); });
+  d.querySelector('.dice').onclick = () => { const r = WM.newCat(); pair = { nick: r.nick, tail: r.tail }; box.value = made(); clearTimeout(bell); tell(''); WM.A.sfx.tick(); }; d.querySelector('.x').onclick = close;
+  d.addEventListener('click', e => { if (e.target !== d) return; if (box.value.trim() === (m.name || '')) close(); else box.blur(); }); d.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } });
+  box.value = m.name || ''; box.placeholder = made(); document.body.append(d); face(''); if (vv) for (const n of ['resize', 'scroll']) vv.addEventListener(n, follow); box.focus(); box.setSelectionRange(box.value.length, box.value.length);   // at once: an iPhone only brings up the keyboard inside the tap itself
+};
 
 /* ---------- the picture for a story ---------- */
 const cardShare = m => {
@@ -87,22 +106,25 @@ WM.scenes.me = arg => {
   };
 
   /* ---------- the first page: choose a cat ---------- */
-  const shuffle = () => { const r = WM.newCat(); put({ nick: r.nick, tail: r.tail, look: r.look }); hop = .3; WM.A.sfx.open(); WM.A.sfx.meow(.9 + Math.random() * .5, .6); };
+  /* tap the name: type one. The dice gives a made-up one. A typed name stays when the cat changes */
+  const typeName = () => WM.askName(m, v => { put(v); hop = .3; WM.A.sfx.open(); }), another = () => { const r = WM.newCat(); return { nick: r.nick, tail: r.tail, name: '' }; };
+  const shuffle = () => { put(Object.assign(m.name ? {} : another(), { look: WM.newCat().look })); hop = .3; WM.A.sfx.open(); WM.A.sfx.meow(.9 + Math.random() * .5, .6); };
   const pickCat = () => {
-    const W = G.W, H = G.H, l = WM.unlook(m.look), sp = G.cl((H - 300) / 100); back('#3f6fb5'); bar('สมัครงานแมว', 1); let y = 31 + Math.round(sp * 6); y += WM.talk('ann', 'พี่แอน', 'เลือกแมวหนึ่งตัวค่ะ\nชื่อจริงไม่ต้องบอก', y, { since: born }) + 7 + Math.round(sp * 8);
-    const ph = G.cl(H - y - 118 - sp * 22, 84, 134); G.box(W / 2 - 62, y, 124, ph, WM.BGS[+l.bg] || WM.BGS[0], { drop: true }); WM.inside(W / 2 - 61, y + 1, 122, ph - 2, () => { G.rect(W / 2 - 62, y + ph - 14, 124, 14, 'rgba(18,20,42,.18)'); const c = cat(WM.dress(l)); G.img(c, W / 2 - 46, y + Math.max(ph - 125, Math.min(ph - 90, 3 - WM.topOf(c) * 2)) - (hop > 0 ? Math.sin(hop / .3 * 3.14) * 9 : 0), { s: 2 }); }); y += ph + 5;
-    const nm = WM.nameOf(m); G.box(12, y, W - 24, 20, '#fffdf4', { lo: '#e5dcc0' }); G.txt(nm, W / 2, y + 14, { al: 'c', b: true, c: K }); WM.drawIcon('dice', W - 24, y + 10); G.zone('name', 12, y, W - 24, 20, () => { const r = WM.newCat(); put({ nick: r.nick, tail: r.tail }); WM.A.sfx.tick(); }); y += 26 + Math.round(sp * 4);
-    const half = (W - 22) / 2; G.btn('mix', 8, y, half, 28, 'สุ่มใหม่', shuffle, { skin: 'white' }); G.btn('ok', 14 + half, y, half, 28, 'เอาตัวนี้', () => go('kind'), { main: true, pulse: true }); y += 36 + Math.round(sp * 4);
-    G.lines(G.wrap('ไม่เก็บชื่อจริง เบอร์ หรืออีเมล ลบบัตรได้ทุกเมื่อ', W - 16, 1, G.sm), W / 2, y + 7, 12, { al: 'c', b: true, c: '#e4ecfb', s: G.sm });
+    const W = G.W, H = G.H, l = WM.unlook(m.look), sp = G.cl((H - 300) / 100); back('#3f6fb5'); bar('สมัครงานแมว', 1); let y = 31 + Math.round(sp * 6); y += WM.talk('ann', 'พี่แอน', 'เลือกแมวค่ะ\nตั้งชื่อให้ด้วยนะ', y, { since: born }) + 7 + Math.round(sp * 8);
+    const ph = G.cl(H - y - 98 - sp * 22, 84, 134), gap = G.cl((H - y - ph - 92) / 5, 0, 9); y += Math.round(gap); G.box(W / 2 - 62, y, 124, ph, WM.BGS[+l.bg] || WM.BGS[0], { drop: true }); WM.inside(W / 2 - 61, y + 1, 122, ph - 2, () => { G.rect(W / 2 - 62, y + ph - 14, 124, 14, 'rgba(18,20,42,.18)'); const c = cat(WM.dress(l)); G.img(c, W / 2 - 46, y + Math.max(ph - 125, Math.min(ph - 90, 3 - WM.topOf(c) * 2)) - (hop > 0 ? Math.sin(hop / .3 * 3.14) * 9 : 0), { s: 2 }); }); y += ph + 5 + Math.round(gap);
+    /* the name is a line to write on, with a pencil in front */
+    const [nm, k] = WM.fitName(m, W - 72); G.box(8, y, W - 16, 23, G.held('name') ? '#fff3c9' : '#fff', { lo: '#d6def0' }); WM.drawIcon('pen', 19, y + 11); G.rect(28, y + 18, W - 66, 1, '#b9c4dd'); G.txt(nm, W / 2 - 5, y + (k < 1 ? 14 : 15), { al: 'c', b: true, c: K, s: k }); G.box(W - 33, y + 2, 23, 18, C.gold, { hi: '#fff0b3', lo: '#d6931c' }); WM.drawIcon('dice', W - 21.5, y + 10.5); G.zone('name', 8, y, W - 44, 23, typeName); G.zone('dice', W - 34, y, 28, 23, () => { put(another()); WM.A.sfx.tick(); }); y += 28 + Math.round(gap);
+    const half = (W - 22) / 2; G.btn('mix', 8, y, half, 28, 'สุ่มใหม่', shuffle, { skin: 'white' }); G.btn('ok', 14 + half, y, half, 28, 'เอาตัวนี้', () => go('kind'), { main: true, pulse: true }); y += 36 + Math.round(gap);
+    G.lines(G.wrap('เปลี่ยนชื่อหรือลบบัตรได้ทุกเมื่อ', W - 16, 1, G.sm), W / 2, y + 7, 12, { al: 'c', b: true, c: '#e4ecfb', s: G.sm });
   };
   /* where from: four doors */
   const KIND = [['med', 'คณะแพทย์', 'ปี 1 ถึงสตาฟ', { coat: 'orange', wear: 'coat', scrub: 'teal' }, '#cf3d51'], ['fac', 'คณะอื่น', 'ทันตะ เภสัช พยาบาล วิศวะ...', { coat: 'calico', wear: 'pink', hat: 'nurse' }, '#7a5ec2'], ['hs', 'มัธยม', 'ว่าที่น้องแมวปีหนึ่ง', { coat: 'cream', wear: 'blue', face: ['glasses'], prop: 'note', armR: 1 }, '#3572b6'], ['folk', 'ไม่ได้เรียนแล้ว', 'หมอ ทีมวอร์ด คนทำงาน ทาสแมว', { coat: 'cow', wear: 'grey', prop: 'coffee', armR: 1, eyes: 'sleepy' }, '#2b8a7f']];
   const kinds = () => {
     const W = G.W, H = G.H, h = Math.min(66, Math.floor((H - 40) / 4) - 7); back('#3f6fb5'); bar('มาจากไหน'); KIND.forEach(([k, th, sub, c, col], i) => { const y = 34 + i * (h + 7), d = G.held('k' + k) ? 2 : 0; G.rect(7, y + 4, W - 14, h, K); G.box(6, y + d, W - 12, h, col, { hi: 'rgba(255,255,255,.4)', lo: 'rgba(18,20,42,.35)' }); WM.inside(9, y + 2 + d, 56, h - 5, () => { G.rect(9, y + d, 56, h, 'rgba(255,255,255,.2)'); G.img(cat(c), 14, y + d + Math.max(1, h - 62)); }); G.txt(th, 73, y + d + h / 2 - 2, { b: true, c: '#fff', o: K }); G.lines(G.wrap(sub, W - 88, 1, G.sm).slice(0, 2), 73, y + d + h / 2 + 12, 11, { b: true, c: '#fff', s: G.sm }); G.zone('k' + k, 6, y, W - 12, h + 3, () => k === 'hs' ? org('hs') : go(k === 'folk' ? 'folk' : k)); });
   };
-  const LIST = { med: () => WM.MEDS.map(q => ({ k: 'med.' + q[0], th: q[1], sh: /^(tu|ms|wu|mf|kl|pb)$/.test(q[0]) && WM.tiny(q[1]), c: q[2], c2: q[3] })), fac: () => WM.FACS.map(q => ({ k: q[0], th: q[1] })), uni: () => WM.UNIS.map(q => ({ k: fac + '.' + q[0], th: q[1], sh: /^(tu|ms|wu|mf|kl|pb)$/.test(q[0]) && WM.tiny(q[1]), c: q[2], c2: q[3] })), folk: () => WM.FOLK.slice(1).map(q => ({ k: q[0], th: q[1], c: q[2], c2: q[3] })), nick: () => WM.NICKS.map((th, k) => ({ k, th })), tail: () => WM.TAILS.map((th, k) => ({ k, th })) };
-  const HEAD = { med: 'แพทย์ที่ไหน', fac: 'คณะอะไร', uni: 'มหาลัยไหน', folk: 'ตอนนี้ทำอะไร', nick: 'ชื่อเล่น', tail: 'ฉายา' };
-  const list = () => { const two = step === 'fac' || step === 'folk', cols = two ? 2 : G.W > 215 ? 4 : 3, h = step === 'folk' ? 40 : 24; back('#3f6fb5'); bar(HEAD[step]); grid(LIST[step](), step === 'nick' ? cols : two || (step !== 'tail' && G.W < 215) || step === 'tail' && G.W < 200 ? 2 : 3, h, (q, x, y, w, hh) => chip(q, x, y, w, hh, { on: q.k === (step === 'nick' ? m.nick : step === 'tail' ? m.tail : m.org) }), q => { WM.A.sfx.tap(); if (step === 'fac') { fac = q.k; go('uni'); } else if (step === 'nick') { put({ nick: q.k }); go('tail'); } else if (step === 'tail') { put({ tail: q.k }); go('card'); } else org(q.k); }); };
+  const LIST = { med: () => WM.MEDS.map(q => ({ k: 'med.' + q[0], th: q[1], sh: /^(tu|ms|wu|mf|kl|pb)$/.test(q[0]) && WM.tiny(q[1]), c: q[2], c2: q[3] })), fac: () => WM.FACS.map(q => ({ k: q[0], th: q[1] })), uni: () => WM.UNIS.map(q => ({ k: fac + '.' + q[0], th: q[1], sh: /^(tu|ms|wu|mf|kl|pb)$/.test(q[0]) && WM.tiny(q[1]), c: q[2], c2: q[3] })), folk: () => WM.FOLK.slice(1).map(q => ({ k: q[0], th: q[1], c: q[2], c2: q[3] })) };
+  const HEAD = { med: 'แพทย์ที่ไหน', fac: 'คณะอะไร', uni: 'มหาลัยไหน', folk: 'ตอนนี้ทำอะไร' };
+  const list = () => { const two = step === 'fac' || step === 'folk', h = step === 'folk' ? 40 : 24; back('#3f6fb5'); bar(HEAD[step]); grid(LIST[step](), two || G.W < 215 ? 2 : 3, h, (q, x, y, w, hh) => chip(q, x, y, w, hh, { on: q.k === m.org }), q => { WM.A.sfx.tap(); if (step === 'fac') { fac = q.k; go('uni'); } else org(q.k); }); };
   const years = () => { const o = WM.org(m.org), L = WM.YEARS(o.kind).map(([k, th]) => ({ k, th })), big = G.H > 340 ? 44 : 34; back(WM.shadeOf(o.c, .6)); bar(o.kind === 'hs' ? 'มัธยมปีไหน' : 'ชั้นปีไหน'); G.txt(o.th, G.W / 2, 46, { al: 'c', b: true, c: '#fff', o: K, s: G.snug(o.th, 1, G.W - 16, 4 / 3) }); grid(L, 3, big, (q, x, y, w, h) => chip(q, x, y, w, h, { on: q.k === m.yr }), q => { put({ yr: q.k }); WM.A.sfx.stamp(); done(); }, 56); };
 
   /* ---------- the card comes out of the printer ---------- */
@@ -116,14 +138,14 @@ WM.scenes.me = arg => {
   const spec = () => m.spec ? go('spec') : WM.go('chapo');
   const card = () => {
     const W = G.W, H = G.H, o = WM.org(m.org), roomy = H >= 370, by = H - (roomy ? 60 : 52), most = by - 34 - (roomy ? 64 : 30), slim = most - 136 < 80, ph = G.cl(most - (slim ? 121 : 136), 58, 104), spare = Math.max(0, most - WM.badgeH(ph, slim)), w = Math.min(182, W - 16), x = Math.round((W - w) / 2), drop = E.bounce(G.cl((G.t - since) / .55)), y0 = 34 + Math.round(spare * .3), y = Math.round(y0 - (1 - drop) * 60); back(WM.shadeOf(o.c, .5)); strap(W / 2, -4, y - 2, o.c, o.c2, 40); leave(); gear(); G.muteBtn();
-    const h = WM.badge(x, y, w, ph, m, { slim, lift: hop > 0 ? Math.sin(hop / .3 * 3.14) * 8 : 0, shine: (G.t - since) % 5 - .7, face: hop > 0 ? { eyes: 'happy', mouth: 'open' } : null, zones: { cat: () => go('dress'), name: () => go('nick'), org: () => go('kind'), spec, rank: () => go('how') } }); let yy = y0 + h + 6 + Math.round(spare * .3);
+    const h = WM.badge(x, y, w, ph, m, { slim, lift: hop > 0 ? Math.sin(hop / .3 * 3.14) * 8 : 0, shine: (G.t - since) % 5 - .7, face: hop > 0 ? { eyes: 'happy', mouth: 'open' } : null, zones: { cat: () => go('dress'), name: typeName, org: () => go('kind'), spec, rank: () => go('how') } }); let yy = y0 + h + 6 + Math.round(spare * .3);
     /* tonight's stamps, and how far it is to the next rank */
     const L = WM.stamps(), gap = Math.min(30, (W - 24) / 6); if (roomy) { G.txt(`ตราคืนนี้ ${L.length}/6`, W / 2, yy + 9, { al: 'c', b: true, c: '#fff', s: G.sm }); yy += 13; } WM.MODES.forEach((q, i) => { const cx = W / 2 + (i - 2.5) * gap; WM.drawStamp(q.k, cx, yy + 9, L.includes(q.k), 8); G.zone('s_' + q.k, cx - gap / 2, yy - 2, gap, 22, () => { L.includes(q.k) ? WM.toast(q.th + ' ได้ตราแล้ว', { icon: 'heart' }) : WM.go(q.go); }); }); yy += 24;
     const rk = WM.rankOf(m.fish || 0), nx = WM.RANKS[rk + 1], lo = WM.RANKS[rk][0]; if (roomy || by - yy > 20) { const bw = W - 16; G.rect(8, yy, bw, 15, K); G.rect(9, yy + 1, bw - 2, 13, '#1b2347'); if (nx) G.bar(9, yy + 1, bw - 2, 13, G.cl(((m.fish || 0) - lo) / (nx[0] - lo)), '#4a7fc8'); WM.drawIcon('fish', 20, yy + 7); const t = nx ? `อีก ${nx[0] - (m.fish || 0)} ตัว เป็น${nx[1]}` : 'ยศสูงสุดแล้ว'; G.txt(String(m.fish || 0), 32, yy + 11, { b: true, c: '#ffe08a', s: G.sm }); G.txt(t, W - 12, yy + 11, { al: 'r', b: true, c: '#fff', s: G.sm }); G.zone('fish', 8, yy, bw, 15, () => go('how')); yy += 20; }
     const three = (W - 28) / 3, half = (W - 22) / 2; G.btn('show', 8, by, half, 25, 'อวดบัตร', () => WM.share(cardShare(m)), { main: true }); G.btn('call', 14 + half, by, half, 25, 'ชวนเพื่อน', invite, { skin: 'red' });
     [['dress', 'แต่งตัว', () => go('dress')], ['gang', 'แก๊งเวร', () => WM.go('gang')], ['board', 'กระดาน', () => WM.go('board')]].forEach(([k, th, f], i) => G.btn(k, 8 + i * (three + 6), by + 30, three, 20, th, f, { skin: 'white', b: false, s: G.tw(th) > three - 8 ? G.sm : 1 }));
   };
-  const invite = () => { if (!N.on) return WM.toast('ชวนเพื่อนได้ที่ ' + WM.SITE.name, { icon: 'heart' }); if (!m.id) { N.sync(true).then(() => { m = N.me() || m; }); return WM.toast('เน็ตหลุด ลองอีกทีนะ', { icon: 'heart' }); } WM.invite('มาอยู่เวรดึกกับแมวกัน 🐱 เข้าลิงก์นี้ได้ปลาทูทั้งคู่', 'i-' + m.id); };
+  const invite = () => { if (!N.on) return WM.toast('ชวนเพื่อนได้ที่เว็บเวรแมว', { icon: 'heart' }); if (!m.id) { N.sync(true).then(() => { m = N.me() || m; }); return WM.toast('เน็ตหลุด ลองอีกทีนะ', { icon: 'heart' }); } WM.invite('มาอยู่เวรดึกกับแมวกัน 🐱 เข้าลิงก์นี้ได้ปลาทูทั้งคู่', 'i-' + m.id); };
   const gear = () => G.btn('gear', 28, 4, 20, 18, '', () => go('set'), { skin: 'white', icon: (x, y) => { WM.drawIcon('gear', x + 10, y + 9); } });
   /* what earns fish */
   const HOW = [['จบเกมครั้งแรกของคืน', '+10'], ['ตอบถูกยิ่งเยอะยิ่งได้', '+1-18'], ['ครบ 3 ตรา', '+10'], ['ครบ 6 ตรา', '+30'], ['อยู่เวรติดกันหลายคืน', '+2-7'], ['เพื่อนมาเล่นจากลิงก์คุณ', '+30'], ['ท้าดวลกับเพื่อน', '+5'], ['อ่านลายมือคนอื่นออก', '+1']];
@@ -136,7 +158,7 @@ WM.scenes.me = arg => {
   /* the small print */
   const settings = () => {
     const W = G.W, H = G.H; back('#26315f'); bar('เรื่องบัตร'); let y = 36; const para = t => { const L = G.wrap(t, W - 28); G.box(6, y, W - 12, L.length * 17 + 9, '#fffdf4', { lo: '#e5dcc0', drop: true }); G.lines(L, 14, y + 16, 17, { c: K }); y += L.length * 17 + 16; };
-    para('บัตรนี้อยู่ในเครื่องนี้ ไม่มีรหัสผ่าน ไม่มีชื่อจริง เบอร์ หรืออีเมล'); G.btn('move', 8, y, W - 16, 26, 'เอาบัตรไปเครื่องอื่น', async () => { if (!N.on || !m.id) return WM.toast('ต้องต่อเน็ตก่อนนะ', { icon: 'heart' }); try { const a = await N.post('move'); const ok = await WM.copy(WM.link('me-' + a.code)); moved = ok ? 'คัดลอกลิงก์แล้ว เปิดในเครื่องใหม่ภายในครึ่งชั่วโมง ใช้ได้ครั้งเดียว' : WM.link('me-' + a.code); } catch (_) { moved = 'ต่อไม่ติด ลองใหม่อีกที'; } }, { skin: 'white' }); y += 34; if (moved) para(moved);
+    para('บัตรนี้อยู่ในเครื่องนี้ ไม่มีรหัสผ่าน เบอร์ หรืออีเมล'); G.btn('move', 8, y, W - 16, 26, 'เอาบัตรไปเครื่องอื่น', async () => { if (!N.on || !m.id) return WM.toast('ต้องต่อเน็ตก่อนนะ', { icon: 'heart' }); try { const a = await N.post('move'); const ok = await WM.copy(WM.link('me-' + a.code)); moved = ok ? 'คัดลอกลิงก์แล้ว เปิดในเครื่องใหม่ภายในครึ่งชั่วโมง ใช้ได้ครั้งเดียว' : WM.link('me-' + a.code); } catch (_) { moved = 'ต่อไม่ติด ลองใหม่อีกที'; } }, { skin: 'white' }); y += 34; if (moved) para(moved);
     para('ลายมือที่แมวอ่านออกจะขึ้นกระดานให้คนอื่นลองอ่าน ลบบัตรแล้วหายหมด'); G.btn('bye', 8, y, W - 16, 24, bye ? 'แน่ใจนะ แตะอีกทีลบเลย' : 'ลบบัตรและคะแนนทั้งหมด', async () => { if (!bye) { bye = true; return; } try { await N.bye(); WM.toast('ลบหมดแล้ว ขอบคุณที่มาอยู่เวรด้วยกัน', { icon: 'heart' }); WM.go('hub'); } catch (_) { bye = false; moved = 'ต่อไม่ติด ยังไม่ได้ลบ ลองใหม่อีกที'; } }, { skin: bye ? 'red' : 'dark', b: bye });
   };
   const take = () => { const W = G.W, H = G.H; back('#3f6fb5'); bar('ย้ายบัตร', 1); G.img(cat({ coat: 'orange', prop: 'gift', wear: 'teal', armR: 1 }), W / 2 - 46, H / 2 - 120, { s: 2 }); G.lines(G.wrap(moved, W - 24, 1), W / 2, H / 2 + 34, 18, { al: 'c', b: true, c: '#fff' });
@@ -145,8 +167,8 @@ WM.scenes.me = arg => {
 
   s.update = dt => { if (hop > 0) hop -= dt; roll.step(dt, room, len); if (step === 'print' && G.t - since > 1.5 && G.t - since - dt <= 1.5) { WM.A.sfx.fanfare(); G.burst(G.W / 2, G.H * .4, [C.gold, C.red, '#4a8fd6', '#46b574'], 24, 150); } if (step === 'card' && !making && N.me()) m = N.me(); if (made && N.me()) m = Object.assign({}, m, { id: N.me().id, fish: N.me().fish }); };
   s.down = (x, y) => { roll.down(x, y); }; s.move = (x, y) => roll.move(x, y); s.wheel = d => roll.wheel(d); s.drop = () => roll.drop();
-  s.up = (x, y, vx, vy) => { if (!roll.up(x, y, vx, vy) || y < top || y > top + room || !['med', 'fac', 'uni', 'folk', 'nick', 'tail', 'year', 'dress'].includes(step)) return; const c = cells.find(c => x >= c.x && x < c.x + c.w && y >= c.y && y < c.y + c.h); if (c) s.pick(c.q); };
-  s.draw = () => { cells = []; ({ card, cat: pickCat, kind: kinds, med: list, fac: list, uni: list, folk: list, nick: list, tail: list, year: years, dress, print, how, spec: kin, set: settings, take })[step](); };
+  s.up = (x, y, vx, vy) => { if (!roll.up(x, y, vx, vy) || y < top || y > top + room || !['med', 'fac', 'uni', 'folk', 'year', 'dress'].includes(step)) return; const c = cells.find(c => x >= c.x && x < c.x + c.w && y >= c.y && y < c.y + c.h); if (c) s.pick(c.q); };
+  s.draw = () => { cells = []; ({ card, cat: pickCat, kind: kinds, med: list, fac: list, uni: list, folk: list, year: years, dress, print, how, spec: kin, set: settings, take })[step](); };
   s.key = k => { if (k === 'Escape' && !['card', 'cat', 'print', 'take'].includes(step)) { go(making && !made ? 'cat' : 'card'); return true; } };
   s.dbg = { get step() { return step; }, go, get m() { return m; }, set m(v) { m = v; }, get roll() { return roll; }, set tab(v) { tab = v; }, share: () => cardShare(m) }; WM.A.music('hub'); if (mine) N.sync(); return s;
 };

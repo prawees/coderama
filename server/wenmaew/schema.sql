@@ -1,4 +1,4 @@
--- เวรแมว: the tables behind the boards. Nobody's name, e-mail or address is in here: a player is a random cat with a staff card.
+-- เวรแมว: the tables behind the boards. No e-mail, phone number or address is in here: a player is a cat with a staff card and whatever name they gave it.
 -- Days are counted like WM.day() in js/engine.js (1 = 23 Dec 2026, Bangkok time). A span below 30000 is a night, 30000 + n is week n (Monday to Sunday).
 
 CREATE TABLE IF NOT EXISTS players (
@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS players (
   pub    CHAR(7) CHARACTER SET ascii COLLATE ascii_bin NOT NULL UNIQUE,     -- shown in links
   nick   SMALLINT UNSIGNED NOT NULL,                                        -- position in WM.NICKS and WM.TAILS (data/crew.js)
   tail   SMALLINT UNSIGNED NOT NULL,
+  name   VARCHAR(48) NOT NULL DEFAULT '',                                   -- a typed name, '' for the made-up one (nick and tail)
   org    VARCHAR(12) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT '',
   yr     TINYINT UNSIGNED NOT NULL DEFAULT 0,
   look   VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT '',
@@ -61,6 +62,8 @@ CREATE TABLE IF NOT EXISTS guesses (
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS flags (h INT UNSIGNED NOT NULL, p INT UNSIGNED NOT NULL, PRIMARY KEY (h, p), KEY p (p)) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS tells (o INT UNSIGNED NOT NULL, p INT UNSIGNED NOT NULL, PRIMARY KEY (o, p), KEY p (p)) ENGINE=InnoDB; -- typed names that were reported: o = whose, p = by whom. Three take the name down
 
 CREATE TABLE IF NOT EXISTS replies (                                       -- answers to a challenge: p tried to beat what o did on that night
   g     VARCHAR(6) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,

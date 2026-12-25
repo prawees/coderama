@@ -26,7 +26,7 @@ WM.next = () => { const s = 86400 - Math.floor((WM.now() + 7 * 36e5) / 1000) % 8
 WM.streak = k => { const s = WM.save.get('st_' + k, { d: 0, n: 0 }), d = WM.day(); return s.d >= d - 1 ? s.n : 0; };
 WM.played = (g, d = WM.day()) => { for (const k of [g, 'any']) { const s = WM.save.get('st_' + k, { d: 0, n: 0 }); if (d > s.d) WM.save.set('st_' + k, { d, n: s.d === d - 1 ? s.n + 1 : 1 }); } };
 /** where the game lives. `url` is the same address in the ASCII spelling, because many chat apps do not turn Thai letters into a link */
-WM.SITE = { name: 'เวรแมว.prawees.com', url: 'https://xn--y3cdlc5ji.prawees.com/' };
+WM.SITE = { name: 'เวรแมว.coderama.online', url: 'https://xn--y3cdlc5ji.coderama.online/' };
 /** link to one game: WM.link('yon') */
 WM.link = h => WM.SITE.url + (h ? '#' + h : '');
 WM.say = t => { const l = document.getElementById('live'); if (l && l.textContent !== t) l.textContent = t; };
@@ -40,6 +40,15 @@ WM.halves = (a, b) => { G.rect(-9, -9, G.W + 18, G.H + 18, a); for (let y = -9; 
 WM.hang = (word, k) => /[\u0e38\u0e39]/.test(word) ? k * 7 - 12 : 0;
 /** how long it takes to find a short line and read it, in seconds. Thai readers manage about 17 letters a second, and the marks above and below them cost nothing */
 WM.readTime = s => .45 + String(s).replace(/[\u0e31\u0e34-\u0e3a\u0e47-\u0e4e\s]/g, '').length / 17;
+/** a name cut to w pixels at size k, with … at the end: never between a letter and its marks, never right after a vowel that belongs to the next letter */
+WM.cut = (s, w, k = 1) => { if (G.tw(s, 1, k) <= w) return s; let n = s.length; while (--n > 1 && (/[\u0e30-\u0e3a\u0e45-\u0e4e]/.test(s[n]) || /[\u0e40-\u0e44\s._-]/.test(s[n - 1]) || G.tw(s.slice(0, n) + '…', 1, k) > w)); return s.slice(0, n) + '…'; };
+/** a sentence that ends in the address, which gets a line of its own and is never broken in two */
+WM.where = (t, y, c = '#fff') => { const n = WM.SITE.name, x = G.W / 2, L = G.wrap(t, G.W - 30, 1), o = { al: 'c', b: true, c }; G.lines(L, x, y, 18, o); G.txt(n, x, y + L.length * 18, Object.assign({ s: G.tw(n, 1) <= G.W - 20 ? 1 : G.sm }, o)); };
+/** a player's name for a spot w pixels wide: [text, size]. It gets smaller before it loses letters, and a typed name is never swapped for another one.
+    most: the size to try first. a and z: what stands before and after it in the same line */
+WM.fitName = (p, w, most = 1, a = '', z = '') => { const ks = most > G.sm ? [most, G.sm] : [most], full = WM.nameOf(p), nick = WM.shortOf(p); for (const s of full === nick ? [full] : [full, nick]) for (const k of ks) if (G.tw(a + s + z, 1, k) <= w) return [a + s + z, k]; const k = ks.pop(); return [a + WM.cut(nick, w - G.tw(a + z, 1, k), k) + z, k]; };
+/** a name in the middle of a Thai sentence, w pixels at most. Latin letters and numbers get a space on both sides */
+WM.callOf = (p, w = 66) => { const s = WM.cut(WM.shortOf(p) || 'เพื่อน', w); return (/^[\u0e00-\u0e7f]/.test(s) ? '' : ' ') + s + (/[\u0e00-\u0e7f]$/.test(s) ? '' : ' '); };
 /** a list that follows the finger and glides on after it. The scene hands over its touches: down, move, and up, which says whether it was a tap.
     step(dt, room, len) every frame: room = how much of it can be seen, len = how long it is */
 WM.scroller = () => {

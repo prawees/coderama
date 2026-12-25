@@ -4,7 +4,7 @@
 
 Short Thai medical games with cats, forked from Code Rama's art and sense of humour. Each round takes about a minute and ends with a picture worth posting.
 
-**Play it:** [เวรแมว.prawees.com](https://xn--y3cdlc5ji.prawees.com/), or double-click `index.html`. That is the whole install. No build, no login, no API key. The boards, duels and staff cards need the small server described below. Without it every game still plays, and the boards say where the real ones are.
+**Play it:** [เวรแมว.coderama.online](https://xn--y3cdlc5ji.coderama.online/), or double-click `index.html`. That is the whole install. No build, no login, no API key. The boards, duels and staff cards need the small server described below. Without it every game still plays, and the boards say where the real ones are.
 Inside the main app it is served at `/arcade/index.html`.
 
 | | You do | It takes | What people post |
@@ -20,14 +20,14 @@ Inside the main app it is served at `/arcade/index.html`.
 - **คู่เวร**, in แมวเฉพาะทาง: your cat and a friend's cat on the same shift, and how long the two of them get to sleep. The link you share carries your cat (`#chapo-med`), so a friend who opens it ends up at the pair. The minutes are worked out from the two names. Nothing is stored or sent.
 - **เวรยาว**, in โยนเคส: no end, three lives, faster and faster.
 - **โหมดยากสุดสุด** (`#hard`): two patients at a time, three lives, a 60 second clock that every right call tops up a little. No เมด and ศัลย์ to hide behind, only the services you would really have to phone. The stalls change hands while you play.
-- **มินิเกมรัว ๆ** (`#mini`), in แมวเฉพาะทาง: a lift that never stops. All 45 microgames in random order, faster on every floor, three mistakes and it breaks down. Once in a while a golden fish rides along.
+- **มินิเกมรัวๆ** (`#mini`), in แมวเฉพาะทาง: a lift that never stops. All 45 microgames in random order, faster on every floor, three mistakes and it breaks down. Once in a while a golden fish rides along.
 - **ลายมือแมว** (`#khian`): you write five drug names with your finger, and a cat really tries to read them. The result can be sent as a link that carries the strokes, so a friend can try too.
 
 In ลายมือหมอ a right answer is 10 points. The patient cat will tell you what it came in with, but then the order is worth 5. Phoning the doctor is always safe and gives 3. A wrong or late answer gives nothing. Nobody gets hurt: the pharmacist cat catches it.
 
 ## Playing against each other
 
-- **A staff card** (`#me`). Pick a cat, a faculty, a year and an outfit. Names are picked from a list, never typed, so nobody can write something nasty on somebody else's board. แผนก says ??? until the player has done แมวเฉพาะทาง. No e-mail, no password: the phone keeps the key, and a link that works once moves the card to another phone.
+- **A staff card** (`#me`). Pick a cat, a faculty, a year and an outfit. The cat comes with a made-up name, and tapping it opens a form to type one. Links, phone numbers and rude words are turned down, and anybody can report a typed name on a board: after three reports the card goes back to its made-up name. แผนก says ??? until the player has done แมวเฉพาะทาง. No e-mail, no password: the phone keeps the key, and a link that works once moves the card to another phone.
 - **A board for every game** (`#board-yon`), tonight and this week, for everyone, one faculty or one gang. In ลายมือแมว the handwriting itself is on the board, and there is a list of the words nobody could read.
 - **Six stamps a night**, one for each way to play. A finished game gives ปลาทู, more for a good run, for three stamps, for all six and for coming back the next night. ปลาทู buys nothing. It adds up to seven ranks, and each rank opens more of the wardrobe.
 - **แข่งคณะ**: everything a player earns also lands on their faculty's pile. The piles start again every Monday.
@@ -70,6 +70,8 @@ Name, what it is for, and which round it appears in (1 is short, 5 is cruel, 0 m
 **Add a hospital announcement** to `WM.NEWS` in `js/hub.js`. One line, deadpan, nobody gets hurt.
 
 **Add a name for the staff cards or gangs** at the end of its list in `data/crew.js`, never in the middle, because a card stores the number. Then raise the count in `api/lists.php`.
+
+**Change what a typed name may be** in two places that have to say the same: `WM.readName` in `data/crew.js` and `name_()` in `api/index.php`. `tools/cats/api.test.js` runs a list of tricky names through both. To draw a name use `WM.fitName` (a spot of a given width), `WM.callOf` (inside a Thai sentence) or `WM.catOf` (แมว + name): a typed name can be up to 140 pixels wide.
 
 **Change a specialty cat** in `data/specialties.js`: its line, its strength, its price, its shift partner and its weakness.
 

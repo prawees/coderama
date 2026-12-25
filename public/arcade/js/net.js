@@ -27,7 +27,7 @@ N.look = (q, secs = 15, after = 0) => {
 N.keep = (q, v) => shelf.set(q, { at: Date.now(), tried: Date.now(), v, no: '', busy: false });
 
 /* ---------- my card ---------- */
-const CARD = m => ({ nick: m.nick, tail: m.tail, org: m.org || '', yr: m.yr || 0, look: m.look }), mine = () => S.get('me') || null;
+const CARD = m => ({ nick: m.nick, tail: m.tail, name: m.name || '', org: m.org || '', yr: m.yr || 0, look: m.look }), mine = () => S.get('me') || null;
 /** who I am, or null. No .id yet: the card is made but the office has not seen it */
 N.me = mine;
 /* what the office says about me. A change that it has not heard of yet stays as it is */
@@ -37,6 +37,8 @@ const forget = () => { const m = mine(); if (m) S.set('draft', CARD(m)); S.set('
 /** a new card, or a change to it. It counts at once; the office hears of it as soon as there is a line */
 N.put = c => { const c0 = S.get('chapo'); S.set('me', Object.assign({ fish: 0, streak: 0, spec: c0 ? c0.id : '' }, mine(), CARD(c))); S.set('edit', 1); return N.sync(true); };
 N.bye = async () => { const m = mine(); if (m && m.id) await post('bye'); forget(); S.set('draft', null); S.set('out', {}); N.ans = {}; };
+/** a typed name that has no place on a board: this phone shows the made-up one from now on, and the office counts how many others think so */
+N.tell = p => { S.set('hush', (S.get('hush') || []).filter(k => k !== p.id).concat(p.id).slice(-200)); if (mine() && mine().id) post('flag', { p: p.id }).catch(() => {}); };
 /** the same card on this phone. Whatever was here before is replaced */
 N.take = async code => { const a = await post('take', { code }); S.set('key', a.key); S.set('me', a.me); S.set('edit', 0); N.hi = null; N.ans = {}; return N.sync(true); };
 
@@ -73,12 +75,14 @@ const hello = async force => {
   if (!force && N.hi && Date.now() - N.hi.at < 40000) return; const a = await post('hi'); a.at = Date.now(); const off = a.now * 1000 - Date.now(); WM.skew = Math.abs(off) > 9e4 ? off : 0;   // a phone with a wrong clock still plays the right night
   N.hi = a; const m = mine(); if (a.me && m && m.id === a.me.id) { const k = (a.me.pals || 0) - (m.pals || 0); if (k > 0 && N.friend) N.friend(k, !m.pals); if (a.me.fish > (m.fish || 0) && N.won) N.won(m.fish || 0, a.me.fish); } if (a.me) learn(a.me); else if (mine() && mine().id) forget(); if (a.news && a.news.length && N.news) N.news(a.news);
 };
+/* the office kept the card but not the typed name: say so, the card goes on with its made-up one */
+const said = () => WM.toast && WM.toast('ชื่อนั้นใช้ไม่ได้ เลยใช้ชื่อสุ่มแทน\nแตะชื่อที่บัตรเพื่อเปลี่ยน', { icon: 'heart' });
 let job = null, wait = 0, tries = 0;
 const work = async force => {
   if (!N.on || !force && Date.now() < wait) return false; N.busy = true;
   try {
-    const m = mine(); if (m && !m.id) { const a = await post('join', Object.assign(CARD(m), { spec: m.spec || '', ref: S.get('ref') || '' })); if (a.key) S.set('key', a.key); S.set('me', Object.assign({}, m, a.me)); S.set('edit', 0); S.set('ref', ''); early(); }
-    else if (m && S.get('edit')) { S.set('edit', 0); try { learn((await post('save', CARD(m))).me); } catch (e) { S.set('edit', 1); throw e; } }
+    const m = mine(); if (m && !m.id) { const a = await post('join', Object.assign(CARD(m), { spec: m.spec || '', ref: S.get('ref') || '' })); if (a.key) S.set('key', a.key); S.set('me', Object.assign({}, m, a.me)); if (a.bad === 'name') said(); S.set('edit', 0); S.set('ref', ''); early(); }
+    else if (m && S.get('edit')) { S.set('edit', 0); try { const a = await post('save', CARD(m)); learn(a.me); if (a.bad === 'name') said(); } catch (e) { S.set('edit', 1); throw e; } }
     if (mine() && Object.keys(out()).length) { await flush(); force = true; } if (mine() && (S.get('answers') || []).length) { await answer(); force = true; } await hello(force); tries = wait = 0; return true;
   } catch (e) { tries++; wait = Date.now() + Math.min(300, 8 * 2 ** tries) * 1000; return false; } finally { N.busy = false; }
 };

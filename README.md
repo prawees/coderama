@@ -15,11 +15,11 @@ Combining classic RPG progression with high-fidelity medical decision-making, pl
 
 ## 🐱 Only have a minute? เวรแมว by Code Rama
 
-อยู่เวรดึกกับแมวกันเถอะ. Short games with cats, spun off from Code Rama's art and humour, with a leaderboard for each and a staff card to play for your faculty. Play at [เวรแมว.prawees.com](https://xn--y3cdlc5ji.prawees.com/). Nothing to install: you can also open [`public/arcade/index.html`](public/arcade/index.html) in a browser, or visit `/arcade/index.html` while the app is running.
+อยู่เวรดึกกับแมวกันเถอะ. Short games with cats, spun off from Code Rama's art and humour, with a leaderboard for each and a staff card to play for your faculty. Play at [เวรแมว.coderama.online](https://xn--y3cdlc5ji.coderama.online/). Nothing to install: you can also open [`public/arcade/index.html`](public/arcade/index.html) in a browser, or visit `/arcade/index.html` while the app is running.
 
 - **โยนเคส**: fling the patient cat to the right department. The wrong one slaps it back. โหมดยากสุดสุด has 28 departments, two patients at a time and a clock.
 - **ลายมือหมอ**: read ten scribbled orders before the queue gives up, or write your own and watch a cat try to read them.
-- **แมวเฉพาะทาง**: ten quick rounds decide which of 48 cats you are. มินิเกมรัว ๆ is all 45 microgames in one lift that never stops.
+- **แมวเฉพาะทาง**: ten quick rounds decide which of 48 cats you are. มินิเกมรัวๆ is all 45 microgames in one lift that never stops.
 
 Adding a case, a drug or a joke is one line in a text file. See [`public/arcade/README.md`](public/arcade/README.md).
 

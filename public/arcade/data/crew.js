@@ -1,5 +1,5 @@
 /* Who works here: what a name tag can say, where people come from, the ranks, and what each rank puts in the wardrobe.
-   Names are picked, never typed, so nobody can write something nasty on a public board or pretend to be somebody.
+   A player can type a name instead of the made-up one. WM.readName and the office's name_() keep links, rude words and odd characters off the boards.
    The server stores only the position in NICKS, TAILS and GANGS: add new ones at the end, and never reorder or remove. */
 (() => {
 const WM = window.WM;
@@ -39,7 +39,30 @@ WM.org = k => {
 /** the years that make sense there. The number is what gets stored */
 WM.YEARS = kind => kind === 'hs' ? [1, 2, 3, 4, 5, 6].map(n => [n, 'ม.' + n]) : kind === 'med' ? [1, 2, 3, 4, 5, 6].map(n => [n, 'ปี ' + n]).concat([[7, 'อินเทิร์น'], [8, 'เรสซิเดนท์'], [9, 'สตาฟ']]) : kind === 'fac' ? [1, 2, 3, 4, 5, 6].map(n => [n, 'ปี ' + n]).concat([[7, 'จบแล้ว']]) : [];
 WM.yearOf = (org, yr) => { const y = WM.YEARS(WM.org(org).kind).find(q => q[0] === yr); return y ? y[1] : ''; };
-WM.nameOf = p => p ? `${WM.NICKS[p.nick] || 'แมว'} ${WM.TAILS[p.tail] || 'ไม่มีชื่อ'}` : '';
+/* a typed name this phone has reported (WM.net.tell) is not shown on it again */
+const typed = p => p.name && !(p.id && (WM.save.get('hush') || []).includes(p.id)) ? p.name : '';
+WM.nameOf = p => p ? typed(p) || `${WM.NICKS[p.nick] || 'แมว'} ${WM.TAILS[p.tail] || 'ไม่มีชื่อ'}` : '';
+/** the short form, for tight spots: a typed name as it is, otherwise the nickname alone */
+WM.shortOf = p => p ? typed(p) || WM.NICKS[p.nick] || 'แมว' : '';
+/** in a sentence: แมวน้องส้ม, แมว Siriporn, and not แมวแมวส้ม */
+WM.catOf = p => { const n = WM.nameOf(p); return n.startsWith('แมว') ? n : (/^[ก-๙]/.test(n) ? 'แมว' : 'แมว ') + n; };
+
+/* ---------- typed names ----------
+   The office (api/index.php, name_()) checks the same things and has the last word */
+WM.NAME_MAX = 24;
+/* rude words, and names nobody needs for a cat on a public board. FINE goes out first, because it only looks like one of them.
+   Not in here on purpose: พร is spelled porn in half of all Thai names. No (?<!...) either: an older iPhone cannot read this file then */
+const FINE = /เหี่ยว|หีบ|แกงกะหรี่|ผงกะหรี่|กะหรี่ปั|สัสดี|ดอกทองกวาว|ดอกทองหลาง|ดอกทองอุไร|shit[aeiou]/g;
+const UNSAY = /ควย|เหี้ย|หี|สัส|เย็ด|แตด|กะหรี่|กระหรี่|ร่าน|ดอกทอง|อีดอก|อีสัตว์|ไอ้สัตว์|ส้นตีน|เงี่ยน|ชักว่าว|แม่มึง|พ่อมึง|fuck|shit|cunt|bitch|nigg|pussy|pornhub|xvideo|ในหลวง|กษัตริย์|รัชกาล|พระเจ้าอยู่หัว|พระราช|เจ้าฟ้า|ล้มเจ้า|ภูมิพล|วชิราลงกรณ์|^ร(9|10|๙|๑๐)/;
+/** WM.readName('  หมอ  แมว ') -> { name: 'หมอ แมว', no: '' }. no: why it cannot be used, 'sign' | 'long' | 'link' | 'word' */
+WM.readName = s => {
+  s = String(s || '').replace(/\s+/g, ' ').replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g, '').replace(/ +/g, ' ').trim()
+    .replace(/เเ/g, 'แ').replace(/([\u0e48-\u0e4b])([\u0e31\u0e34-\u0e39\u0e47])/g, '$2$1').replace(/\u0e4d([\u0e48-\u0e4b]?)\u0e32/g, '$1\u0e33').replace(/ ๆ/g, 'ๆ'); if (!s) return { name: '', no: '' };
+  if (!/^[\u0e01-\u0e3a\u0e40-\u0e4e\u0e50-\u0e59A-Za-z0-9 ._'!?-]+$/.test(s) || !/[\u0e01-\u0e2eA-Za-z0-9\u0e50-\u0e59]/.test(s) || /(^|[^\u0e01-\u0e4e])[\u0e31\u0e34-\u0e3a\u0e47-\u0e4e]/.test(s) || /[\u0e31\u0e34-\u0e3a\u0e47-\u0e4e]{3}/.test(s)) return { name: '', no: 'sign' };
+  if ([...s].length > WM.NAME_MAX) return { name: '', no: 'long' };
+  const flat = s.toLowerCase().replace(/[\s._'!?-]+/g, ''), num = flat.match(/[0-9\u0e50-\u0e59]{8,}/); if (/https?|www\.|\.(com|net|org|co|th|me|io|ly|gg|online)\b/i.test(s) || num && !/^(.)\1*$/.test(num[0])) return { name: '', no: 'link' };
+  return UNSAY.test(flat.replace(FINE, ' ')) ? { name: '', no: 'word' } : { name: s, no: '' };
+};
 
 /* ---------- ranks: how many ปลาทู so far ---------- */
 WM.RANKS = [[0, 'ลูกแมวฝึกงาน'], [40, 'แมวเอ็กซ์เทิร์น'], [120, 'แมวอินเทิร์น'], [300, 'แมวเรสซิเดนท์'], [700, 'แมวสตาฟ'], [1400, 'หัวหน้าเวรแมว'], [2600, 'ผอ. โรงพยาบาลแมว']];
