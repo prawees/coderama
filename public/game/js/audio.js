@@ -15,9 +15,18 @@ function wire(c, level) {                                  // the mixing desk
   const v = c.createConvolver(); v.buffer = ir; wet = c.createGain(); wet.gain.value = .34; wet.connect(v); v.connect(mus);
 }
 const wake = () => { try { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); } catch (_) {} };
+/* When a phone shows something else, its sound engine may never come back, or come back saying it runs while nothing is heard. So the first finger that
+   is lifted after a break gets a new engine and the song goes on from there. After any other hiccup we look a moment later whether time still moves */
+let stale = false; const fresh = () => {
+  stale = false; const old = ctx, C = window.AudioContext || window.webkitAudioContext; try { const c = new C({ latencyHint: 'interactive' }); wire(c, A.on ? .6 : 0); } catch (_) { ctx = old; return; }
+  if (tap) { try { tap = ctx.createMediaStreamDestination(); end.connect(tap); } catch (_) { tap = null; } } clearInterval(timer); timer = null; cur = null; heard = false; ctx.onstatechange = () => { if (ctx.state === 'interrupted') stale = true; }; try { old && old.close && old.close().catch(() => {}); } catch (_) {}
+}, check = () => { const c = ctx, t = c.currentTime; setTimeout(() => { if (c === ctx && !document.hidden && (c.state !== 'running' || c.currentTime <= t)) stale = true; }, 450); };
 const A = CR.A = {
   on: CR.save.get('snd', true), want: null, level: 0, tape: null,
-  unlock() { if (!ctx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; try { wire(new C({ latencyHint: 'interactive' }), A.on ? .6 : 0); } catch (_) { return; } } if (ctx.state !== 'running') wake(); if (A.want && !timer) A.music(A.want); },
+  /** lifted = a finger just left the glass, the only moment an iPhone lets sound begin */
+  unlock(lifted) { if (!(window.AudioContext || window.webkitAudioContext)) return; if (!ctx || stale && lifted) fresh(); if (!ctx) return; if (ctx.state !== 'running') { wake(); if (lifted) check(); } if (A.want && !timer) A.music(A.want); },
+  /** the page was away */
+  away() { if (ctx) { stale = true; try { ctx.suspend(); } catch (_) {} } },
   hush(q) { if (ctx) mus.gain.setTargetAtTime(q ? .1 : .62, ctx.currentTime, .06); },
   /** for a moment only the monitor and the room are heard */
   duck(sec, to = .12) { if (ctx) { mus.gain.cancelScheduledValues(now()); mus.gain.setTargetAtTime(.62 * to, now(), .04); mus.gain.setTargetAtTime(.62, now() + sec, .25); } },
@@ -111,7 +120,7 @@ A.beat = () => {
   const on = !!(timer && ctx && ctx.state === 'running'); if (on) { const l = Math.min(.5, ctx.outputLatency || ctx.baseLatency || 0) - lat; lat += heard ? Math.max(-.003, Math.min(.003, l)) : l; }
   const raw = on ? (ctx.currentTime - lat - t00) / SPB : CR.G.t / SPB; if (on !== heard) { whole = on ? Math.round(count - raw) : count - raw; heard = on; } return count = raw + whole;
 };
-document.addEventListener('visibilitychange', () => { if (ctx) document.hidden ? ctx.suspend() : wake(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) A.away(); else if (ctx) { wake(); check(); } }); addEventListener('pageshow', e => { if (e.persisted) A.away(); });
 /** render sounds to a file: fn(play) gets play(seconds, soundName, ...args) and A.bit. Used by the trailer and the listening test */
 A.offline = async (secs, fn, rate = 44100) => { const live = [ctx, out, mus, wet, noise]; const c = new OfflineAudioContext(2, Math.ceil(secs * rate), rate); A.busy = true; wire(c, .8); A.busy = false; const D = c.createGain(); fn((t, k, ...a) => { at0 = t; X[k](...a); at0 = null; }, A.bit, { mus, out, ctx: c }); [ctx, out, mus, wet, noise] = live; return c.startRendering(); };
 A.SPB = SPB; A.S16 = S16; A.songs = SONG;

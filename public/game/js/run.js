@@ -12,7 +12,7 @@ CR.scenes.run = arg => {
   const mood = () => { const t = c.C.tri; CR.A.music(c.C.song || (t <= 2 ? (c.C.boss ? 'boss' : 'siren') : 'story'), t <= 1 ? 3 : 2); };
   const next = () => {
     i++; if (i >= o.list.length && o.mode !== 'endless') return finish(); const id = o.mode === 'endless' ? o.pick(i, rnd) : o.list[i], q = typeof id === 'string' ? CR.CASE[id] : id; if (!q) return next();
-    L = CR.lay(!!q.vit); c = { C: q, L, s: clone(q.st), k: 0, wrong: 0, qs: [], A: null, sleeve: CR.sleeve && CR.sleeve(), t0: G.t, say, pop: (t, col) => G.pop(t, L.cx, L.neck - 34 * L.k, { c: col || '#fff', at: 'fb' }) }; c.mon = q.vit ? CR.mon(q.vit) : null; if (q.on) c.s.on = CR.extras[q.on]; act = null; cards = []; go('in'); mood();
+    L = CR.lay(!!q.vit); c = { C: q, L, s: clone(q.st), k: 0, wrong: 0, qs: [], A: null, sleeve: CR.sleeveNow = CR.sleeve(), t0: G.t, say, pop: (t, col) => G.pop(t, L.cx, L.neck - 34 * L.k, { c: col || '#fff', at: 'fb' }) }; c.mon = q.vit ? CR.mon(q.vit) : null; if (q.on) c.s.on = CR.extras[q.on]; act = null; cards = []; go('in'); mood();
     if (q.tri <= 2) S().siren(q.tri === 1 ? 2 : 1, .085); else S().bell(); note = null;
   };
   const deal = () => { const st = c.C.steps[c.k], ok = { t: st.ok[0], n: st.ok[1], ok: 1 }, bad = rnd.mix(st.no).slice(0, o.mode === 'endless' && i > 9 ? 3 : 2).map(q => ({ t: q[0], n: q[1], w: q[2] })); cards = rnd.mix([ok, ...bad]).map((q, j) => Object.assign(q, { j, y: 60 + j * 14 })); limit = (st.sec || o.sec) * hard(); clock = limit; if (st.say) say(st.say, st.face, st.who); go('pick'); };

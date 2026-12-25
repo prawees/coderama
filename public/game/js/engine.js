@@ -39,7 +39,7 @@ const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.
 const hit = (x, y) => { for (let i = btns.length - 1; i >= 0; i--) { const b = btns[i]; if (x >= b.x - 2 && x < b.x + b.w + 2 && y >= b.y - 2 && y < b.y + b.h + 2) return b; } };
 /* a phone starts sound only on certain events, and iPhones want the finger lifted. touchstart is cancelled so that a stroke from the very edge is not
    taken for the back gesture */
-for (const n of ['pointerup', 'touchend', 'click']) addEventListener(n, () => CR.A.unlock(), true);
+for (const n of ['pointerup', 'touchend', 'click']) addEventListener(n, () => CR.A.unlock(true), true);
 stage.addEventListener('touchstart', e => e.cancelable && e.preventDefault(), { passive: false });
 /* A run waits when the phone shows something else, and when you touch the house or go back, which also happens by accident. The page that covers it
    hides the question. What a scene says about its run: timed() there is one, again() what starts it over (nothing if that would be unfair),

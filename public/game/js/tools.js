@@ -65,20 +65,61 @@ const T = {
 CR.tool = k => spr('tool:' + k, 30, 30, T[k] || (p => { p.rect(4, 4, 22, 22, '#ff00ff').outline(); }));
 CR.toolNames = Object.keys(T); CR.toolHas = k => !!T[k]; CR.tiny = tiny; CR.syr = syr;
 
-/* ---------- hands. Blue nitrile gloves, sleeves in the colour of your year ---------- */
+/* ---------- hands. Blue nitrile gloves, bare forearms, sleeves in the colour of your year ----------
+   A hand is drawn from its wrist: u goes across, v goes out along the fingers. a turns it (0 = fingers up), n is how much arm comes with it */
 const GL = ['#6fc7ee', '#3f93c4', '#b8ebff'];
-/** two hands locked over the breastbone, seen from above: 44 x 34 */
-CR.handsCPR = () => spr('hands:cpr', 46, 36, p => { const q = new Px(46, 36); q.blob(23, 19, 14, 11, GL[0], 2.6); for (const x of [12, 18, 24, 30]) q.line(x, 20, x - 1, 31, GL[0], 6); q.shade(GL[0], GL[1], GL[2], 2).outline(); const r = new Px(46, 36); r.blob(23, 13, 13, 9, GL[0], 2.5); for (const x of [14, 20, 26, 32]) r.line(x, 14, x, 22, GL[0], 5.6); r.line(11, 12, 7, 17, GL[0], 5); r.shade(GL[0], GL[1], GL[2], 2).outline(); p.put(q).put(r); for (const x of [17, 23, 29]) p.line(x, 16, x, 23, GL[1]); });
-/** two straight arms from the bottom of the screen up to the hands, seen by whoever is pressing. w = how far apart they start, h = how tall */
-CR.arms = (w, h, c) => { const skin = CR.mySkin || ['#f8c79c', '#e09f70', '#ffe2c4']; return spr(['arms', w, h, c, skin[0]].join(), w * 2 + 34, h, p => { const X = w + 17, D = mix(c, '#1a1030', .2); for (const m of [-1, 1]) { const q = new Px(p.w, p.h), mid = y => X + m * (6.5 + Math.pow(y / h, 1.15) * (w - 8)), half = y => 5.4 + Math.min(1, y / 46) * 3.6 + Math.max(0, y - 46) * .05, cut = Math.max(26, h - 34);
-  for (let y = 0; y < h; y++) { const a = mid(y), r = half(y) + (y > cut ? 2.4 : 0); for (let x = Math.round(a - r); x < a + r; x++) { const e = (x - a) / r, glove = y < 9, col = glove ? (e > .45 ? GL[1] : e < -.6 ? GL[2] : GL[0]) : y > cut ? (y < cut + 3 ? D : e > .5 ? D : c) : (e > .5 ? skin[1] : e < -.62 ? skin[2] : skin[0]); q.set(x, y, y === 8 || y === 9 ? GL[1] : col); } }
-  q.outline(); p.put(q); } }); };
-/** one pointing hand, tip at (6,3): 26 x 32 */
-CR.handPoint = () => spr('hands:point', 28, 34, p => { p.line(7, 5, 11, 17, GL[0], 6).blob(15, 22, 8.4, 8, GL[0], 2.5); for (const [a, b] of [[17, 14], [21, 16], [23, 20]]) p.line(14, 20, a, b, GL[0], 5); p.line(9, 22, 5, 18, GL[0], 5); p.shade(GL[0], GL[1], GL[2], 2).outline(); });
-/** a flat palm pressing down: 34 x 34 */
-CR.handFlat = () => spr('hands:flat', 36, 38, p => { p.blob(18, 24, 10, 9, GL[0], 2.6); for (const [x, y] of [[10, 9], [15, 5], [21, 5], [26, 9]]) p.line(17 + (x - 18) * .5, 22, x, y, GL[0], 5.4); p.line(10, 25, 4, 20, GL[0], 5.4); p.shade(GL[0], GL[1], GL[2], 2).outline(); });
-/** a hand that holds something, open towards the top left: 30 x 30 */
-CR.handGrip = () => spr('hands:grip', 32, 32, p => { p.blob(18, 18, 9, 8.4, GL[0], 2.6); for (const [x, y] of [[8, 9], [7, 14], [8, 19]]) p.line(16, y + 2, x, y, GL[0], 5); p.line(16, 12, 13, 6, GL[0], 5.4); p.shade(GL[0], GL[1], GL[2], 2).outline(); });
+const cap = (p, x0, y0, x1, y1, r0, r1, c, only) => { const dx = x1 - x0, dy = y1 - y0, q = dx * dx + dy * dy || 1, m = Math.max(r0, r1); return p.some(Math.min(x0, x1) - m, Math.min(y0, y1) - m, Math.max(x0, x1) + m, Math.max(y0, y1) + m, c, (x, y) => { if (only && !p.get(x, y)) return false; const t = Math.max(0, Math.min(1, ((x - x0) * dx + (y - y0) * dy) / q)); return Math.hypot(x - x0 - dx * t, y - y0 - dy * t) <= r0 + (r1 - r0) * t; }); };
+/* [from u, v, to u, v, half width at the root, at the tip]. The last one of each hand is the thumb */
+const FINGERS = {
+  flat: [[-6.6, 17, -9.4, 30, 3.1, 2.6], [-2.2, 18, -3, 34, 3.1, 2.6], [2.4, 18, 3.4, 33, 3.1, 2.6], [6.8, 16, 9.4, 27, 2.9, 2.4], [-6, 7, -14.6, 17, 3.7, 2.9]],
+  point: [[-5.4, 17, -6.4, 34, 3.2, 2.7], [-1, 15, -.6, 19.6, 3.2, 3.1], [3.4, 14.6, 4, 18.4, 3.1, 3], [7.2, 13, 7.8, 16, 2.8, 2.7], [-6, 7, 1.4, 12.6, 3.6, 2.9]],
+  grip: [[-3, 17.4, -11.6, 19.4, 3.2, 3], [-3, 12.4, -12.6, 13.8, 3.2, 3], [-3, 7.6, -11.8, 8.2, 3.1, 2.9], [-2, 3.4, -9.6, 2.8, 2.8, 2.6], [1.6, 17, -4.4, 26, 3.6, 2.9]],
+};
+/** paint an arm that ends in a hand: wrist at (wx, wy) */
+const arm = (p, wx, wy, a, n, kind, sl, flip) => {
+  const m = flip ? -1 : 1, ca = Math.cos(a), sa = Math.sin(a), at = (u, v) => [wx + u * m * ca + v * sa, wy + u * m * sa - v * ca], skin = CR.mySkin || ['#f8c79c', '#e09f70', '#ffe2c4'], q = new Px(p.w, p.h);
+  const tube = (z, v0, v1, w0, w1, c) => { const A = at(-w0, v0), B = at(w0, v0), C = at(w1, v1), D = at(-w1, v1); z.poly([A, B, C, D], c); }, wide = v => 5 + Math.min(4.4, v * .075), roll = 30;
+  /* forearm, then the sleeve, pushed up to the middle of it */
+  tube(q, -2, -Math.min(n, roll + 4), wide(0), wide(roll + 4), skin[0]); q.shade(skin[0], skin[1], skin[2], 2);
+  if (n > roll) { const s = new Px(p.w, p.h), dk = mix(sl, '#26305e', .24); tube(s, -roll, -n, wide(roll) + 2, wide(n) + 2.6 + n * .012, sl); s.shade(sl, dk, null, 3); tube(s, -roll, -roll - 5, wide(roll) + 2.6, wide(roll) + 2.8, mix(sl, '#26305e', .1)); q.put(s); } q.outline(); p.put(q);
+  /* the glove: its rolled cuff, the palm, the fingers, and a darker line where two fingers touch */
+  const g = new Px(p.w, p.h), F = FINGERS[kind]; tube(g, 3, -4, 5.6, 6.2, GL[0]); { const [x, y] = at(0, 11), r = kind === 'flat' ? 9.6 : 9.2; g.blob(x, y, r, r, GL[0], 2.5); } for (const f of F) cap(g, ...at(f[0], f[1]), ...at(f[2], f[3]), f[4], f[5], GL[0]); g.shade(GL[0], GL[1], GL[2], 2);
+  for (let i = 0; i < 3; i++) { const A = F[i], B = F[i + 1], grip = kind === 'grip', u0 = (A[0] + B[0]) / 2 + (grip ? 3 : 0), v0 = (A[1] + B[1]) / 2 - (grip ? 0 : 2), k = grip ? 1 : .7; const [x0, y0] = at(u0, v0), [x1, y1] = at(u0 + ((A[2] + B[2]) / 2 - u0) * k, v0 + ((A[3] + B[3]) / 2 - v0) * k); cap(g, x0, y0, x1, y1, .6, .6, GL[1], 1); }
+  { const f = F[4], t = new Px(p.w, p.h); cap(t, ...at(f[0], f[1]), ...at(f[2], f[3]), f[4], f[5], GL[0]); t.shade(GL[0], GL[1], GL[2], 1); if (kind !== 'flat') t.outline(GL[1]); g.put(t); }
+  g.outline(); const c = new Px(p.w, p.h); tube(c, -2.4, -5.6, 6.8, 7.2, GL[1]); c.outline(); p.put(g); p.put(c);
+};
+const mySleeve = () => CR.sleeveNow || '#f4f7ff';
+/** a hand with n of its arm, turned by a. .ox and .oy tell where on the picture the middle of the palm is */
+CR.hand = (kind, a = 0, n = 74, flip = 0) => {
+  a = Math.round(a * 16) / 16; n = Math.max(8, Math.round(n / 16) * 16); const sl = mySleeve(), ca = Math.cos(a), sa = Math.sin(a), wx = -11 * sa, wy = 11 * ca, ex = wx - n * sa, ey = wy + n * ca, P = n > 30 ? 18 : 12;
+  const x0 = Math.floor(Math.min(-27, ex - P)), x1 = Math.ceil(Math.max(27, ex + P)), y0 = Math.floor(Math.min(-27, ey - P)), y1 = Math.ceil(Math.max(27, ey + P)), im = spr(['hand', kind, a, n, flip ? 1 : 0, sl, (CR.mySkin || [''])[0]].join('|'), x1 - x0, y1 - y0, p => arm(p, wx - x0, wy - y0, a, n, kind, sl, flip)); im.ox = -x0; im.oy = -y0; return im;
+};
+const at = (h, x, y) => CR.G.g.drawImage(h, Math.round(x - h.ox), Math.round(y - h.oy));
+/** the middle of the palm goes to (x, y); the arm comes from (fx, fy), somewhere off the screen. o.r turns it, o.flip makes it the other hand */
+CR.reach = (kind, x, y, fx, fy, o = {}) => at(CR.hand(kind, Math.atan2(x - fx, fy - y) + (o.r || 0), o.n || Math.min(320, Math.hypot(x - fx, y - fy)), o.flip), x, y);
+/** hold a thing: the fingers close around (x, y) */
+CR.hold = (x, y, o = {}) => { const a = o.a === undefined ? -.625 : o.a, m = o.flip ? -1 : 1; at(CR.hand('grip', a, o.n || 80, o.flip), x + 9 * Math.cos(a) * m, y + 9 * Math.sin(a) * m); };
+/** touch a thing: the fingertip is at (x, y) */
+CR.touch = (x, y, o = {}) => { const a = o.a === undefined ? -.5 : o.a, u = o.flip ? 6.4 : -6.4, v = 25.6; at(CR.hand('point', a, o.n || 80, o.flip), x - u * Math.cos(a) - v * Math.sin(a), y - u * Math.sin(a) + v * Math.cos(a)); };
+/** two hands locked over the breastbone and the straight arms behind them, seen by whoever is pressing. (x, y) = the breastbone, h = down to the edge of the picture */
+CR.press = (x, y, h, sq = 0) => {
+  h = Math.max(60, Math.round(h / 8) * 8); const sl = mySleeve(), W = 172, X = W / 2, Y = 40, skin = CR.mySkin || ['#f8c79c', '#e09f70', '#ffe2c4'], im = spr(['press', h, sl, skin[0]].join('|'), W, h + Y, p => {
+    const dk = mix(sl, '#26305e', .24), mid = mix(sl, '#26305e', .1);
+    for (const m of [-1, 1]) { const q = new Px(p.w, p.h), end = p.h + 6, ex = m * 58, P = v => [X + m * 6.5 + (ex - m * 6.5) * Math.pow(v, 1.12), Y + 17 + (end - Y - 17) * v], w = v => 5.6 + v * 15, side = (v0, v1, c, add) => { const L = [], R = []; for (let i = 0; i <= 10; i++) { const v = v0 + (v1 - v0) * i / 10, [a, b] = P(v), r = w(v) + add; L.push([a - r, b]); R.unshift([a + r, b]); } q.poly(L.concat(R), c); };
+      const cut = Math.min(.36, 46 / (end - Y)); side(0, cut + .06, skin[0], 0); q.shade(skin[0], skin[1], skin[2], 2); const s = new Px(p.w, p.h); { const L = [], R = []; for (let i = 0; i <= 10; i++) { const v = cut + (1 - cut) * i / 10, [a, b] = P(v), r = w(v) + 2.6; L.push([a - r, b]); R.unshift([a + r, b]); } s.poly(L.concat(R), sl); } s.shade(sl, dk, null, 4);
+      { const [a, b] = P(cut), r = w(cut) + 3; s.poly([[a - r, b - 1], [a + r, b - 1], [a + r + .6, b + 5], [a - r - .6, b + 5]], mid); for (const v of [.52, .6]) { const [c, d] = P(v), z = w(v); s.line(c - m * z * .9, d, c + m * z * .1, d + 5, dk); } } q.put(s); q.outline(); p.put(q); }
+    /* the lower hand: its fingertips and thumb show from under the upper one */
+    const b = new Px(p.w, p.h), lo = mix(GL[0], GL[1], .45); b.blob(X, Y + 1, 13.5, 12, lo, 2.6); for (const [u, v, w] of [[-9.6, -19, 2.8], [-3.4, -23.6, 2.9], [3, -23.6, 2.9], [9.2, -19.6, 2.8]]) cap(b, X + u * .86, Y - 4, X + u, Y + v, 3.1, w, lo); cap(b, X + 9, Y + 6, X + 19, Y - 2, 3.8, 3, lo); b.shade(lo, GL[1], GL[0], 2).outline(); p.put(b);
+    /* the upper hand: back of the hand, four fingers hooked down between the others */
+    const t = new Px(p.w, p.h); t.blob(X, Y + 5, 14, 12.5, GL[0], 2.7); for (const [u, v] of [[-11.4, -9], [-6, -13], [.2, -14.4], [6.4, -12.6]]) cap(t, X + u * .9, Y + 1, X + u, Y + v, 3.4, 3.1, GL[0]); cap(t, X - 9, Y + 9, X - 19.4, Y + 3, 3.9, 3, GL[0]); t.shade(GL[0], GL[1], GL[2], 2); for (const u of [-8.8, -2.9, 3.3]) cap(t, X + u, Y - 10, X + u * .92, Y + 1, .6, .6, GL[1], 1); for (const u of [-10.6, -5.4, .2, 5.8]) t.set(X + u, Y - 1, GL[2]).set(X + u + 1, Y - 1, GL[2]); t.outline(); p.put(t);
+    for (const m of [-1, 1]) { const c = new Px(p.w, p.h); c.poly([[X + m * .4, Y + 14.6], [X + m * 13.6, Y + 12.6], [X + m * 15.6, Y + 18], [X + m * 1.2, Y + 20]], GL[1]).outline(); p.put(c); }
+  });
+  CR.G.g.drawImage(im, Math.round(x - X), Math.round(y - Y + sq * 5));
+};
+/* the older names, still used for a hand without an arm: on cards and on the trailer */
+CR.handPoint = () => spr('hands:point', 28, 34, p => arm(p, 17, 34, -.32, 4, 'point', '#f4f7ff'));
+CR.handFlat = () => spr('hands:flat', 36, 38, p => arm(p, 18, 38, 0, 4, 'flat', '#f4f7ff'));
+CR.handGrip = () => spr('hands:grip', 32, 32, p => arm(p, 24, 29, -.6, 4, 'grip', '#f4f7ff'));
 /** Ann's arm, coming in from the right to slap something out of your hand: 74 x 40 */
 CR.annArm = () => spr('hands:ann', 78, 42, p => { const s = '#f8c79c', d = '#e09f70', q = new Px(78, 42); q.rect(44, 14, 36, 15, '#ffb7d2'); q.shade('#ffb7d2', '#e38bb0', '#ffe0ec', 2); q.rect(42, 12, 5, 19, '#fff').outline(); p.put(q); const r = new Px(78, 42); r.line(44, 21, 26, 21, s, 11).blob(19, 21, 9.6, 9, s, 2.5); for (const [x, y] of [[4, 11], [2, 17], [2, 23], [4, 29]]) r.line(16, 21 + (y - 20) * .6, x, y, s, 5); r.line(18, 14, 15, 5, s, 5); r.shade(s, d, '#ffe4cc', 2).outline(); p.put(r); });
 })();
