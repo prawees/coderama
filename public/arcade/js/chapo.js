@@ -79,8 +79,8 @@ WM.scenes.chapo = arg => {
   const pips = () => { const w = 10, x0 = Math.round(G.W / 2 - N * w / 2); for (let j = 0; j < N; j++) { const r = log[j], c = !r ? (j === i ? '#fff' : 'rgba(26,28,44,.45)') : PLAN[j] === 'Q' ? '#8fdcff' : r.v >= .8 ? '#6fe39a' : r.v >= .45 ? C.gold : '#ff8f9c', y = PLAN[j] === 'Q' ? 1 : 0; G.rect(x0 + j * w, 8 + y, 9, 9 - y * 2, K); G.rect(x0 + j * w + 1, 9 + y, 7, 7 - y * 2, c); } };
   const bar = v => { const W = G.W, y = G.H - 13; G.box(8, y, W - 16, 9, '#1a1c2c'); G.bar(10, y + 2, W - 20, 5, G.cl(v), v < .3 ? '#ff8f9c' : C.gold); G.bar(10, y + 2, W - 20, 1, G.cl(v), 'rgba(255,255,255,.6)'); };
   const cmd = () => {
-    const W = G.W, H = G.H, a = G.cl(t / .22), y = Math.round(H * .4), k = Math.min(4, Math.floor((W - 16) / G.tw(m.cmd, 1))), up = E.back(G.cl((t - .1) / .35)); paws(m.bg); pips(); G.img(full(m.spec), W / 2 - 46, H - up * 112 + Math.sin(t * 7) * 1.6, { s: 2 });
-    G.txt(m.cmd, W / 2, y - (1 - E.back(a)) * 60, { al: 'c', b: true, s: k, c: '#fff', o: K, sh: K }); if (t > .16) { const L = G.wrap(m.hint, W - 30, true), h = L.length * 17 + 10; G.box(12, y + 14, W - 24, h, '#1a1c2c'); G.lines(L, W / 2, y + 30, 17, { al: 'c', b: true, c: C.gold }); }
+    const W = G.W, H = G.H, a = G.cl(t / .22), k = Math.min(4, Math.floor((W - 16) / G.tw(m.cmd, 1))), low = WM.hang(m.cmd, k), y = Math.round(H * .4 - low / 2), up = E.back(G.cl((t - .1) / .35)); paws(m.bg); pips(); G.img(full(m.spec), W / 2 - 46, H - up * 112 + Math.sin(t * 7) * 1.6, { s: 2 });
+    G.txt(m.cmd, W / 2, y - (1 - E.back(a)) * 60, { al: 'c', b: true, s: k, c: '#fff', o: K, sh: K }); if (t > .16) { const L = G.wrap(m.hint, W - 30, true), h = L.length * 17 + 10; G.box(12, y + 14 + low, W - 24, h, '#1a1c2c'); G.lines(L, W / 2, y + 30 + low, 17, { al: 'c', b: true, c: C.gold }); }
   };
   const play = () => { paws(m.bg, .07); m.draw(q, area()); if (phase === 'play') pips(); bar(q.left / q.dur); G.homeBtn(); G.muteBtn(); };
   /* the committee: whoever wants you most right now sits in the middle */

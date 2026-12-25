@@ -36,6 +36,8 @@ WM.steps = since => (d, len = .28) => G.calm ? 1 : G.cl((G.t - since - d) / len)
 WM.rise = (q, fn, up = 26) => { if (q <= 0) return; if (q >= 1) fn(); else G.shift(0, (1 - G.ease.back(q)) * up, fn); };
 /** two colours side by side, with a slanted seam */
 WM.halves = (a, b) => { G.rect(-9, -9, G.W + 18, G.H + 18, a); for (let y = -9; y < G.H + 9; y += 8) G.rect(G.W / 2 + Math.round((G.H / 2 - y) / 8), y, G.W, 8, b); };
+/** room that a big command word needs below its line: ุ and ู hang seven pixels down, times the size of the word */
+WM.hang = (word, k) => /[\u0e38\u0e39]/.test(word) ? k * 7 - 12 : 0;
 /** how long it takes to find a short line and read it, in seconds. Thai readers manage about 17 letters a second, and the marks above and below them cost nothing */
 WM.readTime = s => .45 + String(s).replace(/[\u0e31\u0e34-\u0e3a\u0e47-\u0e4e\s]/g, '').length / 17;
 /** a list that follows the finger and glides on after it. The scene hands over its touches: down, move, and up, which says whether it was a tap.

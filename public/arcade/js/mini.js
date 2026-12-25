@@ -45,8 +45,8 @@ WM.scenes.mini = arg => {
   const paws = (c, a = .08) => { G.rect(-9, -9, G.W + 18, G.H + 18, c); const d = (G.t * 9) % 24; for (let y = -24; y < G.H + 24; y += 24) for (let x = -24; x < G.W + 24; x += 24) WM.paw(x + (y / 24 & 1 ? 12 : 0) + d, y + d, `rgba(255,255,255,${a})`); };
   const chip = () => { if (rival) rival.chip(G.W / 2, 28, used, n, 'c'); };
   const cmd = () => {
-    const W = G.W, H = G.H, a = G.cl((t - .06) / .18), y = Math.round(H * .4), k = Math.min(4, Math.floor((W - 16) / G.tw(m.cmd, 1))), up = E.back(G.cl((t - .08) / .3)); paws(m.bg, .1); G.img(WM.cat(WM.SPECS[m.spec].cat), W / 2 - 46, H - up * 112 + Math.sin(t * 7) * 1.6, { s: 2 }); G.txt(m.cmd, W / 2, y - (1 - E.back(a)) * 40, { al: 'c', b: true, s: k, c: '#fff', o: K, sh: K });
-    const L = G.wrap(m.hint, W - 30, true), h = L.length * 17 + 10; G.box(12, y + 14, W - 24, h, '#1a1c2c'); G.lines(L, W / 2, y + 30, 17, { al: 'c', b: true, c: C.gold }); if (grade >= 0) doors(1 - E.out(G.cl(t / SHUT)));
+    const W = G.W, H = G.H, a = G.cl((t - .06) / .18), k = Math.min(4, Math.floor((W - 16) / G.tw(m.cmd, 1))), low = WM.hang(m.cmd, k), y = Math.round(H * .4 - low / 2), up = E.back(G.cl((t - .08) / .3)); paws(m.bg, .1); G.img(WM.cat(WM.SPECS[m.spec].cat), W / 2 - 46, H - up * 112 + Math.sin(t * 7) * 1.6, { s: 2 }); G.txt(m.cmd, W / 2, y - (1 - E.back(a)) * 40, { al: 'c', b: true, s: k, c: '#fff', o: K, sh: K });
+    const L = G.wrap(m.hint, W - 30, true), h = L.length * 17 + 10; G.box(12, y + 14 + low, W - 24, h, '#1a1c2c'); G.lines(L, W / 2, y + 30 + low, 17, { al: 'c', b: true, c: C.gold }); if (grade >= 0) doors(1 - E.out(G.cl(t / SHUT)));
   };
   const time = v => { const W = G.W, y = G.H - 13; G.box(8, y, W - 16, 9, '#1a1c2c'); G.bar(10, y + 2, W - 20, 5, G.cl(v), v < .3 ? '#ff8f9c' : C.gold); G.bar(10, y + 2, W - 20, 1, G.cl(v), 'rgba(255,255,255,.6)'); };
   const play = () => { paws(m.bg, .07); m.draw(q, area()); time(q.left / q.dur); };

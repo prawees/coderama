@@ -16,6 +16,7 @@ One PHP file (`public/arcade/api/index.php`) and one MySQL database. It keeps th
   'pass'  => 'PASSWORD',
   'salt'  => 'forty random letters, only used to count requests per address',
   'cache' => __DIR__ . '/cache',
+  'log'   => __DIR__ . '/errors.log',   // optional: where PHP writes what went wrong; keep it out of the website folder
 ];
 ```
 
