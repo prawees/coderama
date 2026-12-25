@@ -85,7 +85,7 @@ shot('party', 6.5, () => { G.ptr.down = false; const s = hosp(18.55, [148, 814, 
 });
 shot('end', 9, () => {}, (b, t, once) => {
   { const d = E.io(cl(b / 3)) * 27; film(58, 577 + d); hedge(258 - d, .5); } H.state.P.dance = 1; G.g.globalAlpha = .34 * cl(t / .4); G.rect(0, 0, 180, 320, '#12142c'); G.g.globalAlpha = 1; once(.001, () => S().sparkle());
-  const p = cl((t - .1) / .4); if (p > 0) CR.logo(90, 46 - (1 - E.back(p)) * 130, { s: 1 }); const r = cl((t - .7) / .3); if (r > 0) { G.g.globalAlpha = r; CR.plate('เล่นฟรี ไม่ต้องโหลด', 90, 134, { bg: '#ffcf4a' }); G.g.globalAlpha = 1; } const q = cl((t - .45) / .3); if (q > 0) { const X = (1 - E.out(q)) * 190; G.rect(0, 227, 180, 34, K); G.rect(X, 229, 180, 30, '#e8344e'); G.rect(X, 229, 180, 2, '#ff8a96'); G.rect(X, 256, 180, 3, '#a51f3c'); G.txt('coderama.prawees.com', 90 + X, 249, { al: 'c', b: true, c: '#fff' }); } once(.9, () => S().stamp()); once(6.4, () => S().meow(1.2, .5));
+  const p = cl((t - .1) / .4); if (p > 0) CR.logo(90, 46 - (1 - E.back(p)) * 130, { s: 1 }); const r = cl((t - .7) / .3); if (r > 0) { G.g.globalAlpha = r; CR.plate('เล่นฟรี ไม่ต้องโหลด', 90, 134, { bg: '#ffcf4a' }); G.g.globalAlpha = 1; } const q = cl((t - .45) / .3); if (q > 0) { const X = (1 - E.out(q)) * 190; G.rect(0, 227, 180, 34, K); G.rect(X, 229, 180, 30, '#e8344e'); G.rect(X, 229, 180, 2, '#ff8a96'); G.rect(X, 256, 180, 3, '#a51f3c'); G.txt('coderama.online', 90 + X, 249, { al: 'c', b: true, c: '#fff' }); } once(.9, () => S().stamp()); once(6.4, () => S().meow(1.2, .5));
 });
 
 G.freeze = () => {}; /* picture and sound keep the same clock */

@@ -1,5 +1,5 @@
 # 🏥 Code Rama (โค้ด รามา)
-### เกมกู้ชีพสั้นๆ ของหมอรามา  https://coderama.prawees.com
+### เกมกู้ชีพสั้นๆ ของหมอรามา  https://coderama.online
 
 The front page is a small hospital of your own: walk around, look after the patients you saved, examine them in 3D, plant
 things, sit with the cat. When you feel like it, press the red button and save somebody with your own thumb, along with the

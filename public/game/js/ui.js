@@ -1,7 +1,7 @@
 /* Sharing: pictures the size of an IG story, texts, links that carry a friend. Plus small things several pages use. */
 (() => {
 const { K } = CR, G = CR.G, C = G.C;
-CR.SITE = { name: 'coderama.prawees.com', url: 'https://coderama.prawees.com/' };
+CR.SITE = { name: 'coderama.online', url: 'https://coderama.online/' };
 CR.link = q => CR.SITE.url + (q || '');
 /** things that come in one after the other: at(d) is how far the thing that starts d seconds in has come, 0 to 1 */
 CR.steps = since => (d, len = .28) => G.calm ? 1 : G.cl((G.t - since - d) / len);

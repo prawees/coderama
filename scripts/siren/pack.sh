@@ -2,8 +2,8 @@
 # bash scripts/siren/pack.sh : puts the newest game files into the built site, stamps them, and pushes the result to the branch coderama-site
 set -e
 cd "$(dirname "$0")/../.."
-[ -d out/_next ] || { echo "build first: NEXT_PUBLIC_SHARE_URL=coderama.prawees.com npm run build"; exit 1; }
-rm -rf out/game && cp -r public/game out/game && cp public/index.html public/og.jpg public/icon-*.png public/favicon.png public/manifest.json public/.htaccess out/
+[ -d out/_next ] || { echo "build first: NEXT_PUBLIC_SHARE_URL=coderama.online npm run build"; exit 1; }
+rm -rf out/game && cp -r public/game out/game && cp public/index.html public/moved.html public/welcome.html public/og.jpg public/icon-*.png public/favicon.png public/manifest.json public/.htaccess out/
 node scripts/stamp-game.mjs
 printf '<IfModule mod_headers.c>\n  Header set Cache-Control "public, max-age=31536000, immutable"\n</IfModule>\n' > out/_next/static/.htaccess
 echo coderama > out/.coderama-site

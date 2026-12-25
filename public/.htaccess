@@ -7,6 +7,14 @@ ErrorDocument 404 /404.html
 <IfModule mod_rewrite.c>
   RewriteEngine On
 
+  # The old address, coderama.prawees.com: its pages hand your save to coderama.online and go there (moved.html).
+  # Scripts and pictures are still served, for tabs that were open when the game moved
+  RewriteCond %{HTTP_HOST} ^coderama\.prawees\.com$ [NC]
+  RewriteCond %{HTTP_COOKIE} !(^|;\ *)stay=1
+  RewriteCond %{REQUEST_URI} !^/(moved\.html$|\.well-known/)
+  RewriteCond %{REQUEST_URI} !\.(?!html$)[A-Za-z0-9]+$
+  RewriteRule ^ /moved.html [L]
+
   # The game's files are asked for with ?v=<fingerprint> (scripts/stamp-game.mjs). What is behind such an address never changes, so a phone may keep it
   RewriteCond %{QUERY_STRING} ^v=[0-9a-f]+$
   RewriteRule \.(js|css|jpg)$ - [E=KEEP:1]
@@ -31,6 +39,7 @@ ErrorDocument 404 /404.html
   # Pages always check for a new version, so an update shows up at once
   <FilesMatch "\.(html|txt)$">
     Header set Cache-Control "no-cache"
+    Header merge Vary Cookie
   </FilesMatch>
   <FilesMatch "\.(js|css|jpg)$">
     Header set Cache-Control "public, max-age=31536000, immutable" env=KEEP

@@ -11,7 +11,7 @@ export function siteUrl(): string {
   const env = process.env.NEXT_PUBLIC_SHARE_URL;
   if (env) return env.startsWith("http") ? env.replace(/\/$/, "") : `https://${env.replace(/\/$/, "")}`;
   if (typeof location !== "undefined" && /^https?:/.test(location.origin)) return location.origin;
-  return "https://coderama.prawees.com";
+  return "https://coderama.online";
 }
 
 export interface ColdOpenResult {
