@@ -137,12 +137,16 @@ const bitmap = (s, b) => {
   for (let j = 0; j < TALL; j++) for (let i = 0; i < w; i++) if (a[((j * DOT + 2) * W + i * DOT + 2) * 4 + 3] > 120) d[j * w + i] = 0xffffffff;
   x.putImageData(im, 0, 0); c.ink = Uint8Array.from(d, v => v ? 1 : 0); return keep(dots, id, c, 600);
 };
+/** a colour as the four bytes a pixel is made of */
+const tones = new Map(), tone = col => { let v = tones.get(col); if (v === undefined) { rx.fillStyle = '#000'; rx.fillStyle = col; const s = rx.fillStyle, m = s[0] === '#' ? [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)).concat(255) : s.match(/[\d.]+/g).map((n, i) => Math.round(+n * (i === 3 ? 255 : 1))); v = (m[3] << 24 | m[2] << 16 | m[1] << 8 | m[0]) >>> 0; tones.set(col, v); } return v; };
+/** the bitmap in a colour. Every colour has a canvas of its own: one WebKit draws a canvas late, so what is painted over in the meantime is lost */
+const inked = (s, b, col) => { const id = (b ? 1 : 0) + s + '|' + col, old = dots.get(id); if (old) { dots.delete(id); dots.set(id, old); return old; } const m = bitmap(s, b), c = blank(m.width, TALL), x = c.getContext('2d'), im = x.createImageData(m.width, TALL), d = new Uint32Array(im.data.buffer), v = tone(col); m.ink.forEach((on, i) => { if (on) d[i] = v; }); x.putImageData(im, 0, 0); return keep(dots, id, c, 600); };
 /** the finished picture of a piece of text: shadow, outline and letters in one, at the size of the canvas it goes on */
 const EDGE = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
 const picture = (s, q, o) => {
   const id = [Q, q, o.b ? 1 : 0, o.c || '#fff', o.o || '', o.sh || '', s].join('|'), old = done.get(id); if (old) { done.delete(id); done.set(id, old); return old; }
-  const m = bitmap(s, o.b), e = 3 * Q, w = m.width * q + e * 2, h = TALL * q + e * 2, c = blank(w, h), x = c.getContext('2d'); rd.width = w; rd.height = h; rx.imageSmoothingEnabled = false;
-  const layer = (col, at) => { rx.globalCompositeOperation = 'source-over'; rx.clearRect(0, 0, w, h); for (const [i, j] of at) rx.drawImage(m, e + i, e + j, m.width * q, TALL * q); rx.globalCompositeOperation = 'source-in'; rx.fillStyle = col; rx.fillRect(0, 0, w, h); x.drawImage(rd, 0, 0); };
+  const m = bitmap(s, o.b), e = 3 * Q, w = m.width * q + e * 2, h = TALL * q + e * 2, c = blank(w, h), x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+  const layer = (col, at) => { const p = inked(s, o.b, col); for (const [i, j] of at) x.drawImage(p, e + i, e + j, m.width * q, TALL * q); };
   if (o.sh) layer(o.sh, o.o ? [[0, 2 * q], [-Q, 2 * Q], [Q, 2 * Q]] : [[q, q]]); if (o.o) layer(o.o, EDGE.map(([i, j]) => [i * Q, j * Q])); layer(o.c || '#fff', [[0, 0]]); return keep(done, id, c, 180);
 };
 /** txt('สวัสดี', x, y, {c, al:'c'|'r', b:bold, s:scale, o:outline, sh:shadow, cut:show only this much of its width}) - y is the baseline */

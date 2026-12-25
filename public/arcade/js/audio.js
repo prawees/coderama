@@ -16,6 +16,8 @@ const A = WM.A = {
   hiss(d, o = {}) { if (!ctx) return; const t = (o.at || ctx.currentTime) + (o.w || 0), s = ctx.createBufferSource(), v = ctx.createGain(), f = ctx.createBiquadFilter(); s.buffer = noiseBuf; s.loop = true; f.type = o.k || 'bandpass'; f.Q.value = o.q || 1; f.frequency.setValueAtTime(o.f || 2000, t); if (o.to) f.frequency.exponentialRampToValueAtTime(o.to, t + d); v.gain.setValueAtTime(o.v || .2, t); v.gain.exponentialRampToValueAtTime(.0001, t + d); s.connect(f); f.connect(v); v.connect(o.bus || out); s.start(t, Math.random() * .5); s.stop(t + d + .02); },
 };
 const T = A.tone, H = A.hiss, seq = (n, gap, d, o) => n.forEach((q, i) => T(typeof q === 'string' ? hz(q) : q, d, Object.assign({}, o, { w: i * gap + ((o && o.w) || 0) })));
+/** a cat sings one note, by its name: 'e5' */
+A.sing = n => { const f = hz(n); T(f, .24, { y: 'triangle', v: .2 }); A.sfx.meow(f / 720, .55); };
 A.sfx = {
   tap: () => T(620, .05, { v: .1, to: 880 }),
   curtain: () => H(.42, { f: 900, to: 4200, v: .16, q: .8 }),
