@@ -84,9 +84,8 @@ const MOUTH = {
   baby(u) { u.poly([[-6.4, 9.4], [6.4, 9.4], [5.2, 14.8], [0, 17], [-5.2, 14.8]], '#7d2438').blob(0, 14.6, 3, 1.6, '#f0788c'); },
 };
 const BROW = { calm: [0, 0], up: [-1.6, 0], worry: [-.6, -2.2], angry: [.8, 2], sad: [0, -1.6] };
-function head(l, f, k) {
-  const id = ['H', k, JSON.stringify(l), JSON.stringify(f)].join('|');
-  return keep(id, () => {
+const head = (l, f, k) => keep(['H', k, JSON.stringify(l), JSON.stringify(f)].join('|'), () => headU(l, f, k).done());
+function headU(l, f, k) {
     const S = skinOf(l, f.tint, f.q === undefined ? 1 : f.q), H = hairOf(l), u = new U(k, 66, 68, 33, 36), C = '#2b2036';
     if (!LOOSE.includes(l.hair)) hairBack(u, l, H);
     const s = u.same(); for (const m of [-1, 1]) s.blob(m * 20.8, 4, 3.8, 4.4, S[0]); s.blob(0, 0, 20.8, 18, S[0], 2.35).blob(0, 5.4, 19.2, 13.4, S[0], 2.4); s.shade(S[0], S[1], S[2], 1.7); for (const m of [-1, 1]) s.blob(m * 21, 4.4, 1.6, 2.1, S[1]); u.put(s);
@@ -109,8 +108,7 @@ function head(l, f, k) {
     hairFront(u, l, H);
     if (l.glasses) { const G = typeof l.glasses === 'string' ? l.glasses : '#3a3350'; for (const m of [-1, 1]) for (let t = 0; t < 6.3; t += .1) u.dot(m * ex + Math.cos(t) * 6 - .4, 3 + Math.sin(t) * 5.6 - .4, .8, .8, G); u.dot(-ex + 6, 2.2, ex * 2 - 12, .9, G); }
     if (l.shades) { for (const m of [-1, 1]) u.blob(m * ex, 3, 6.4, 5.2, '#1f1b30', 3).dot(m * ex - 4, .2, 2.4, 1.2, '#7f86c9'); u.dot(-4, 1.2, 8, 1.2, '#1f1b30'); }
-    hat(u, l, H, S); return u.done();
-  });
+    hat(u, l, H, S); return u;
 }
 /* ---------- what people wear on their heads ---------- */
 function hat(u, l) {
@@ -211,4 +209,6 @@ CR.face = (l, f, k) => { const h = head(l, f || {}, k); return h; };
 /** head and shoulders in a frame of w x h game pixels */
 CR.bust = (g, l, st, x, y, w, h, k, bg) => { g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); if (bg) { g.fillStyle = bg; g.fillRect(x, y, w, h); } CR.doll(g, l, st || {}, { aL: [.1, 0], aR: [.1, 0], noLegs: 1 }, x + w / 2, y + h - 5 * k, k); g.restore(); };
 CR.SKIN = SKIN; CR.HAIRC = HAIR; CR.tone = tone;
+/** what the small people of the hospital are made from */
+CR.anat = { U, headU, skinOf, hairOf, tone, hat, hairBack, LINE };
 })();

@@ -24,7 +24,7 @@ function resize() {
   if (G.fix) { [R, G.sm] = FIT[4]; Q = R; G.W = 180; G.H = 320; G.css = Math.min(vw / 180, vh / 320); G.S = G.css * dpr; cv.width = 720; cv.height = 1280; cv.classList.add('soft'); cv.style.width = 180 * G.css + 'px'; cv.style.height = 320 * G.css + 'px'; stage.style.left = Math.round((vw - 180 * G.css) / 2) + 'px'; stage.style.top = Math.round((vh - 320 * G.css) / 2) + 'px'; screen.imageSmoothingEnabled = false; return; }
   // whole pixels wherever they fit twice. In a smaller window rounding down would halve the game, so scale freely and smooth the edges
   const f = Math.min(cw * dpr / 180, vh * dpr / 300) + 1e-6, soft = f < 2; let s = f; if (!soft) for (s = Math.floor(f); !FIT[s];) s--;
-  [R, G.sm] = soft ? FIT[4] : FIT[s]; Q = R; G.S = s; G.W = Math.max(180, Math.floor(cw * dpr / s + .001)); G.H = Math.max(300, Math.floor(vh * dpr / s + .001)); G.css = s / dpr;
+  [R, G.sm] = soft ? FIT[4] : FIT[s]; Q = R; G.S = s; G.W = Math.max(180, vw <= cw + .5 && !soft ? Math.ceil(cw * dpr / s - .001) : Math.floor(cw * dpr / s + .001)); G.H = Math.max(300, Math.floor(vh * dpr / s + .001)); G.css = s / dpr;
   cv.width = G.W * R; cv.height = G.H * R; cv.classList.toggle('soft', soft); cv.style.width = G.W * s / dpr + 'px'; cv.style.height = G.H * s / dpr + 'px';
   // centred, but never on half a screen pixel
   stage.style.left = Math.max(0, Math.floor((vw * dpr - G.W * s) / 2)) / dpr + 'px'; stage.style.top = Math.max(0, Math.floor((vh * dpr - G.H * s) / 2)) / dpr + 'px';
