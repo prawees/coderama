@@ -20,6 +20,8 @@ Do not translate words nobody says in Thai. Write "differential" or "คิด�
 
 Numbers are digits: HR 38, 3 วัน, 72 ปี.
 
+ๆ sits right against its word, with a space after it: เงียบๆ ไว้, never เงียบ ๆ ไว้. `scripts/siren/check.js` looks for this.
+
 ## Who says what
 
 - Nurses call the player หมอ or น้องหมอ and end with ค่ะ/คะ (or ครับ for male nurses).

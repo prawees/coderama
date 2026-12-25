@@ -226,16 +226,19 @@ and what wanted an action, and text appearing on different layers was dizzying.
   (it ships in every web build). Restrict it in Google Cloud Console (HTTP referrers and the Firebase APIs only),
   then close the alert. See "Accounts" below.
 
-## Hosting on coderama.prawees.com (Hostinger)
+## Hosting on Hostinger (coderama.online)
+
+- Since 25 December 2026 the address is https://coderama.online, and coderama.prawees.com hands its visitors over with their
+  saves. How that is set up: `docs/SIREN.md`, "The addresses".
 
 - `scripts/deploy-hostinger.sh` builds with the site address on the Story cards and uploads over SSH with a key made for
   this (`~/.ssh/coderama_hostinger` on the dev Mac). No Hostinger password is stored anywhere.
 - `public/.htaccess` was tested on a local Apache 2.4 with every bot (hook, custom, requests, features): clean URLs,
   `/hub/` redirects to `/hub`, the game's own 404 page, no-cache on pages, a year of caching on hashed build files.
-- Live since 8 November 2026 at https://coderama.prawees.com (folder `domains/prawees.com/public_html/coderama`).
+- Live since 8 November 2026, first at https://coderama.prawees.com (folder `domains/prawees.com/public_html/coderama`).
   Hostinger's automatic SSL is on and http redirects to https. The hook, custom and features bots pass against the live
   site. To update it: `scripts/deploy-hostinger.sh` (needs `.deploy.env` and the key on the dev Mac).
-- Still to do in Firebase: add coderama.prawees.com under Authentication, Settings, Authorized domains, and switch on
+- Still to do in Firebase: add coderama.online under Authentication, Settings, Authorized domains, and switch on
   Google and the email link, or sign-in will not work on the live site.
 
 ## Accounts, cloud saves and the leaderboard

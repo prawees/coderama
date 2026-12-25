@@ -1,4 +1,4 @@
-# The hospital and the siren (the front page of coderama.prawees.com)
+# The hospital and the siren (the front page of coderama.online)
 
 25 December 2026, second version. The site opens on a small hospital you walk around in. You can do nothing there for as long
 as you like. The red button is one emergency, about half a minute, and then you are home again. The older clinic with its
@@ -68,18 +68,33 @@ Bots, in `scripts/siren/` (they need the server above, `PW_MODULE` and `PW_CHROM
   `hq.js` takes pictures of it, `x3t.js vf` uses every instrument on one patient in 3D, `x3bot.js` does all 47 at random,
   `x3lost.js` takes the graphics away mid-examination the way a phone does.
 - `beat.js` checks with real sound that the beat never jumps. `clip.js` films a clip the way a phone does.
-- `film.js` the trailer: `stills "4,20,33" name`, `video film/x.mp4`, `audio film/x.f32`. The shots are in `t/film.js`,
+- `move.js` the hand-over from the old address to the new one, with old saves, new saves and a network that blocks the new name.
+- `ig.js out` the first Instagram row and the profile picture. `film.js` the trailer: `stills "4,20,33" name`, `video film/x.mp4`, `audio film/x.f32`. The shots are in `t/film.js`,
   `mix.sh` levels the sound and joins it to the picture. Second cut: calm first, every line up for two seconds or more.
 
 ## Putting it live
 
 The host builds nothing. It fetches a finished site from the branch `coderama-site`:
 
-1. `NEXT_PUBLIC_SHARE_URL=coderama.prawees.com npm run build` if anything outside `public/` changed.
+1. `NEXT_PUBLIC_SHARE_URL=coderama.online npm run build` if anything outside `public/` changed.
 2. `bash scripts/siren/pack.sh` copies the newest game into `out/`, stamps it, pushes `coderama-site` and prints the commit.
 3. On the host: `~/deploy-coderama.sh <commit>`. It downloads that commit, checks it and swaps the files.
 
 The site as it was before this game is on the host in `~/coderama-backup-20261224`.
+
+## The addresses
+
+Since 25 December 2026 the game lives at https://coderama.online.
+
+- There is one copy of the game on the host, in `domains/prawees.com/public_html/coderama`. That is where step 3 puts it.
+- coderama.online is a website of its own. Its folder, `domains/coderama.online/public_html`, holds a link `cr` to that copy and a
+  small `.htaccess` that shows it at the bare address. Never replace the link with a copy: deploys would stop showing.
+- coderama.prawees.com still answers from the same copy, because the link was already with people. Its pages are `moved.html`. A
+  browser keeps saves per address, so a plain redirect would have emptied everybody's hospital. The page packs the save, opens
+  `welcome.html` on the new address, and that page unpacks it. A newer save there is kept.
+- Where coderama.online cannot be reached, for example on a network that blocks new names, the old address keeps running the game.
+- เวรแมว.coderama.online is the cat game. It has its own folder in the same website and is not part of this repository.
+- The hosting plan holds three websites and all three are used (prawees.com, g7club.org, coderama.online).
 
 ## Open
 
@@ -88,4 +103,5 @@ The site as it was before this game is on the host in `~/coderama-backup-2026122
 - Sound coming back after leaving and returning was fixed for a simulated phone. The author reported the bug from a real one and
   has not confirmed the fix yet.
 - The findings at the bedside (`T.EXAM` in `data/town.js`) are written to match how each case ended. They need the same reading.
+- Sign-in in the clinic: coderama.online has to be added in Firebase under Authentication, Settings, Authorized domains.
 - Prices and recovery times are guesses. Watch how far people get in a first evening.
