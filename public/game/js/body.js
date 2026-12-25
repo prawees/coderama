@@ -58,7 +58,8 @@ function hairFront(u, l, H) {
   else q.each((x, y, v) => { if (!v) return; const d = Math.hypot((x + 1) / 21, (y + 1) / 18); return d > .73 && d < .84 && y < -6 && (x > -15 && x < -4 || x > -2 && x < 1.4) ? c : undefined; });
   u.put(q);
 }
-const FACE = {
+let pupil = 2; const FACE = {
+  exam(u, x, s, C) { u.blob(x, 2.8, 4.6, 5, K).blob(x, 2.8, 3.9, 4.3, '#fff').blob(x, 3, 2.7, 3, '#8a5a38').blob(x, 3, pupil, pupil * 1.08, '#17101f').dot(x - 1.6, .9, 1.4, 1.5, '#fff'); },
   /* eyes: how each one looks. s = -1 for the patient's right eye (left on screen) */
   open(u, x, s, C) { u.blob(x, 3, 2.7, 3.8, C).dot(x - 1.7, .4, 1.6, 2, '#fff').dot(x + .5, 4.4, 1, 1, '#8a7f9c'); },
   wide(u, x, s, C) { u.blob(x, 2.6, 4.5, 5, K).blob(x, 2.6, 3.8, 4.3, '#fff').blob(x, 2.8, 1.5, 1.8, C); },
@@ -87,8 +88,8 @@ const BROW = { calm: [0, 0], up: [-1.6, 0], worry: [-.6, -2.2], angry: [.8, 2], 
 const head = (l, f, k) => keep(['H', k, JSON.stringify(l), JSON.stringify(f)].join('|'), () => headU(l, f, k).done());
 function headU(l, f, k) {
     const S = skinOf(l, f.tint, f.q === undefined ? 1 : f.q), H = hairOf(l), u = new U(k, 66, 68, 33, 36), C = '#2b2036';
-    if (!LOOSE.includes(l.hair)) hairBack(u, l, H);
-    const s = u.same(); for (const m of [-1, 1]) s.blob(m * 20.8, 4, 3.8, 4.4, S[0]); s.blob(0, 0, 20.8, 18, S[0], 2.35).blob(0, 5.4, 19.2, 13.4, S[0], 2.4); s.shade(S[0], S[1], S[2], 1.7); for (const m of [-1, 1]) s.blob(m * 21, 4.4, 1.6, 2.1, S[1]); u.put(s);
+    if (f.pupil) pupil = f.pupil; if (!f.only && !LOOSE.includes(l.hair)) hairBack(u, l, H);
+    const s = u.same(); for (const m of [-1, 1]) s.blob(m * 20.8, 4, 3.8, 4.4, S[0]); s.blob(0, 0, 20.8, 18, S[0], 2.35).blob(0, 5.4, 19.2, 13.4, S[0], 2.4); s.shade(S[0], S[1], S[2], 1.7); for (const m of [-1, 1]) s.blob(m * 21, 4.4, 1.6, 2.1, S[1]); if (!f.only) u.put(s);
     if (l.hair === 'bald' || l.hair === 'recede') u.blob(-7, -12, 4, 2, S[2]);
     /* the face */
     if (f.rash) for (const [x, y, r] of [[-15, 8, 2], [-11, 12, 1.6], [13, 7, 2.2], [16, 11, 1.4], [-3, -6, 1.8], [6, -4, 1.5], [10, 13, 1.5], [-17, 1, 1.4]]) u.blob(x, y, r, r * .8, '#e8596a').blob(x, y, r * .5, r * .4, '#ff9a96');
@@ -105,10 +106,10 @@ function headU(l, f, k) {
     if (f.blood) { u.poly([[-1.8, 7.4], [1.4, 7.4], [2.4, 16], [-2.6, 16]], '#d3324a').blob(-1.4, 16.6, 1.6, 1.6, '#d3324a'); }
     if (l.beard) { const q = u.same(); q.blob(0, 7, 18.4, 12.6, H[0], 2.4).each((x, y, v) => v && (y < 8 + Math.abs(x) * -.12 + 1 || (Math.abs(x) < 7 && y < 15.4 && y > 9)) ? '' : undefined); q.each((x, y, v) => v && ((x * 1.7 + y * 2.3 + 90) % 2.4) < 1 ? '' : undefined); u.put(q); }
     if (l.mus) u.poly([[0, 8.6], [6.6, 10], [7.6, 12.4], [0, 10.9], [-7.6, 12.4], [-6.6, 10]], H[0]);
-    hairFront(u, l, H);
+    if (!f.only) hairFront(u, l, H);
     if (l.glasses) { const G = typeof l.glasses === 'string' ? l.glasses : '#3a3350'; for (const m of [-1, 1]) for (let t = 0; t < 6.3; t += .1) u.dot(m * ex + Math.cos(t) * 6 - .4, 3 + Math.sin(t) * 5.6 - .4, .8, .8, G); u.dot(-ex + 6, 2.2, ex * 2 - 12, .9, G); }
     if (l.shades) { for (const m of [-1, 1]) u.blob(m * ex, 3, 6.4, 5.2, '#1f1b30', 3).dot(m * ex - 4, .2, 2.4, 1.2, '#7f86c9'); u.dot(-4, 1.2, 8, 1.2, '#1f1b30'); }
-    hat(u, l, H, S); return u;
+    if (!f.only) hat(u, l, H, S); return u;
 }
 /* ---------- what people wear on their heads ---------- */
 function hat(u, l) {
