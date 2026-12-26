@@ -1,13 +1,8 @@
-/* Who works here: what a name tag can say, where people come from, the ranks, and what each rank puts in the wardrobe.
-   A player can type a name instead of the made-up one. WM.readName and the office's name_() keep links, rude words and odd characters off the boards.
-   The server stores only the position in NICKS, TAILS and GANGS: add new ones at the end, and never reorder or remove. */
+/* Who works here: where people come from, the ranks, and what each rank puts in the wardrobe.
+   Names are typed, always: nobody gets a made-up one. WM.readName and the office's name_() keep links, rude words and odd characters off the boards.
+   The server stores only the position in GANGS: add new ones at the end, and never reorder or remove. */
 (() => {
 const WM = window.WM;
-WM.NICKS = `กบ กวาง กอล์ฟ กันต์ กาย กิ๊ฟ กี้ เก่ง เกม แก้ม แก้ว ขวัญ ข้าว ไข่มุก ครีม คิม คิว เค้ก โค้ก จีน จูน เจ เจมส์ เจน แจม แจน ชมพู่ เชอร์รี่ โชกุน ซัน ซี เซน ณัฐ ดาว ดิว ดรีม เดียร์ ต้น ตาล ตูน เต้ เตย แตงโม
-ทราย ทีม เทียน ท็อป ธาม นนท์ นัท นิว นุ่น นาย น้ำ น้ำหวาน เนย แนน โน้ต ไนซ์ บอส บาส บิว บีม บุ๊ค เบล เบส แบงค์ แบม โบว์ ใบเตย ปราง ปลา ปอ ปอนด์ ป่าน ปิง ปุณ เป้ แป้ง โปรด ฝน ฝ้าย แพร แพรว พลอย พิม พี พีท
-พั้นช์ เพชร เพลง แพท ฟ้า ฟาง เฟิร์น เฟิร์ส ภีม ภู ภูมิ มะนาว มะปราง มายด์ มิ้นท์ มิว มุก เมย์ แม็ค โมจิ ไม้ ไมค์ ริน รุ้ง ลูกแก้ว ลูกตาล วิน เวย์ ส้ม สอง สตางค์ หมวย หมิว หยก หวาน อาย อาร์ม อิ๊ง อิม อุ้ม
-เอิร์ธ เอม แอม แอน โอ๊ต โอม ออม ออย อ้อม ไอซ์ ไอติม เฮง แฮม ส้มจี๊ด ถุงเงิน ทองดี โคล่า เต้าหู้ ปลาทู ลูกชิ้น หมูปิ้ง ชาไทย กะทิ ขนมปัง ซูชิ โกโก้ คาราเมล มะขาม ถั่วแดง ข้าวโพด เฉาก๊วย สำลี นมเย็น ทองหยอด วุ้น`.split(/\s+/);
-WM.TAILS = `ขี้เซา|หิวตลอด|ตัวตึง|ไม่นอน|นอนก่อน|กาแฟหมด|ขอห้านาที|ตัวแม่|ตัวพ่อ|สายกิน|สายนอน|วอร์ดแตก|มือเบา|มือหนัก|สู้ชีวิต|เดินเร็ว|ใจดี|หลงตึก|ลืมบัตร|ลืมปากกา|ถุงใต้ตา|เวรเงียบ|เฝ้าแล็บ|ตีสาม|ก่อนสอบ|อ่านไม่ทัน|ผ่านแล้ว|คาบเส้น|ขอลา|ยังไหว|ไม่ไหวแล้ว|สายชิล|สายเปย์|สายบุญ|ติดหมอน|มือใหม่|รุ่นใหญ่|รุ่นจิ๋ว|พุงกลม|ขนฟู|หางฟู|หูตั้ง|เท้านุ่ม|กรนดัง|ขอขนม|เจ้าถิ่น|หน้านิ่ง|ยิ้มสู้|พูดน้อย|คุยเก่ง|มาสาย|มาก่อนเพื่อน|นั่งหน้าห้อง|นั่งหลังห้อง|ปลาทูหมด|รอเงินเดือน|รอปิดเทอม|หมอนหาย|กดลิฟต์รัว|จดทัน`.split('|');
 WM.GANGS = `ข้าวมันไก่|หมูกระทะ|ชาบูหลังเวร|กาแฟดำ|ปลาทูทอด|ไข่ดาว|มาม่าตีสอง|ลูกชิ้นปิ้ง|ส้มตำ|หมอนข้าง|ผ้าห่ม|ตีสาม|ลิฟต์ค้าง|บันไดหนีไฟ|เตียงเสริม|ตู้เย็นห้องเวร|ลาบเผ็ด|บอร์ดเกม|ก่อนสอบ|หลังสอบ|ชานมไข่มุก|ปาท่องโก๋|โจ๊กเช้า|กะเพราไข่ดาว`.split('|');
 
 /* [key, name, colour, second colour]. The colours are only what the lanyard starts with */
@@ -39,11 +34,10 @@ WM.org = k => {
 /** the years that make sense there. The number is what gets stored */
 WM.YEARS = kind => kind === 'hs' ? [1, 2, 3, 4, 5, 6].map(n => [n, 'ม.' + n]) : kind === 'med' ? [1, 2, 3, 4, 5, 6].map(n => [n, 'ปี ' + n]).concat([[7, 'อินเทิร์น'], [8, 'เรสซิเดนท์'], [9, 'สตาฟ']]) : kind === 'fac' ? [1, 2, 3, 4, 5, 6].map(n => [n, 'ปี ' + n]).concat([[7, 'จบแล้ว']]) : [];
 WM.yearOf = (org, yr) => { const y = WM.YEARS(WM.org(org).kind).find(q => q[0] === yr); return y ? y[1] : ''; };
-/* a typed name this phone has reported (WM.net.tell) is not shown on it again */
+/* a name this phone has reported (WM.net.tell) is not shown on it again */
 const typed = p => p.name && !(p.id && (WM.save.get('hush') || []).includes(p.id)) ? p.name : '';
-WM.nameOf = p => p ? typed(p) || `${WM.NICKS[p.nick] || 'แมว'} ${WM.TAILS[p.tail] || 'ไม่มีชื่อ'}` : '';
-/** the short form, for tight spots: a typed name as it is, otherwise the nickname alone */
-WM.shortOf = p => p ? typed(p) || WM.NICKS[p.nick] || 'แมว' : '';
+/** what a player is called. Without a name (reported, or from before names had to be typed) it says just that */
+WM.nameOf = p => p ? typed(p) || 'แมวนิรนาม' : '';
 /** in a sentence: แมวน้องส้ม, แมว Siriporn, and not แมวแมวส้ม */
 WM.catOf = p => { const n = WM.nameOf(p); return n.startsWith('แมว') ? n : (/^[ก-๙]/.test(n) ? 'แมว' : 'แมว ') + n; };
 
@@ -90,6 +84,6 @@ WM.pack7 = l => [l.coat, l.hat, l.face, l.wear, l.prop, l.mood, l.bg].join('.');
 /** the options for WM.cat() */
 WM.dress = (look, x) => { const l = typeof look === 'string' ? WM.unlook(look) : look, m = MOOD[l.mood], o = { coat: l.coat, eyes: m[0], mouth: m[1] }; if (l.hat) o.hat = l.hat; if (l.face) o.face = [l.face]; if (l.wear) o.wear = l.wear; if (l.wear === 'coat') o.scrub = 'teal'; if (l.prop) { o.prop = l.prop; if (['baby', 'mango', 'pillow'].includes(l.prop)) o.arms = false; else if (l.wear) o.armR = 1; } return Object.assign(o, x); };
 WM.headOf = (look, x) => { const o = WM.dress(look, x); delete o.prop; delete o.wear; delete o.armR; delete o.arms; delete o.scrub; return WM.cat(Object.assign(o, { pose: 'head' })); };
-/** a card for someone who has none yet */
-WM.newCat = () => { const r = a => a[Math.random() * a.length | 0], free = k => r(WM.CLOSET[k].filter(q => !q[2]))[0]; return { nick: Math.random() * WM.NICKS.length | 0, tail: Math.random() * WM.TAILS.length | 0, org: '', yr: 0, look: WM.pack7({ coat: r(WM.STREET), hat: free('hat'), face: Math.random() < .5 ? '' : free('face'), wear: r(['blue', 'green', 'teal', 'pink', 'purple', 'navy', 'coat']), prop: free('prop'), mood: r(['a', 'b', 'c', 'd', 'f']), bg: r(['0', '1', '2', '3', '4']) }), fish: 0 }; };
+/** a cat for someone who has no card yet. It comes without a name: that is for its owner to type */
+WM.newCat = () => { const r = a => a[Math.random() * a.length | 0], free = k => r(WM.CLOSET[k].filter(q => !q[2]))[0]; return { name: '', org: '', yr: 0, look: WM.pack7({ coat: r(WM.STREET), hat: free('hat'), face: Math.random() < .5 ? '' : free('face'), wear: r(['blue', 'green', 'teal', 'pink', 'purple', 'navy', 'coat']), prop: free('prop'), mood: r(['a', 'b', 'c', 'd', 'f']), bg: r(['0', '1', '2', '3', '4']) }), fish: 0 }; };
 })();

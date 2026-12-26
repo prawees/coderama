@@ -27,7 +27,7 @@ In ลายมือหมอ a right answer is 10 points. The patient cat will
 
 ## Playing against each other
 
-- **A staff card** (`#me`). Pick a cat, a faculty, a year and an outfit. The cat comes with a made-up name, and tapping it opens a form to type one. Links, phone numbers and rude words are turned down, and anybody can report a typed name on a board: after three reports the card goes back to its made-up name. แผนก says ??? until the player has done แมวเฉพาะทาง. No e-mail, no password: the phone keeps the key, and a link that works once moves the card to another phone.
+- **A staff card** (`#me`). Pick a cat, type a name, choose a faculty and a year. All of them are needed: nobody is on a board without a name and a place, and the game never makes a name up. Links, phone numbers and rude words are turned down, and anybody can report a name on a board: after three reports it is gone, and the card is off the boards until its owner types another. แผนก says ??? until the player has done แมวเฉพาะทาง. No e-mail, no password: the phone keeps the key, and a link that works once moves the card to another phone.
 - **A board for every game** (`#board-yon`), tonight and this week, for everyone, one faculty or one gang. In ลายมือแมว the handwriting itself is on the board, and there is a list of the words nobody could read.
 - **Six stamps a night**, one for each way to play. A finished game gives ปลาทู, more for a good run, for three stamps, for all six and for coming back the next night. ปลาทู buys nothing. It adds up to seven ranks, and each rank opens more of the wardrobe.
 - **แข่งคณะ**: everything a player earns also lands on their faculty's pile. The piles start again every Monday.
@@ -69,9 +69,9 @@ Name, what it is for, and which round it appears in (1 is short, 5 is cruel, 0 m
 
 **Add a hospital announcement** to `WM.NEWS` in `js/hub.js`. One line, deadpan, nobody gets hurt.
 
-**Add a name for the staff cards or gangs** at the end of its list in `data/crew.js`, never in the middle, because a card stores the number. Then raise the count in `api/lists.php`.
+**Add a name for gangs** at the end of `WM.GANGS` in `data/crew.js`, never in the middle, because the server stores the number. Then raise the count in `api/lists.php`.
 
-**Change what a typed name may be** in two places that have to say the same: `WM.readName` in `data/crew.js` and `name_()` in `api/index.php`. `tools/cats/api.test.js` runs a list of tricky names through both. To draw a name use `WM.fitName` (a spot of a given width), `WM.callOf` (inside a Thai sentence) or `WM.catOf` (แมว + name): a typed name can be up to 140 pixels wide.
+**Change what a player's name may be** in two places that have to say the same: `WM.readName` in `data/crew.js` and `name_()` in `api/index.php`. `tools/cats/api.test.js` runs a list of tricky names through both. To draw a name use `WM.fitName` (a spot of a given width), `WM.callOf` (inside a Thai sentence) or `WM.catOf` (แมว + name): a name can be up to 140 pixels wide.
 
 **Change a specialty cat** in `data/specialties.js`: its line, its strength, its price, its shift partner and its weakness.
 
@@ -108,7 +108,7 @@ js/chapo.js           แมวเฉพาะทาง       data/specialties.j
 js/guide.js           ไกด์: the hospital cut open, a demonstration for every game, the home-screen steps
 js/net.js             the line to the server: my card, runs waiting to be sent, boards
 js/desk.js            stamps, ranks, the strip and buttons under every result, notes that drop in
-js/me.js              the staff card      data/crew.js (names, faculties, wardrobe)
+js/me.js              the staff card      data/crew.js (what a name may be, faculties, wardrobe)
 js/board.js           the boards, and reading other people's handwriting
 js/pals.js            duels and gangs
 api/index.php         the server: one file, one MySQL database (../../server/wenmaew/README.md)

@@ -1,13 +1,13 @@
--- เวรแมว: the tables behind the boards. No e-mail, phone number or address is in here: a player is a cat with a staff card and whatever name they gave it.
+-- เวรแมว: the tables behind the boards. No e-mail, phone number or address is in here: a player is a cat with a staff card and the name they typed.
 -- Days are counted like WM.day() in js/engine.js (1 = 23 Dec 2026, Bangkok time). A span below 30000 is a night, 30000 + n is week n (Monday to Sunday).
 
 CREATE TABLE IF NOT EXISTS players (
   id     INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   pub    CHAR(7) CHARACTER SET ascii COLLATE ascii_bin NOT NULL UNIQUE,     -- shown in links
-  nick   SMALLINT UNSIGNED NOT NULL,                                        -- position in WM.NICKS and WM.TAILS (data/crew.js)
+  nick   SMALLINT UNSIGNED NOT NULL,                                        -- nick and tail were the made-up name of the first days. Not used any more, always 0
   tail   SMALLINT UNSIGNED NOT NULL,
-  name   VARCHAR(48) NOT NULL DEFAULT '',                                   -- a typed name, '' for the made-up one (nick and tail)
-  org    VARCHAR(12) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT '',
+  name   VARCHAR(48) NOT NULL DEFAULT '',                                   -- typed. '' keeps the card off every board until there is one
+  org    VARCHAR(12) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT '', -- the same goes for the place
   yr     TINYINT UNSIGNED NOT NULL DEFAULT 0,
   look   VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT '',
   spec   VARCHAR(8) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT '',

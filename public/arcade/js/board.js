@@ -52,7 +52,7 @@ WM.scenes.board = arg => {
       cells.push({ x: cx - w / 2, y: by - h - 42, w, h: h + 42, r }); });
   };
   let cr = null; const crown = () => cr || (cr = new WM.Px(15, 9).art(['K.....K.....K', 'KKK..KGK..KKK', 'KGGKKGGGKKGGK', 'KGGGGGGGGGGgK', 'KGGRGGWGGRGgK', 'KGGGGGGGGGGgK', 'KKKKKKKKKKKKK'], 1, 1, { K, G: '#ffd24a', g: '#d6931c', R: '#ff6b7f', W: '#fff' }).canvas());
-  const under = (L, y) => { const W = G.W, w = W / 3 - 4; L.slice(0, 3).forEach((r, i) => { const cx = W / 2 + [0, -1, 1][i] * Math.min(66, (W - 12) / 3), [nm, k] = WM.fitName({ name: WM.shortOf(r) }, w); G.txt(nm, cx, y + 13, { al: 'c', b: true, c: '#fff', s: k }); const o = r.org ? WM.org(r.org) : { short: '' }; G.txt(G.tw(o.short, 1, G.sm) > W / 3 - 2 ? o.tiny : o.short, cx, y + 24, { al: 'c', b: true, c: '#e4ecfb', s: G.sm }); }); };
+  const under = (L, y) => { const W = G.W, w = W / 3 - 4; L.slice(0, 3).forEach((r, i) => { const cx = W / 2 + [0, -1, 1][i] * Math.min(66, (W - 12) / 3), [nm, k] = WM.fitName(r, w); G.txt(nm, cx, y + 13, { al: 'c', b: true, c: '#fff', s: k }); const o = r.org ? WM.org(r.org) : { short: '' }; G.txt(G.tw(o.short, 1, G.sm) > W / 3 - 2 ? o.tiny : o.short, cx, y + 24, { al: 'c', b: true, c: '#e4ecfb', s: G.sm }); }); };
 
   /* handwriting, on a slip of paper. The ink itself is drawn on the sharp layer above */
   let inks = []; const paper = (r, x, y, w, h) => { G.box(x, y, w, h, '#fff', { lo: '#dfe0d2' }); G.rect(x + 1, y + 1, w - 2, 2, '#d5e6fa'); inks.push({ r, x: x + 3, y: y + 4, w: w - 6, h: h - 7 }); };
@@ -95,9 +95,9 @@ WM.scenes.board = arg => {
   };
   /* one player's card, above the page */
   s.over = () => {
-    if (!card) return; const W = G.W, H = G.H, u = G.cl((G.t - card.t) / .18), w = Math.min(170, W - 22), slim = H < 325, ph = Math.min(100, H - 80 - (slim ? 121 : 136)), h = WM.badgeH(ph, slim), y = Math.max(8, Math.round((H - h - 68) / 2)), me1 = mine(card.r), can = race(card.r), rude = !me1 && N.on && card.r.name && WM.shortOf(card.r) === card.r.name; WM.dim(.72 * u); G.zone('shut', 0, 0, W, H, () => { card = null; }); G.shift(0, (1 - E.back(u)) * 40, () => WM.badge(Math.round((W - w) / 2), y, w, ph, card.r, { still: true, slim })); const by = y + h + 9;
+    if (!card) return; const W = G.W, H = G.H, u = G.cl((G.t - card.t) / .18), w = Math.min(170, W - 22), slim = H < 325, ph = Math.min(100, H - 80 - (slim ? 121 : 136)), h = WM.badgeH(ph, slim), y = Math.max(8, Math.round((H - h - 68) / 2)), me1 = mine(card.r), can = race(card.r), rude = !me1 && N.on && card.r.name && WM.nameOf(card.r) === card.r.name; WM.dim(.72 * u); G.zone('shut', 0, 0, W, H, () => { card = null; }); G.shift(0, (1 - E.back(u)) * 40, () => WM.badge(Math.round((W - w) / 2), y, w, ph, card.r, { still: true, slim })); const by = y + h + 9;
     if (can) { G.btn('race', 12, by, W - 24, 28, 'แข่งกับแมวตัวนี้', () => { const r = card.r; card = null; WM.duel(`${g}.${N.hi ? N.hi.night : WM.day()}.${r.id}`, true); }, { main: true, skin: 'red', pulse: true }); } const sy = by + (can ? 35 : 0), shut = () => { card = null; };
-    /* a typed name can be reported: the flag first, then the question in words */
+    /* a name can be reported: the flag first, then the question in words */
     if (rude && card.ask) { const t = 'แจ้งชื่อไม่เหมาะสม', tw = G.tw(t, 1) + 16, x = Math.round((W - tw - 48) / 2); G.btn('tell', x, sy, tw, 21, t, () => { N.tell(card.r); card.ask = 0; WM.toast('แจ้งแล้ว ขอบคุณนะ', { icon: 'heart' }); }, { skin: 'red' }); G.btn('shut2', x + tw + 6, sy, 42, 21, 'ไม่', () => { card.ask = 0; }, { skin: 'white', b: false }); return; }
     G.btn('shut2', W / 2 - 40, sy, 80, 21, me1 ? 'ตัวคุณเอง' : 'ปิด', shut, { skin: 'white', b: false }); if (rude) G.btn('ask', W / 2 + 47, sy, 24, 21, '', () => { card.ask = 1; }, { skin: 'white', icon: (X, Y) => WM.drawIcon('flag', X + 12, Y + 10) });
   };
@@ -120,7 +120,7 @@ WM.scenes.guess = arg => {
   const next = () => { pick = null; ans = null; t = 0; phase = 'read'; opt = WM.laimueCode.options(list[k].it, k); WM.A.music('write'); };
   const choose = n => {
     if (pick !== null) return; const r = list[k]; pick = n; t = 0; const good = n === r.it.d; tally.push(good); if (good) { ok++; WM.A.sfx.ok(ok); G.burst(G.W / 2, 90, [C.gold, '#46b574', '#fff'], 14, 120); } else { WM.A.sfx.bad(); G.kick(3); } seen(r.h); ans = { seen: r.seen + 1, got: r.got + (good ? 1 : 0) };
-    if (N.me() && N.me().id) N.post('guess', { h: r.h, w: WM.laimueCode.key(n) }).then(a => { if (list[k] === r) ans = a; if (a.fish) { fish += a.fish; S.set('me', Object.assign({}, N.me(), { fish: (N.me().fish || 0) + a.fish })); } }, () => {});
+    if (N.me() && N.me().id) N.post('guess', { h: r.h, w: WM.laimueCode.key(n) }).then(a => { if (list[k] === r) ans = a; if (a.fish) { fish += a.fish; N.earn(a.fish); } }, () => {});
   };
   const on = () => { if (pick === null) return; k++; if (k < list.length) next(); else { phase = 'end'; since = G.t; (ok * 2 >= list.length ? WM.A.sfx.fanfare : WM.A.sfx.sad)(); WM.A.music('hub'); } };
   s.update = dt => { t += dt; if (phase === 'read' && pick !== null && t > 2.6) on(); };

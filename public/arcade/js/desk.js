@@ -16,7 +16,6 @@ const ROWS = {
   gang: ['..KK...KK..', '.KGGK.KGGK.', '.KGGK.KGGK.', '..KK...KK..', '.KGGKKKGGK.', 'KGGGGKGGGGK', 'KGGGGKGGGGK', 'KKKKKKKKKKK'],
   gear: ['....KKK....', '.KK.KKK.KK.', '.KKKKKKKKK.', '..KKKKKKK..', 'KKKK...KKKK', 'KKKK...KKKK', 'KKKK...KKKK', '..KKKKKKK..', '.KKKKKKKKK.', '.KK.KKK.KK.', '....KKK....'],
   pen: ['......KKK.', '.....KPPPK', '....KSKPPK', '...KGGSKPK', '..KGGGGSK.', '.KGGGGGK..', 'KtGGGGK...', 'KttGGK....', 'KKtTK.....', 'KKKK......'],
-  dice: ['..KKKKKKKKK..', '.KWWWWWWWWWK.', 'KWWWWWWWWWWWK', 'KWWKKWWWKKWWK', 'KWWKKWWWKKWWK', 'KWWWWWWWWWWWK', 'KWWWWWKWWWWWK', 'KWWWWWWWWWWWK', 'KWWKKWWWKKWWK', 'KWWKKWWWKKWWK', 'KWWWWWWWWWWWK', '.KSSSSSSSSSK.', '..KKKKKKKKK..'],
   /* what goes on the stamps: white shapes, 9x9 */
   yon: ['.WW...WW.', '.WW.W.WW.', '...WWW...', 'WW.WWW.WW', 'WW.....WW', '..WWWWW..', '.WWWWWWW.', '.WWWWWWW.', '..WW.WW..'],
   hard: ['....W....', '...WW....', '...WWW.W.', '..WWWW.WW', '.WWWWWWWW', '.WWW.WWWW', '.WW...WWW', '..WW..WW.', '...WWWW..'],
@@ -69,10 +68,10 @@ WM.foot = (g, at, d, { share, dare, a, b, next }) => {
 
 /* ---------- notes that drop in from the top. They wait while a run is on, and on a result page until the result has been seen ---------- */
 let line = [], now = null;
-/** WM.toast('เลื่อนขั้นแล้ว', {icon: 'cup', head: a canvas, sfx}) */
+/** WM.toast('เลื่อนขั้นแล้ว', {icon: 'cup', head: a canvas, sfx, till: () => true once there is no need for it any more}) */
 WM.toast = (text, o = {}) => { if (line.length < 6 && !line.some(q => q.text === text)) line.push(Object.assign({ text, l: 1 + WM.readTime(text) * 1.15, t: 0 }, o)); };
 G.top = dt => {
-  const end = foot && G.t - foot.t < .1; if (!now && line.length && !G.wipe && !(end && !foot.all && !line[0].soon) && !(G.scene.timed && G.scene.timed()) && document.getElementById('sheet').hidden) { now = line.shift(); (now.sfx || WM.A.sfx.bell)(); } if (!now) return; now.t += dt || .016; const u = now.t, k = E.out(G.cl(u / .22)) * (1 - E.in(G.cl((u - now.l) / .22))); if (u > now.l + .25) { now = null; return; }
+  const end = foot && G.t - foot.t < .1; if (!now && line.length && !G.wipe && !(end && !foot.all && !line[0].soon) && !(G.scene.timed && G.scene.timed()) && document.getElementById('sheet').hidden) { now = line.shift(); if (!now.till || !now.till()) (now.sfx || WM.A.sfx.bell)(); } if (now && now.till && now.till()) now = null; if (!now) return; now.t += dt || .016; const u = now.t, k = E.out(G.cl(u / .22)) * (1 - E.in(G.cl((u - now.l) / .22))); if (u > now.l + .25) { now = null; return; }
   const W = G.W, w = W - 16, pic = now.head || now.icon, tw = w - (pic ? 40 : 16), L = G.wrap(now.text, tw, 1), h = Math.max(pic ? 30 : 0, L.length * 16 + 10), y = Math.round(-h - 6 + (h + (end ? 8 : 34)) * k); G.box(8, y, w, h, now.bg || '#fffdf4', { lo: '#e5dcc0', drop: true });
   if (now.head) { const q = G.g; q.save(); q.beginPath(); q.rect(11, y + 3, 32, h - 6); q.clip(); G.img(now.head, 4, y + h - 47); q.restore(); } else if (now.icon) icon(now.icon, 27, y + h / 2);
   G.lines(L, pic ? 46 + tw / 2 - 3 : W / 2, y + Math.round((h - L.length * 16) / 2) + 12, 16, { al: 'c', b: true, c: K });
@@ -81,7 +80,7 @@ G.top = dt => {
 N.won = (was, all) => { const a = WM.rankOf(was), b = WM.rankOf(all); if (b <= a) return; const n = Object.values(WM.CLOSET).flat().filter(q => q[2] > a && q[2] <= b).length; WM.toast('เลื่อนขั้นเป็น ' + WM.RANKS[b][1] + (n ? `\nได้ชุดใหม่ ${n} ชิ้น` : ''), { icon: 'cup', sfx: WM.A.sfx.fanfare }); };
 N.gift = n => WM.toast(`ดวลจบ ได้ปลาทู ${n} ตัว`, { icon: 'fish', sfx: WM.A.sfx.coin });
 /** somebody made a card through my link. The first one brings the hat */
-N.friend = (n, first) => WM.toast(first ? 'เพื่อนมาจากลิงก์คุณ ได้ปลาทู 30 ตัว กับหมวกเข่งปลาทู' : `เพื่อนมาจากลิงก์คุณอีก ${n} ตัว ได้ปลาทูเพิ่ม`, { head: WM.headOf(N.me().look, { hat: 'pla', eyes: 'happy', mouth: 'open' }), sfx: WM.A.sfx.fanfare });
+N.friend = (n, first, look) => WM.toast(first ? 'เพื่อนมาจากลิงก์คุณ ได้ปลาทู 30 ตัว กับหมวกเข่งปลาทู' : `เพื่อนมาจากลิงก์คุณอีก ${n} ตัว ได้ปลาทูเพิ่ม`, { head: WM.headOf(look, { hat: 'pla', eyes: 'happy', mouth: 'open' }), sfx: WM.A.sfx.fanfare });
 N.news = L => L.slice(0, 3).forEach(r => { const g = WM.boardOf(r.g).th; WM.toast(r.won < 0 ? `${WM.nameOf(r)} ชนะคุณใน${g}` : r.won > 0 ? `${WM.nameOf(r)} รับคำท้า${g} แต่คุณยังนำ` : `${WM.nameOf(r)} เสมอคุณใน${g}`, { head: WM.headOf(r.look), sfx: r.won < 0 ? WM.A.sfx.sad : WM.A.sfx.coin }); });
 
 /* ---------- boards by name ---------- */

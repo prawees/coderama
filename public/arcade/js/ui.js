@@ -44,11 +44,11 @@ WM.readTime = s => .45 + String(s).replace(/[\u0e31\u0e34-\u0e3a\u0e47-\u0e4e\s]
 WM.cut = (s, w, k = 1) => { if (G.tw(s, 1, k) <= w) return s; let n = s.length; while (--n > 1 && (/[\u0e30-\u0e3a\u0e45-\u0e4e]/.test(s[n]) || /[\u0e40-\u0e44\s._-]/.test(s[n - 1]) || G.tw(s.slice(0, n) + '…', 1, k) > w)); return s.slice(0, n) + '…'; };
 /** a sentence that ends in the address, which gets a line of its own and is never broken in two */
 WM.where = (t, y, c = '#fff') => { const n = WM.SITE.name, x = G.W / 2, L = G.wrap(t, G.W - 30, 1), o = { al: 'c', b: true, c }; G.lines(L, x, y, 18, o); G.txt(n, x, y + L.length * 18, Object.assign({ s: G.tw(n, 1) <= G.W - 20 ? 1 : G.sm }, o)); };
-/** a player's name for a spot w pixels wide: [text, size]. It gets smaller before it loses letters, and a typed name is never swapped for another one.
+/** a player's name for a spot w pixels wide: [text, size]. It gets smaller before it loses letters.
     most: the size to try first. a and z: what stands before and after it in the same line */
-WM.fitName = (p, w, most = 1, a = '', z = '') => { const ks = most > G.sm ? [most, G.sm] : [most], full = WM.nameOf(p), nick = WM.shortOf(p); for (const s of full === nick ? [full] : [full, nick]) for (const k of ks) if (G.tw(a + s + z, 1, k) <= w) return [a + s + z, k]; const k = ks.pop(); return [a + WM.cut(nick, w - G.tw(a + z, 1, k), k) + z, k]; };
+WM.fitName = (p, w, most = 1, a = '', z = '') => { const n = WM.nameOf(p), k = Math.min(most, G.sm); for (const q of [most, k]) if (G.tw(a + n + z, 1, q) <= w) return [a + n + z, q]; return [a + WM.cut(n, w - G.tw(a + z, 1, k), k) + z, k]; };
 /** a name in the middle of a Thai sentence, w pixels at most. Latin letters and numbers get a space on both sides */
-WM.callOf = (p, w = 66) => { const s = WM.cut(WM.shortOf(p) || 'เพื่อน', w); return (/^[\u0e00-\u0e7f]/.test(s) ? '' : ' ') + s + (/[\u0e00-\u0e7f]$/.test(s) ? '' : ' '); };
+WM.callOf = (p, w = 66) => { const s = WM.cut(WM.nameOf(p) || 'เพื่อน', w); return (/^[\u0e00-\u0e7f]/.test(s) ? '' : ' ') + s + (/[\u0e00-\u0e7f]$/.test(s) ? '' : ' '); };
 /** a list that follows the finger and glides on after it. The scene hands over its touches: down, move, and up, which says whether it was a tap.
     step(dt, room, len) every frame: room = how much of it can be seen, len = how long it is */
 WM.scroller = () => {

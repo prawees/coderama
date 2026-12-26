@@ -8,7 +8,8 @@
         ?p=Ab3dE9x            who is that: for the link a friend sent
    POST {a: 'hi' | 'join' | 'save' | 'run' | 'deal' | 'guess' | 'flag' | 'reply' | 'gang' | 'move' | 'take' | 'bye', ...}
 
-   A player is a cat with a made-up name, or a name they typed (checked by name_()), and the key to it lives on the player's phone.
+   A player is a cat with a typed name (checked by name_()) and a place it comes from. A card without one of the two is kept, but nobody else gets to see
+   it: SHOWN. The key to a card lives on the player's phone.
    The settings are in ~/.wenmaew/config.php, outside the website. The tables are in server/wenmaew/schema.sql. */
 declare(strict_types=1);
 const NIGHTLY = ['yon' => 1, 'rd' => 1];                       // one try a night, the week adds up. In the other games the best run counts
@@ -66,11 +67,13 @@ function me(bool $must = true): ?array {
   }
   if (!$m && $must) no('card', 401); return $m;
 }
-function face(array $p): array { return ['id' => $p['pub'], 'nick' => (int) $p['nick'], 'tail' => (int) $p['tail'], 'name' => (string) ($p['name'] ?? ''), 'org' => $p['org'], 'yr' => (int) $p['yr'], 'look' => $p['look'], 'spec' => $p['spec'], 'fish' => (int) $p['fish']]; }
-const FACE = 'p.pub, p.nick, p.tail, p.name, p.org, p.yr, p.look, p.spec, p.fish';
+function face(array $p): array { return ['id' => $p['pub'], 'name' => $p['name'], 'org' => $p['org'], 'yr' => (int) $p['yr'], 'look' => $p['look'], 'spec' => $p['spec'], 'fish' => (int) $p['fish']]; }
+const FACE = 'p.pub, p.name, p.org, p.yr, p.look, p.spec, p.fish';
+/** who may be seen on boards and lists. A name goes missing when three players report it, and comes back when a new one is typed */
+const SHOWN = "p.hidden = 0 AND p.name <> '' AND p.org <> ''";
 /** a faculty, a school or a folk key that exists, or nothing */
 function org(mixed $o): string { if (!is_string($o)) return ''; $l = lists(); [$f, $u] = array_pad(explode('.', $o, 3), 2, ''); return $f === 'med' ? (in_array($u, $l['med'], true) ? "med.$u" : '') : (in_array($f, $l['fac'], true) ? (in_array($u, $l['uni'], true) ? "$f.$u" : '') : ($o === $f && in_array($f, $l['folk'], true) ? $f : '')); }
-/** a typed name: '' for none, null if it may not go on a board. WM.readName in data/crew.js says why; the two lists here are the ones over there */
+/** a name: '' for none, null if it may not go on a board. WM.readName in data/crew.js says why; the two lists here are the ones over there */
 const FINE = '/เหี่ยว|หีบ|แกงกะหรี่|ผงกะหรี่|กะหรี่ปั|สัสดี|ดอกทองกวาว|ดอกทองหลาง|ดอกทองอุไร|shit[aeiou]/u';
 const UNSAY = '/ควย|เหี้ย|หี|สัส|เย็ด|แตด|กะหรี่|กระหรี่|ร่าน|ดอกทอง|อีดอก|อีสัตว์|ไอ้สัตว์|ส้นตีน|เงี่ยน|ชักว่าว|แม่มึง|พ่อมึง|fuck|shit|cunt|bitch|nigg|pussy|pornhub|xvideo|ในหลวง|กษัตริย์|รัชกาล|พระเจ้าอยู่หัว|พระราช|เจ้าฟ้า|ล้มเจ้า|ภูมิพล|วชิราลงกรณ์|^ร(9|10|๙|๑๐)/u';
 function name_(mixed $s): ?string {
@@ -81,10 +84,9 @@ function name_(mixed $s): ?string {
   $flat = $sub('/[\s._\'!?-]+/u', '', strtolower($s)); if (preg_match('/https?|www\.|\.(com|net|org|co|th|me|io|ly|gg|online)\b/i', $s) || (preg_match('/[0-9\x{0E50}-\x{0E59}]{8,}/u', $flat, $num) && !preg_match('/^(.)\1*$/uD', $num[0]))) return null;
   return preg_match(UNSAY, $sub(FINE, ' ', $flat)) ? null : $s;
 }
-/** the fields of a card that came from a phone. The last two: the typed name ('' for the made-up one), and whether a typed name was turned down */
+/** the fields of a card that came from a phone: place, year, looks, name, and whether the name was turned down */
 function card(array $in): array {
-  $l = lists(); $n = $in['nick'] ?? -1; $t = $in['tail'] ?? -1; $k = $in['look'] ?? ''; $y = $in['yr'] ?? 0;
-  if (!is_int($n) || $n < 0 || $n >= $l['nick'] || !is_int($t) || $t < 0 || $t >= $l['tail'] || !is_string($k) || !preg_match('/^[a-z0-9]{0,9}(\.[a-z0-9]{0,9}){6}$/D', $k) || !is_int($y) || $y < 0 || $y > 12) no('card'); $nm = name_($in['name'] ?? ''); return [$n, $t, org($in['org'] ?? ''), $y, $k, $nm ?? '', $nm === null];
+  $k = $in['look'] ?? ''; $y = $in['yr'] ?? 0; if (!is_string($k) || !preg_match('/^[a-z0-9]{0,9}(\.[a-z0-9]{0,9}){6}$/D', $k) || !is_int($y) || $y < 0 || $y > 12) no('card'); $nm = name_($in['name'] ?? ''); return [org($in['org'] ?? ''), $y, $k, $nm ?? '', $nm === null];
 }
 
 /* ---------- boards ---------- */
@@ -100,36 +102,38 @@ function judge(string $g, array $in): array {
     case 'chapo': if ($a < 1 || $a > count(lists()['spec'])) no('run'); return [$a * 100000, $a, count(lists()['spec']), 0, 5];
   } no('run');
 }
-function place(string $g, int $span, int $score, int $at, string $org = ''): int { return 1 + num('SELECT COUNT(*) FROM scores s JOIN players p ON p.id = s.p AND p.hidden = 0 WHERE s.g = ? AND s.span = ? AND (s.score > ? OR (s.score = ? AND s.at < ?))' . ($org ? ' AND p.org = ?' : ''), $org ? [$g, $span, $score, $score, $at, $org] : [$g, $span, $score, $score, $at]); }
-function crowd(string $g, int $span): int { return num('SELECT COUNT(*) FROM scores WHERE g = ? AND span = ?', [$g, $span]); }
+function place(string $g, int $span, int $score, int $at, string $org = ''): int { return 1 + num('SELECT COUNT(*) FROM scores s JOIN players p ON p.id = s.p AND ' . SHOWN . ' WHERE s.g = ? AND s.span = ? AND (s.score > ? OR (s.score = ? AND s.at < ?))' . ($org ? ' AND p.org = ?' : ''), $org ? [$g, $span, $score, $score, $at, $org] : [$g, $span, $score, $score, $at]); }
+function crowd(string $g, int $span): int { return num('SELECT COUNT(*) FROM scores s JOIN players p ON p.id = s.p AND ' . SHOWN . ' WHERE s.g = ? AND s.span = ?', [$g, $span]); }
+/** third of twelve. Somebody who is not shown themselves still counts themselves in */
+function rank(string $g, int $span, array $r): array { $n = place($g, $span, (int) $r['score'], (int) $r['at']); return ['rank' => $n, 'of' => max($n, crowd($g, $span))]; }
 function line(array $r): array { return face($r) + ['a' => (int) $r['a'], 'b' => (int) $r['b'], 't' => (int) $r['t']]; }
 /** hand out fish: to the player, and to this week's pile */
 function fish(int $p, int $n, int $night): void { if (!$n) return; q('UPDATE players SET fish = fish + ? WHERE id = ?', [$n, $p]); q('INSERT INTO scores (g, span, p, score, a, at) VALUES (\'fish\', ?, ?, ?, 0, ?) ON DUPLICATE KEY UPDATE score = score + VALUES(score), at = VALUES(at)', [week($night), $p, $n, time()]); }
 function stamps(int $p, int $night): array { return array_values(array_unique(array_map(fn ($g) => STAMPS[$g], array_filter(q('SELECT g FROM scores WHERE p = ? AND span = ?', [$p, $night])->fetchAll(PDO::FETCH_COLUMN), fn ($g) => isset(STAMPS[$g]))))); }
 /** where this player stands tonight, in every game */
 function standing(array $m): array {
-  $o = []; foreach (q('SELECT * FROM scores WHERE p = ? AND span IN (?, ?)', [$m['id'], night(), week(night())])->fetchAll() as $r) { $k = $r['span'] < WEEK ? 'n' : 'w'; $o[$r['g']][$k] = ['a' => (int) $r['a'], 'b' => (int) $r['b'], 't' => (int) $r['t'], 'rank' => place($r['g'], (int) $r['span'], (int) $r['score'], (int) $r['at']), 'of' => crowd($r['g'], (int) $r['span'])] + ($r['g'] === 'fish' ? ['fish' => (int) $r['score']] : []); } return $o;
+  $o = []; foreach (q('SELECT * FROM scores WHERE p = ? AND span IN (?, ?)', [$m['id'], night(), week(night())])->fetchAll() as $r) { $k = $r['span'] < WEEK ? 'n' : 'w'; $o[$r['g']][$k] = ['a' => (int) $r['a'], 'b' => (int) $r['b'], 't' => (int) $r['t']] + rank($r['g'], (int) $r['span'], $r) + ($r['g'] === 'fish' ? ['fish' => (int) $r['score']] : []); } return $o;
 }
 function gangsOf(int $p): array { return array_map(fn ($r) => ['code' => $r['code'], 'nick' => (int) $r['nick'], 'n' => (int) $r['n']], q('SELECT g.code, g.nick, (SELECT COUNT(*) FROM crew x WHERE x.gang = g.id) n FROM crew c JOIN gangs g ON g.id = c.gang WHERE c.p = ? ORDER BY c.at', [$p])->fetchAll()); }
 
 /** the faculties' fish piles this week */
-function piles(): array { $w = week(night()); return kept("orgs $w", 20, fn () => ['night' => night(), 'list' => array_map(fn ($r) => ['org' => $r['org'], 'fish' => (int) $r['f'], 'n' => (int) $r['n']], q('SELECT p.org, SUM(s.score) f, COUNT(*) n FROM scores s JOIN players p ON p.id = s.p AND p.hidden = 0 WHERE s.g = \'fish\' AND s.span = ? AND p.org <> \'\' GROUP BY p.org ORDER BY f DESC, n LIMIT 80', [$w])->fetchAll())]); }
+function piles(): array { $w = week(night()); return kept("orgs $w", 20, fn () => ['night' => night(), 'list' => array_map(fn ($r) => ['org' => $r['org'], 'fish' => (int) $r['f'], 'n' => (int) $r['n']], q('SELECT p.org, SUM(s.score) f, COUNT(*) n FROM scores s JOIN players p ON p.id = s.p AND ' . SHOWN . ' WHERE s.g = \'fish\' AND s.span = ? GROUP BY p.org ORDER BY f DESC, n LIMIT 80', [$w])->fetchAll())]); }
 
 /* ---------- reading ---------- */
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
   if (isset($_GET['d'])) {
     $d = is_string($_GET['d']) && preg_match('/^([a-z]{2,6})\.(\d{1,5})\.(\w{7})$/D', $_GET['d'], $x) ? row('SELECT s.*, ' . FACE . ' FROM players p JOIN scores s ON s.p = p.id AND s.g = ? AND s.span = ? WHERE p.pub = ?', [$x[1], min((int) $x[2], WEEK - 1), $x[3]]) : null; if (!$d) no('gone', 404);
-    out(['g' => $d['g'], 'night' => (int) $d['span'], 'who' => line($d), 'tape' => $d['tape'], 'back' => array_map('line', q('SELECT ' . FACE . ', r.a, r.b, r.t FROM replies r JOIN players p ON p.id = r.p AND p.hidden = 0 WHERE r.g = ? AND r.night = ? AND r.o = ? ORDER BY r.score DESC, r.at LIMIT 20', [$d['g'], $d['span'], $d['p']])->fetchAll())], 5);
+    out(['g' => $d['g'], 'night' => (int) $d['span'], 'who' => line($d), 'tape' => $d['tape'], 'back' => array_map('line', q('SELECT ' . FACE . ', r.a, r.b, r.t FROM replies r JOIN players p ON p.id = r.p AND ' . SHOWN . ' WHERE r.g = ? AND r.night = ? AND r.o = ? ORDER BY r.score DESC, r.at LIMIT 20', [$d['g'], $d['span'], $d['p']])->fetchAll())], 5);
   }
-  if (isset($_GET['p'])) { $p = is_string($_GET['p']) && preg_match('/^\w{7}$/D', $_GET['p']) ? row('SELECT ' . FACE . ' FROM players p WHERE pub = ? AND hidden = 0', [$_GET['p']]) : null; $p ? out(['who' => face($p)], 30) : no('gone', 404); }
+  if (isset($_GET['p'])) { $p = is_string($_GET['p']) && preg_match('/^\w{7}$/D', $_GET['p']) ? row('SELECT ' . FACE . ' FROM players p WHERE p.pub = ? AND ' . SHOWN, [$_GET['p']]) : null; $p ? out(['who' => face($p)], 30) : no('gone', 404); }
   $b = $_GET['b'] ?? ''; $s = ($_GET['s'] ?? 'n') === 'w' ? 'w' : 'n'; $o = org($_GET['o'] ?? ''); $now = night(); $span = $s === 'w' ? week($now) : $now;
   if ($b === 'orgs') out(piles(), 10);
-  if ($b === 'cats') out(kept("cats $o", 60, fn () => ['list' => array_map(fn ($r) => ['spec' => $r['spec'], 'n' => (int) $r['n']], q('SELECT spec, COUNT(*) n FROM players p WHERE spec <> \'\' AND hidden = 0' . ($o ? ' AND org = ?' : '') . ' GROUP BY spec ORDER BY n DESC', $o ? [$o] : [])->fetchAll())]), 20);
+  if ($b === 'cats') out(kept("cats $o", 60, fn () => ['list' => array_map(fn ($r) => ['spec' => $r['spec'], 'n' => (int) $r['n']], q('SELECT spec, COUNT(*) n FROM players p WHERE p.spec <> \'\' AND ' . SHOWN . ($o ? ' AND org = ?' : '') . ' GROUP BY spec ORDER BY n DESC', $o ? [$o] : [])->fetchAll())]), 20);
   /* people had at least three goes at it and mostly failed, although the cat managed */
-  if ($b === 'ink') out(kept("ink $now", 20, fn () => ['night' => $now, 'list' => array_map(fn ($r) => face($r) + ['h' => (int) $r['id'], 'word' => $r['word'], 'ink' => $r['ink'], 'seen' => (int) $r['tries'], 'got' => (int) $r['got']], q('SELECT ' . FACE . ', h.id, h.word, h.ink, h.seen tries, h.got FROM hands h JOIN players p ON p.id = h.p AND p.hidden = 0 WHERE h.night > ? AND h.bad < 3 AND h.seen > 2 ORDER BY h.got / h.seen, h.seen DESC LIMIT 40', [max(0, $now - 7)])->fetchAll())]), 10);
+  if ($b === 'ink') out(kept("ink $now", 20, fn () => ['night' => $now, 'list' => array_map(fn ($r) => face($r) + ['h' => (int) $r['id'], 'word' => $r['word'], 'ink' => $r['ink'], 'seen' => (int) $r['tries'], 'got' => (int) $r['got']], q('SELECT ' . FACE . ', h.id, h.word, h.ink, h.seen tries, h.got FROM hands h JOIN players p ON p.id = h.p AND ' . SHOWN . ' WHERE h.night > ? AND h.bad < 3 AND h.seen > 2 ORDER BY h.got / h.seen, h.seen DESC LIMIT 40', [max(0, $now - 7)])->fetchAll())]), 10);
   if ($b !== 'fish' && !in_array($b, GAMES, true)) no('board', 404); if ($b === 'fish') $span = week($now);
   out(kept("$b $span $o", isset($_GET['x']) ? 1 : 8, function () use ($b, $span, $o, $now) {   // x: somebody who just finished a run wants to see it there
-    $L = q('SELECT s.p, s.score, ' . FACE . ', s.a, s.b, s.t FROM scores s JOIN players p ON p.id = s.p AND p.hidden = 0 WHERE s.g = ? AND s.span = ?' . ($o ? ' AND p.org = ?' : '') . ' ORDER BY s.score DESC, s.at LIMIT 50', $o ? [$b, $span, $o] : [$b, $span])->fetchAll(); $ink = [];
+    $L = q('SELECT s.p, s.score, ' . FACE . ', s.a, s.b, s.t FROM scores s JOIN players p ON p.id = s.p AND ' . SHOWN . ' WHERE s.g = ? AND s.span = ?' . ($o ? ' AND p.org = ?' : '') . ' ORDER BY s.score DESC, s.at LIMIT 50', $o ? [$b, $span, $o] : [$b, $span])->fetchAll(); $ink = [];
     if ($b === 'khian' && $L) { $in = implode(',', array_map(fn ($r) => (int) $r['p'], $L)); foreach (q("SELECT p, word, ink, seen, got FROM hands WHERE p IN ($in) AND night >= ? AND bad < 3 ORDER BY t", [$span < WEEK ? $span : ($span - WEEK) * 7 - 1])->fetchAll() as $h) $ink[$h['p']] ??= ['word' => $h['word'], 'ink' => $h['ink'], 'seen' => (int) $h['seen'], 'got' => (int) $h['got']]; }
     return ['night' => $now, 'n' => crowd($b, $span), 'list' => array_map(fn ($r) => line($r) + ($b === 'fish' ? ['week' => (int) $r['score']] : []) + ($ink[$r['p']] ?? []), $L)];
   }), isset($_GET['x']) ? 0 : 5);
@@ -144,23 +148,23 @@ switch ($in['a'] ?? '') {
   case 'hi': {
     $m = me(false); if ($m) carry(key_());
     $o = kept('live', 15, function () use ($now, $t) {
-      $live = q('SELECT ' . FACE . ' FROM players p WHERE p.seen > ? AND p.hidden = 0 ORDER BY p.seen DESC LIMIT 24', [$t - 900])->fetchAll(); $tops = [];
-      foreach (GAMES as $g) { $r = row('SELECT ' . FACE . ', s.a, s.b, s.t FROM scores s JOIN players p ON p.id = s.p AND p.hidden = 0 WHERE s.g = ? AND s.span = ? ORDER BY s.score DESC, s.at LIMIT 1', [$g, $now]); $tops[$g] = ['n' => crowd($g, $now), 'first' => $r ? line($r) : null]; }
-      return ['on' => num('SELECT COUNT(*) FROM players WHERE seen > ? AND hidden = 0', [$t - 900]), 'live' => array_map('face', $live), 'tops' => $tops];
+      $live = q('SELECT ' . FACE . ' FROM players p WHERE p.seen > ? AND ' . SHOWN . ' ORDER BY p.seen DESC LIMIT 24', [$t - 900])->fetchAll(); $tops = [];
+      foreach (GAMES as $g) { $r = row('SELECT ' . FACE . ', s.a, s.b, s.t FROM scores s JOIN players p ON p.id = s.p AND ' . SHOWN . ' WHERE s.g = ? AND s.span = ? ORDER BY s.score DESC, s.at LIMIT 1', [$g, $now]); $tops[$g] = ['n' => crowd($g, $now), 'first' => $r ? line($r) : null]; }
+      return ['on' => num('SELECT COUNT(*) FROM players p WHERE p.seen > ? AND ' . SHOWN, [$t - 900]), 'live' => array_map('face', $live), 'tops' => $tops];
     }); $o['night'] = $now; $o['now'] = $t; $o['me'] = null; $o['piles'] = array_slice(piles()['list'], 0, 3);
     if ($m) {
-      $o['me'] = face($m) + ['streak' => $m['night'] >= $now - 1 ? (int) $m['streak'] : 0, 'pals' => (int) $m['pals']]; $o['mine'] = standing($m); $o['stamps'] = stamps((int) $m['id'], $now); $o['gangs'] = gangsOf((int) $m['id']);
+      $o['me'] = face($m) + ['streak' => $m['night'] >= $now - 1 ? (int) $m['streak'] : 0, 'pals' => (int) $m['pals']]; if ($m['name'] !== '' && $m['org'] !== '') $o['mine'] = standing($m); $o['stamps'] = stamps((int) $m['id'], $now); $o['gangs'] = gangsOf((int) $m['id']);
       $o['news'] = array_map(fn ($r) => line($r) + ['g' => $r['g'], 'night' => (int) $r['night'], 'won' => (int) $r['mine'] <=> (int) $r['theirs']], q('SELECT ' . FACE . ', r.a, r.b, r.t, r.g, r.night, s.score mine, r.score theirs FROM replies r JOIN scores s ON s.g = r.g AND s.span = r.night AND s.p = r.o JOIN players p ON p.id = r.p WHERE r.o = ? AND r.told = 0 ORDER BY r.at DESC LIMIT 5', [$m['id']])->fetchAll());
       if ($o['news']) q('UPDATE replies SET told = 1 WHERE o = ?', [$m['id']]); $h = row('SELECT SUM(seen) s, SUM(got) g FROM hands WHERE p = ? AND night > ?', [$m['id'], max(0, $now - 7)]); $o['read'] = [(int) ($h['s'] ?? 0), (int) ($h['g'] ?? 0)];
       $P = piles()['list']; $i = array_search($m['org'], array_column($P, 'org'), true); $o['org'] = $i === false || $m['org'] === '' ? null : ['rank' => $i + 1, 'of' => count($P), 'fish' => $P[$i]['fish'], 'n' => $P[$i]['n']];
     } out($o);
   }
   case 'join': {
-    if ($m = me(false)) out(['me' => face($m)]); limit('join', 1500); [$n, $l, $g, $y, $k, $nm, $bad] = card($in); $ref = is_string($in['ref'] ?? null) ? row('SELECT id FROM players WHERE pub = ?', [$in['ref']]) : null; $s = in_array($in['spec'] ?? '', lists()['spec'], true) ? $in['spec'] : '';
-    for ($try = 0; ; $try++) try { $pub = code(7); q('INSERT INTO players (pub, nick, tail, name, org, yr, look, spec, ref, born, seen) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [$pub, $n, $l, $nm, $g, $y, $k, $s, $ref['id'] ?? null, $t, $t]); break; } catch (PDOException $e) { if ($e->getCode() !== '23000' || $try > 4) throw $e; }
+    if ($m = me(false)) out(['me' => face($m)]); limit('join', 1500); [$g, $y, $k, $nm, $bad] = card($in); $ref = is_string($in['ref'] ?? null) ? row('SELECT id FROM players WHERE pub = ?', [$in['ref']]) : null; $s = in_array($in['spec'] ?? '', lists()['spec'], true) ? $in['spec'] : '';
+    for ($try = 0; ; $try++) try { $pub = code(7); q('INSERT INTO players (pub, nick, tail, name, org, yr, look, spec, ref, born, seen) VALUES (?, 0, 0, ?, ?, ?, ?, ?, ?, ?, ?)', [$pub, $nm, $g, $y, $k, $s, $ref['id'] ?? null, $t, $t]); break; } catch (PDOException $e) { if ($e->getCode() !== '23000' || $try > 4) throw $e; }
     $id = (int) db()->lastInsertId(); $tok = phone($id); out(['key' => $tok, 'me' => face(row('SELECT * FROM players WHERE id = ?', [$id]))] + ($bad ? ['bad' => 'name'] : []));
   }
-  case 'save': { $m = me(); limit('save', 120, (int) $m['id']); [$n, $l, $g, $y, $k, $nm, $bad] = card($in); q('UPDATE players SET nick = ?, tail = ?, name = ?, org = ?, yr = ?, look = ? WHERE id = ?', [$n, $l, $nm, $g, $y, $k, $m['id']]); out(['me' => face(['nick' => $n, 'tail' => $l, 'name' => $nm, 'org' => $g, 'yr' => $y, 'look' => $k] + $m)] + ($bad ? ['bad' => 'name'] : [])); }
+  case 'save': { $m = me(); limit('save', 120, (int) $m['id']); [$g, $y, $k, $nm, $bad] = card($in); q('UPDATE players SET name = ?, org = ?, yr = ?, look = ? WHERE id = ?', [$nm, $g, $y, $k, $m['id']]); out(['me' => face(['name' => $nm, 'org' => $g, 'yr' => $y, 'look' => $k] + $m)] + ($bad ? ['bad' => 'name'] : [])); }
 
   /* a finished game. Yesterday's may still come in late, from a phone that was offline */
   case 'run': {
@@ -182,19 +186,19 @@ switch ($in['a'] ?? '') {
     if ($g === 'khian' && is_array($in['hands'] ?? null)) { $have = num('SELECT COUNT(*) FROM hands WHERE p = ? AND night = ?', [$p, $n]); foreach (array_slice($in['hands'], 0, 5) as $h) { if ($have >= 5 || !is_array($h) || !preg_match('/^[\w-]{3}$/D', (string) ($h['w'] ?? '')) || !preg_match('/^[\w-]{8,1400}$/D', (string) ($h['i'] ?? '')) || !is_int($h['t'] ?? null) || $h['t'] < 2 || $h['t'] > 80) continue; $have += q('INSERT IGNORE INTO hands (p, night, word, ink, t, at) VALUES (?, ?, ?, ?, ?, ?)', [$p, $n, $h['w'], $h['i'], $h['t'], $t])->rowCount(); } }
     $got = array_sum(array_column($why, 1)); fish($p, $got, $n); return [$why, $got, $m];
     });
-    $r = row('SELECT * FROM scores WHERE g = ? AND span = ? AND p = ?', [$g, $n, $p]); $s = (int) $r['score']; $near = fn (string $c, string $o) => ($x = row('SELECT ' . FACE . ", s.a, s.b, s.t FROM scores s JOIN players p ON p.id = s.p AND p.hidden = 0 WHERE s.g = ? AND s.span = ? AND s.p <> ? AND (s.score $c ? OR (s.score = ? AND s.at $o ?)) ORDER BY s.score " . ($c === '>' ? 'ASC, s.at DESC' : 'DESC, s.at') . ' LIMIT 1', [$g, $n, $p, $s, $s, $r['at']])) ? line($x) : null;
-    out(['fish' => ['got' => $got, 'why' => $why, 'all' => num('SELECT fish FROM players WHERE id = ?', [$p])], 'g' => $g, 'a' => (int) $r['a'], 'b' => (int) $r['b'], 't' => (int) $r['t'], 'rank' => place($g, $n, $s, (int) $r['at']), 'of' => crowd($g, $n), 'up' => $near('>', '<'), 'down' => $near('<', '>'), 'streak' => (int) $m['streak'], 'stamps' => stamps($p, $n)]);
+    $r = row('SELECT * FROM scores WHERE g = ? AND span = ? AND p = ?', [$g, $n, $p]); $s = (int) $r['score']; $near = fn (string $c, string $o) => ($x = row('SELECT ' . FACE . ", s.a, s.b, s.t FROM scores s JOIN players p ON p.id = s.p AND " . SHOWN . " WHERE s.g = ? AND s.span = ? AND s.p <> ? AND (s.score $c ? OR (s.score = ? AND s.at $o ?)) ORDER BY s.score " . ($c === '>' ? 'ASC, s.at DESC' : 'DESC, s.at') . ' LIMIT 1', [$g, $n, $p, $s, $s, $r['at']])) ? line($x) : null;
+    out(['fish' => ['got' => $got, 'why' => $why, 'all' => num('SELECT fish FROM players WHERE id = ?', [$p])], 'g' => $g, 'a' => (int) $r['a'], 'b' => (int) $r['b'], 't' => (int) $r['t'], 'up' => $near('>', '<'), 'down' => $near('<', '>'), 'streak' => (int) $m['streak'], 'stamps' => stamps($p, $n)] + rank($g, $n, $r));
   }
 
   /* other people's handwriting to read, the least read first */
-  case 'deal': { $m = me(false); $p = (int) ($m['id'] ?? 0); $L = q('SELECT ' . FACE . ', h.id, h.word, h.ink, h.seen tries, h.got FROM hands h JOIN players p ON p.id = h.p AND p.hidden = 0 WHERE h.night > ? AND h.bad < 3 AND h.p <> ? AND NOT EXISTS (SELECT 1 FROM guesses x WHERE x.h = h.id AND x.p = ?) ORDER BY h.seen, h.id DESC LIMIT 40', [max(0, $now - 7), $p, $p])->fetchAll(); shuffle($L); out(['list' => array_map(fn ($r) => face($r) + ['h' => (int) $r['id'], 'word' => $r['word'], 'ink' => $r['ink'], 'seen' => (int) $r['tries'], 'got' => (int) $r['got']], array_slice($L, 0, 5))]); }
+  case 'deal': { $m = me(false); $p = (int) ($m['id'] ?? 0); $L = q('SELECT ' . FACE . ', h.id, h.word, h.ink, h.seen tries, h.got FROM hands h JOIN players p ON p.id = h.p AND ' . SHOWN . ' WHERE h.night > ? AND h.bad < 3 AND h.p <> ? AND NOT EXISTS (SELECT 1 FROM guesses x WHERE x.h = h.id AND x.p = ?) ORDER BY h.seen, h.id DESC LIMIT 40', [max(0, $now - 7), $p, $p])->fetchAll(); shuffle($L); out(['list' => array_map(fn ($r) => face($r) + ['h' => (int) $r['id'], 'word' => $r['word'], 'ink' => $r['ink'], 'seen' => (int) $r['tries'], 'got' => (int) $r['got']], array_slice($L, 0, 5))]); }
   case 'guess': {
     $m = me(); $p = (int) $m['id']; limit('guess', 300, $p); $h = is_int($in['h'] ?? null) ? row('SELECT * FROM hands WHERE id = ?', [$in['h']]) : null; if (!$h || $h['p'] == $p) no('gone', 404); $ok = ($in['w'] ?? '') === $h['word'] ? 1 : 0; $got = 0;
     if (q('INSERT IGNORE INTO guesses (h, p, ok, night) VALUES (?, ?, ?, ?)', [$h['id'], $p, $ok, $now])->rowCount()) { q('UPDATE hands SET seen = seen + 1, got = got + ? WHERE id = ?', [$ok, $h['id']]); if ($ok && num('SELECT COUNT(*) FROM guesses WHERE p = ? AND night = ? AND ok = 1', [$p, $now]) <= 10) { fish($p, 1, $now); $got = 1; } }
     out(['ok' => $ok, 'seen' => (int) num('SELECT seen FROM hands WHERE id = ?', [$h['id']]), 'got' => (int) num('SELECT got FROM hands WHERE id = ?', [$h['id']]), 'fish' => $got]);
   }
-  /* a handwriting (h) or a typed name (p) that has no place on a board. Three players are enough. A name that went that way is gone: the card goes on with
-     its made-up one. The reports stay, so the next one that somebody new has to report goes at once */
+  /* a handwriting (h) or a name (p) that has no place on a board. Three players are enough. A name that went that way is gone, and its card is on no board
+     until there is a new one. The reports stay, so the next one that somebody new has to report goes at once */
   case 'flag': { $m = me(); limit('flag', 40, (int) $m['id']); $o = is_string($in['p'] ?? null) ? (int) num("SELECT id FROM players WHERE pub = ? AND name <> ''", [$in['p']]) : 0;
     if ($o && $o !== (int) $m['id'] && q('INSERT IGNORE INTO tells (o, p) VALUES (?, ?)', [$o, $m['id']])->rowCount() && num('SELECT COUNT(*) FROM tells WHERE o = ?', [$o]) >= 3) q("UPDATE players SET name = '' WHERE id = ?", [$o]);
     if (is_int($in['h'] ?? null) && num('SELECT COUNT(*) FROM hands WHERE id = ?', [$in['h']]) && q('INSERT IGNORE INTO flags (h, p) VALUES (?, ?)', [$in['h'], $m['id']])->rowCount()) q('UPDATE hands SET bad = LEAST(bad + 1, 250) WHERE id = ?', [$in['h']]); out(['ok' => 1]); }

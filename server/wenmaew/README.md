@@ -29,12 +29,12 @@ Everything can be seen and changed in phpMyAdmin (hPanel, Databases).
 | What | How |
 | --- | --- |
 | Take a player off every board | `UPDATE players SET hidden = 1 WHERE pub = 'Ab3dE9x'` (the code is in their links) |
-| Clear a typed name | `UPDATE players SET name = '' WHERE pub = 'Ab3dE9x'`: the card goes back to its made-up name. Three reports from different players do the same by themselves |
+| Take a name down | `UPDATE players SET name = '' WHERE pub = 'Ab3dE9x'`: the card is off every board until its owner types another name. Three reports from different players do the same by themselves |
 | Remove one handwriting | `UPDATE hands SET bad = 99 WHERE id = 123` |
 | Start the week over | nothing to do: a week is counted Monday to Sunday and starts empty |
-| Add names to the card | at the END of the lists in `data/crew.js`, then put the new counts into `api/lists.php` |
+| Add names for gangs | at the END of `WM.GANGS` in `data/crew.js`, then put the new count into `api/lists.php` |
 
-What is stored: a cat with a made-up or typed name, where it is from if the player said so, scores, and pen strokes of words the cat could read. No e-mail, phone number or address: `name_()` turns down links and phone numbers, and a short list of rude words (the same list is in `data/crew.js`, `WM.readName`). Internet addresses are only counted, as a salted hash, for a few hours.
+What is stored: a cat with the name its owner typed, where they are from, scores, and pen strokes of words the cat could read. A card without a name or a place (from the days of made-up names, or from a page left open since then) is kept but shown to nobody. No e-mail, phone number or address: `name_()` turns down links and phone numbers, and a short list of rude words (the same list is in `data/crew.js`, `WM.readName`). Internet addresses are only counted, as a salted hash, for a few hours.
 
 ## Testing
 

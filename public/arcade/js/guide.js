@@ -108,7 +108,7 @@ const R = [
   { k: 'khian', c: '#2b8a7f', d: '#1b5d55', go: 'khian', t: 'เขียนชื่อยาด้วยนิ้ว\nให้แมวเภสัชอ่านให้ออก', f: ['5 คำต่อรอบ', 'ให้เพื่อนทายลายมือเรา'] },
   { k: 'mini', c: '#d9762b', d: '#a84f14', go: 'mini', t: 'เห็นคำสั่งแล้วรีบทำเลย\nยิ่งขึ้นสูง ยิ่งเร็ว', f: [`${MINI.length} เกม`, 'พลาดได้ 3 ที', 'เล่นได้ทั้งคืน'] },
   { k: 'chapo', c: '#7a5ec2', d: '#4b368a', go: 'chapo', t: 'เล่น 10 ด่าน ตอบตามใจ\nแล้วรู้เลยว่าเป็นแมวแผนกไหน', q: 'เล่น 10 ด่าน รู้เลย\nว่าเป็นแมวแผนกไหน', f: [`แมว ${CATS.length} ตัว`, 'จับคู่เวรกับเพื่อน'] },
-  { k: 'me', c: '#d95f8c', d: '#9c3a60', go: 'me', t: 'แต่งตัวแมว เลือกคณะของเรา\nเล่นแล้วได้ปลาทู ไว้ปลดล็อกชุด', q: 'แต่งตัวแมว เลือกคณะ\nเก็บปลาทูปลดล็อกชุด', f: ['ตั้งชื่อเองได้', 'ไม่ต้องสมัคร'] },
+  { k: 'me', c: '#d95f8c', d: '#9c3a60', go: 'me', t: 'ใส่ชื่อ เลือกคณะ แต่งตัวแมว\nเล่นแล้วได้ปลาทู ไว้ปลดล็อกชุด', q: 'ใส่ชื่อ เลือกคณะ\nเก็บปลาทูปลดล็อกชุด', f: ['เปลี่ยนชื่อได้', 'ไม่ต้องใช้อีเมล'] },
   { k: 'board', c: '#3a4a9a', d: '#232f6b', go: 'board', t: 'ทุกเกมมีกระดานอันดับ\nท้าเพื่อนดวล หรือแข่งทั้งคณะ', q: 'ทุกเกมมีอันดับ\nดวลเพื่อน แข่งทั้งคณะ', f: ['คืนนี้', 'สัปดาห์นี้', 'แข่งคณะ', 'แก๊งเวร'] },
 ];
 
@@ -120,7 +120,7 @@ if (!WM.ios && !window.claude) document.head.append(Object.assign(document.creat
 /* an app on an iPhone's home screen starts with an empty memory of its own. So the address that gets saved carries the card (a code that works
    once, for half an hour) and which cats have been met. Opened anywhere else, by a friend who was sent it, say, it is just the way to the menu */
 const bits = () => { const L = S.get('cats', {}); return CATS.map(k => L[k] ? 1 : 0).join('').replace(/.{4}/g, b => parseInt(b, 2).toString(16)); };
-WM.unpackHome = arg => { if (!alone()) return; const [code, seen] = String(arg || '').split('.'), N = WM.net; if (/^[0-9a-f]{12,20}$/.test(seen || '')) { const L = Object.assign({}, S.get('cats', {})); [...seen].map(h => parseInt(h, 16).toString(2).padStart(4, '0')).join('').split('').forEach((b, i) => { if (b === '1' && CATS[i]) L[CATS[i]] = L[CATS[i]] || 1; }); S.set('cats', L); } if (/^[\w-]{12}$/.test(code) && !N.me()) N.take(code).then(() => WM.toast('บัตรแมวตามมาแล้ว', { icon: 'heart' }), () => { }); };
+WM.unpackHome = arg => { if (!alone()) return; const [code, seen] = String(arg || '').split('.'), N = WM.net; if (/^[0-9a-f]{12,20}$/.test(seen || '')) { const L = Object.assign({}, S.get('cats', {})); [...seen].map(h => parseInt(h, 16).toString(2).padStart(4, '0')).join('').split('').forEach((b, i) => { if (b === '1' && CATS[i]) L[CATS[i]] = L[CATS[i]] || 1; }); S.set('cats', L); } if (/^[\w-]{12}$/.test(code) && !S.get('me')) N.take(code).then(() => WM.toast('บัตรแมวตามมาแล้ว', { icon: 'heart' }), () => { }); };
 const STEPS = {
   ios: ['แตะ ⋯ ข้างช่องที่อยู่เว็บ', 'แตะ แชร์', 'เลื่อนหา เพิ่มไปยังหน้าจอโฮม', 'แตะ เพิ่ม เสร็จแล้ว!'],
   and: ['แตะ ⋮ มุมขวาบน', 'แตะ เพิ่มลงในหน้าจอหลัก', 'แตะ เพิ่ม เสร็จแล้ว!'],
@@ -150,7 +150,7 @@ WM.scenes.guide = arg => {
   const s = { title: 'ไกด์ | เวรแมว' }; let phase = arg === 'home' ? 'home' : 'map', at = 0, since = G.t, press = null, sys = WM.ios ? 'ios' : /Android/.test(navigator.userAgent) ? 'and' : 'ios', step = 0, fixed = false, code = '', told = false;
   const plain = () => { try { history.replaceState(null, '', '#guide'); } catch (_) {} }, turn = f => { f(); since = G.t; WM.A.sfx.open(); };
   /* the address that the phone will remember */
-  const pack = () => { if (alone() || !WM.ios) return; const seen = Object.keys(S.get('cats', {})).length ? '.' + bits() : '', put = c => { code = c; if (phase === 'home') try { history.replaceState(null, '', '#home' + (c || seen ? '-' + c + seen : '')); } catch (_) {} }; put(''); const m = WM.net.me(); if (m && m.id) WM.net.post('move').then(a => put(a.code), () => { }); };
+  const pack = () => { if (alone() || !WM.ios) return; const seen = Object.keys(S.get('cats', {})).length ? '.' + bits() : '', put = c => { code = c; if (phase === 'home') try { history.replaceState(null, '', '#home' + (c || seen ? '-' + c + seen : '')); } catch (_) {} }; put(''); const m = S.get('me'); if (m && m.id) WM.net.post('move').then(a => put(a.code), () => { }); };
   const openHome = () => turn(() => { phase = 'home'; step = 0; pack(); }), openMap = () => turn(() => { phase = 'map'; plain(); }), openRoom = i => turn(() => { if (i >= R.length && alone()) { phase = 'map'; plain(); } else if (i >= R.length) { phase = 'home'; step = 0; pack(); } else if (i < 0) { phase = 'map'; plain(); } else { phase = 'room'; at = i; plain(); } });
   if (phase === 'home') pack();
   const bar = (t, back) => { G.rect(-8, 0, G.W + 16, 24, '#1b2347'); G.rect(-8, 24, G.W + 16, 2, K); back ? WM.backArrow(back) : WM.below() ? WM.backArrow(() => WM.back()) : G.homeBtn(); G.muteBtn(); G.txt(t, G.W / 2, 17, { al: 'c', b: true, c: C.gold }); };
