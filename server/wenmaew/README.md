@@ -22,6 +22,10 @@ One PHP file (`public/arcade/api/index.php`) and one MySQL database. It keeps th
 
 The password belongs in that file and nowhere else: not in this repository, not in the website folder.
 
+## The address
+
+The game lives at `https://cat.coderama.online/`. The folder `moved/` holds the two files that stand at every older address (เวรแมว.coderama.online, เวรแมว.prawees.com): a page that carries the player's save to the new address, and a 301 for everything else, with `api/` still answering for tabs that were open at the time. Moving again: change `WM.SITE` in `js/ui.js`, the head of `index.html`, the list of old addresses in its `#carry=` script, and both files in `moved/`.
+
 ## Looking after it
 
 Everything can be seen and changed in phpMyAdmin (hPanel, Databases).

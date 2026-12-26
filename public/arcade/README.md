@@ -4,7 +4,7 @@
 
 Short Thai medical games with cats, forked from Code Rama's art and sense of humour. Each round takes about a minute and ends with a picture worth posting.
 
-**Play it:** [เวรแมว.coderama.online](https://xn--y3cdlc5ji.coderama.online/), or double-click `index.html`. That is the whole install. No build, no login, no API key. The boards, duels and staff cards need the small server described below. Without it every game still plays, and the boards say where the real ones are.
+**Play it:** [cat.coderama.online](https://cat.coderama.online/), or double-click `index.html`. That is the whole install. No build, no login, no API key. The boards, duels and staff cards need the small server described below. Without it every game still plays, and the boards say where the real ones are.
 Inside the main app it is served at `/arcade/index.html`.
 
 | | You do | It takes | What people post |

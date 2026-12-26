@@ -7,12 +7,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1a1c2c">
 <meta name="description" content="อยู่เวรดึกกับแมวกันเถอะ เกมแมวสั้นๆ ของ นศพ. consult ให้ถูกแผนก อ่านลายมือหมอให้ออก แล้วมาดูว่าคุณเป็นแมวแผนกไหน เล่นฟรี ไม่ต้องโหลด">
-<link rel="canonical" href="https://xn--y3cdlc5ji.coderama.online/">
+<link rel="canonical" href="https://cat.coderama.online/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="เวรแมว by Code Rama">
 <meta property="og:description" content="อยู่เวรดึกกับแมวกันเถอะ">
-<meta property="og:url" content="https://xn--y3cdlc5ji.coderama.online/">
-<meta property="og:image" content="https://xn--y3cdlc5ji.coderama.online/og.png?v=4">
+<meta property="og:url" content="https://cat.coderama.online/">
+<meta property="og:image" content="https://cat.coderama.online/og.png?v=4">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -44,11 +44,11 @@
 <div id="load"><img src="icon.png?v=2" alt=""><b>กำลังปลุกแมว</b><button hidden onclick="location.reload()">ลองใหม่</button></div>
 <noscript><style>#load { display: none; }</style>เกมนี้ต้องเปิด JavaScript ก่อนนะ</noscript>
 <script>
-/* save carried from the old address (เวรแมว.prawees.com) in #carry=; merged before the game reads it. Anybody can write such a link, so it only counts
-   when the old address is the page that sent us here */
+/* save carried from an old address (เวรแมว.coderama.online, เวรแมว.prawees.com) in #carry=; merged before the game reads it. Anybody can write such a link,
+   so it only counts when an old address is the page that sent us here */
 (function () {
   var m = location.hash.match(/^#carry=([A-Za-z0-9_-]*)(?:&(.*))?$/); if (!m) return;
-  if (/^https:\/\/xn--y3cdlc5ji\.prawees\.com(\/|$)/.test(document.referrer)) try {
+  if (/^https:\/\/xn--y3cdlc5ji\.(coderama\.online|prawees\.com)(\/|$)/.test(document.referrer)) try {
     var b64 = m[1].replace(/-/g, '+').replace(/_/g, '/'); while (b64.length % 4) b64 += '=';
     var t = atob(b64), u = new Uint8Array(t.length); for (var i = 0; i < t.length; i++) u[i] = t.charCodeAt(i);
     var got = JSON.parse(new TextDecoder().decode(u)), have = {};

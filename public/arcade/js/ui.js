@@ -25,8 +25,8 @@ WM.next = () => { const s = 86400 - Math.floor((WM.now() + 7 * 36e5) / 1000) % 8
 /** nights in a row with at least one finished game ('any'), or with this one. A shift counts for the day it began, so finishing after midnight does not break the chain */
 WM.streak = k => { const s = WM.save.get('st_' + k, { d: 0, n: 0 }), d = WM.day(); return s.d >= d - 1 ? s.n : 0; };
 WM.played = (g, d = WM.day()) => { for (const k of [g, 'any']) { const s = WM.save.get('st_' + k, { d: 0, n: 0 }); if (d > s.d) WM.save.set('st_' + k, { d, n: s.d === d - 1 ? s.n + 1 : 1 }); } };
-/** where the game lives. `url` is the same address in the ASCII spelling, because many chat apps do not turn Thai letters into a link */
-WM.SITE = { name: 'เวรแมว.coderama.online', url: 'https://xn--y3cdlc5ji.coderama.online/' };
+/** where the game lives. Plain letters on purpose: many apps break an address with Thai letters in it */
+WM.SITE = { name: 'cat.coderama.online', url: 'https://cat.coderama.online/' };
 /** link to one game: WM.link('yon') */
 WM.link = h => WM.SITE.url + (h ? '#' + h : '');
 WM.say = t => { const l = document.getElementById('live'); if (l && l.textContent !== t) l.textContent = t; };

@@ -75,7 +75,7 @@ const answer = async () => { for (let i = 0; i < 12; i++) { const L = S.get('ans
 
 /* ---------- everything that is due, one thing after the other ---------- */
 const hello = async force => {
-  if (!force && N.hi && Date.now() - N.hi.at < 40000) return; const a = await post('hi'); a.at = Date.now(); const off = a.now * 1000 - Date.now(); WM.skew = Math.abs(off) > 9e4 ? off : 0;   // a phone with a wrong clock still plays the right night
+  if (!force && N.hi && Date.now() - N.hi.at < 40000) return; const a = await post('hi'); if (!(a.now > 0)) throw bad('net'); a.at = Date.now(); const off = a.now * 1000 - Date.now(); WM.skew = Math.abs(off) > 9e4 ? off : 0;   // a phone with a wrong clock still plays the right night
   N.hi = a; const m = mine(); if (a.me && m && m.id === a.me.id) { const k = (a.me.pals || 0) - (m.pals || 0); if (k > 0 && N.friend) N.friend(k, !m.pals, m.look); if (a.me.fish > (m.fish || 0) && N.won) N.won(m.fish || 0, a.me.fish); } if (a.me) learn(a.me); else if (m && m.id) forget(); nameless(m && m.name); if (a.news && a.news.length && N.news) N.news(a.news);
 };
 /* a card without a name is on no board, so its cat asks for one. That it never had a name is said once a visit, and not to somebody who is at it.
