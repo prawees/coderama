@@ -65,7 +65,7 @@ const reading = duel => {
     for (let j = 0; j < 26; j++) q.rect(2 + Math.round(j * .82), 33 - j, 4, 1, j < 3 ? '#c9d2e6' : j < 22 ? (j < 6 ? '#26315f' : '#4a6fd6') : '#26315f'); for (let j = 6; j < 21; j++) q.rect(3 + Math.round(j * .82), 33 - j, 1, 1, '#9db4f5'); q.rect(1, 34, 2, 1, '#1c2f86').outline();
     q.put(P().blob(24, 16, 8.6, 8.4, f, 2.3).shade(f, d, null, 2).outline()); for (const [x, y] of [[16.5, 9.5], [14.5, 15.5], [16.5, 21.5]]) q.put(P().blob(x, y, 4.4, 3.4, f, 2.1).shade(f, d, null, 1).outline()); return q.canvas(); })());
   const hand = (c, tip, coat, a) => {
-    const d = v => Math.round(v * G.S) / G.S, x = d(tip[0] - 2 + (1 - a) * 90), y = d(tip[1] - 34 + (1 - a) * 20), R = (X, Y, w, h, k) => { c.fillStyle = k; c.fillRect(X, Y, w, h); }; if (x > G.W) return;
+    const d = v => Math.round(v * G.S) / G.S, x = d(tip[0] - 2 + (1 - a) * Math.max(90, G.W - tip[0] + 9)), y = d(tip[1] - 34 + (1 - a) * 20), R = (X, Y, w, h, k) => { c.fillStyle = k; c.fillRect(X, Y, w, h); }; if (x > G.W) return;
     R(x + 29, y + 5, G.W, 22, K); R(x + 30, y + 6, G.W, 20, '#f7f9ff'); R(x + 30, y + 21, G.W, 5, '#cdd6e8'); R(x + 33, y + 6, 1, 20, '#8d99b8'); c.imageSmoothingEnabled = false; c.drawImage(paw(coat), x, y);
   };
   const area = p => { const b = p.h - 21, nh = Math.round(b * .5); return { n: [p.x + 9, p.y + 23, p.w - 18, nh], s: [p.x + 26, p.y + 25 + nh, p.w - 52, b - nh - 14] }; };
