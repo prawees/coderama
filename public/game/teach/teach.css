@@ -121,6 +121,7 @@ button:disabled { color: var(--dim); cursor: default; }
 /* ---------- the class is playing ---------- */
 #hall { --s: clamp(15px, min(1.45vw, 2.58vh), 30px); --m: clamp(20px, min(2.1vw, 3.73vh), 44px); --l: clamp(30px, min(4vw, 7.1vh), 84px); --x: clamp(96px, min(15vw, 27vh), 280px); position: fixed; inset: 0; background: #fff; display: grid; grid-template-rows: minmax(0, 1fr) auto; font-size: var(--s); line-height: 1.5; overflow: hidden; }
 #hall .x { font-size: var(--x); line-height: .95; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -.01em; margin-left: -.05em; }
+#hall p.l { margin-bottom: .12em; }   /* room for the vowels that hang below a Thai line */
 #hall .body { display: grid; min-height: 0; }
 #hall .bar { display: flex; align-items: center; gap: 0 28px; border-top: 1px solid #000; padding: 12px 32px; }
 #hall .bar .go { margin-left: auto; min-width: 9em; text-align: center; }

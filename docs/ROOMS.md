@@ -92,7 +92,10 @@ their consent.
 ## Open
 
 - Nobody has run it with a real class yet: not on a real iPhone, not on hospital Wi-Fi, not on a projector. Phone and teacher's page were played through
-  in WebKitGTK, the engine of Safari, and in Chrome.
+  in WebKitGTK, the engine of Safari, and in Chrome. On coderama.online itself a class of ten pretend students went from the lobby to
+  the podium.
+- After the 296 people of the test the host's network also asked browsers it did not know to prove that they are not robots, for some time that day.
+  If a hospital ever meets that page, solving it once lets the phone in.
 - The seizing set has the five diagnoses that a neurology teacher at Ramathibodi teaches. The patients and the wording are ours, and she has not seen
   them.
 - Doses are for adults and follow the source named under each patient. Hospitals differ (which benzodiazepine, which antiseizure drug,
