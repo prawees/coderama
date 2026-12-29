@@ -116,7 +116,7 @@ G.wrap = (s, w, b, k = 1, most = 0) => {
     const held = new Set(), thai = /[ก-๙]/, latin = /[a-z]/i; for (const q of PAIR) for (let i = para.indexOf(q); i >= 0; i = para.indexOf(q, i + 1)) for (let j = 1; j < q.length; j++) held.add(i + j);
     let at = 0; const tear = T.map((t, j) => { const here = at; at += t.length; if (!j) return 0; const a = T[j - 1].trim() || T[j - 2] || '', z = t.trim() || T[j + 1] || '';
       /* spaces: a real pause costs nothing. Thai also puts them around numbers and English words, which is no pause */
-      if (sp(j)) return VALUE.test(z) ? .4 : /^\d/.test(z) ? LEAN.has(a) || /ละ$/.test(a) ? .7 : .2 : latin.test(a) && latin.test(z) ? .6 : latin.test(a) && thai.test(z) || thai.test(a) && latin.test(z) ? .3 : 0;
+      if (sp(j)) return /^(ค่ะ|คะ|ครับ|นะ|จ้ะ)/.test(z) ? .8 : VALUE.test(z) ? .4 : /^\d/.test(z) ? LEAN.has(a) || /ละ$/.test(a) ? .7 : .2 : latin.test(a) && latin.test(z) ? .6 : latin.test(a) && thai.test(z) || thai.test(a) && latin.test(z) ? .3 : 0;
       return held.has(here) ? .9 : LEAN.has(a) || TRAIL.test(z) || LAST.test(z) && (sp(j + 1) || TRAIL.test(T[j + 1])) ? .7 : .3; }); tear.push(0);
     const more = P => { const N = []; for (let i = 0; i < n; i++) { if (!P[i]) continue; for (let j = i + 1; j <= n; j++) { const q = G.tw(line(i, j), b); if (q > w && j > i + 1) break; const c = P[i].c + Math.pow(Math.max(0, w - q) / w, 2) + tear[j]; if (!N[j] || c < N[j].c) N[j] = { c, p: i, d: P[i].d + tear[j] }; } } return N; };
     const best = [[{ c: 0, p: -1, d: 0 }]]; let L = 0; while (!best[L][n] && L < 12) best[++L] = more(best[L - 1]);

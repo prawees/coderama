@@ -32,7 +32,9 @@ const A = CR.A = {
   duck(sec, to = .12) { if (ctx) { mus.gain.cancelScheduledValues(now()); mus.gain.setTargetAtTime(.62 * to, now(), .04); mus.gain.setTargetAtTime(.62, now() + sec, .25); } },
   /** what is playing, as a stream a recorder can take down */
   stream() { if (!ctx || !ctx.createMediaStreamDestination) return null; if (!tap) { tap = ctx.createMediaStreamDestination(); end.connect(tap); } return tap.stream; },
-  toggle() { A.on = !A.on; CR.save.set('snd', A.on); if (out) out.gain.setTargetAtTime(A.on ? .6 : 0, ctx.currentTime, .02); },
+  toggle() { A.on = !A.on; if (!A.hushed) CR.save.set('snd', A.on); if (out) out.gain.setTargetAtTime(A.on ? .6 : 0, ctx.currentTime, .02); },
+  /** forty phones in one classroom: silent until you ask for sound, and what you had before comes back when you leave */
+  quiet() { if (A.hushed) return; A.hushed = 1; if (A.on) A.toggle(); }, loud() { if (!A.hushed) return; A.hushed = 0; if (A.on !== CR.save.get('snd', true)) { A.on = CR.save.get('snd', true); if (out) out.gain.setTargetAtTime(A.on ? .6 : 0, ctx.currentTime, .02); } },
 };
 /** one tone: f = Hz, d = seconds, o = {y: wave, to: glide to, v: volume, w: wait, lp: low-pass Hz, lpTo, at: attack, det: a second voice this many cents off, bus, wet: how much echo} */
 const T = (f, d, o = {}) => {
@@ -63,6 +65,8 @@ const X = {
   shock: () => { N(.34, { f: 3600, to: 240, v: .9 }); T(88, .4, { y: 'sawtooth', to: 34, v: .6, lp: 900 }); T(1700, .1, { y: 'square', to: 200, v: .16 }); N(.9, { f: 900, to: 160, k: 'lowpass', v: .2, w: .05, wet: .8 }); },
   jab: () => { N(.06, { f: 6000, v: .3 }); T(1300, .06, { to: 500, v: .14 }); }, squirt: d => N(d || .4, { f: 4200, to: 2600, v: .14, q: 2 }), draw: () => N(.05, { f: 2600 + Math.random() * 900, v: .05, q: 3 }), glass: () => run([2637, 3520], .03, .09, { y: 'sine', v: .1 }),
   hiss: (d = 1.1) => N(d, { f: 5200, to: 1500, v: .5, q: .7, k: 'highpass' }), squeeze: (q = 1) => N(.5, { f: 480, to: 1300, v: .3 * q, at: .12 }), breath: (inn = 1) => N(.9, { f: inn ? 600 : 1500, to: inn ? 1700 : 480, v: .1, at: .25 }), wheeze: () => { T(620, .5, { y: 'triangle', to: 760, v: .035, vib: 60, vr: 9 }); N(.5, { f: 1800, v: .04, q: 6 }); },
+  /** what a stethoscope hears: rales everywhere, or a whistle on the way out */
+  crep: () => { N(.8, { f: 600, to: 1500, v: .06, at: .25 }); for (let i = 0; i < 26; i++) N(.012, { f: 900 + (i * 577 % 1500), v: .5, w: .1 + i * .027 + (i * 7 % 5) * .004, q: 2.5 }); }, whistle: () => { N(.5, { f: 700, to: 1500, v: .06, at: .2 }); for (const [f, w, v] of [[520, .5, .07], [780, .62, .045], [610, .8, .05]]) T(f, .8, { y: 'triangle', to: f * .86, v, w, at: .12, vib: 26, vr: 7, hold: 1, wet: .15 }); },
   water: (d = .2) => N(d, { f: 1500 + Math.random() * 900, v: .12, q: .8 }), splash: () => { N(.5, { f: 2600, to: 700, v: .4 }); T(500, .16, { y: 'sine', to: 180, v: .2 }); }, rip: () => { for (let i = 0; i < 9; i++) N(.03, { f: 2200 + i * 260, v: .24, w: i * .026, q: 2 }); }, twist: () => { N(.04, { f: 900, v: .3, q: 3 }); T(220, .04, { v: .06 }); }, click: () => { T(1900, .025, { v: .12 }); N(.02, { f: 7000, v: .12 }); }, scan: () => T(340, .1, { y: 'sine', v: .04, to: 380 }),
   /** a heart through a stethoscope, with enough middle in it for a phone's speaker */
   lub: (p = .7) => { T(150, .1, { y: 'sine', to: 58, v: .85 }); N(.05, { f: 420, k: 'lowpass', v: .55 }); T(205, .07, { y: 'sine', to: 84, v: .62, w: p * .36 }); N(.035, { f: 560, k: 'lowpass', v: .4, w: p * .36 }); },

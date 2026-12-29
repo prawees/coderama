@@ -239,4 +239,12 @@ CR.MCI = [
   { k: 'g', see: ['คนขับรถ', 'เดินได้ มือสั่น', 'เป็นห่วงผู้โดยสาร'], why: 'เดินได้ = เขียว แต่อย่าลืมกลับมาดู', look: look('3 recede grey', 'polo #ffffff', 'pants #2b2b40 #6b4129', '#2b2b40', { mus: 1, age: 'old' }), face: { eyes: 'half', mouth: 'frown', brow: 'worry' } },
 ];
 CR.ORDER = Object.keys(C);
+/* What a patient comes in with, and what it turns out to be, for those whose tag gives it away. The banner and the cards for friends show the first,
+   the second comes once they are saved */
+Object.entries({
+  anaph: ['ผื่นขึ้น หายใจไม่ออก', 'Anaphylaxis'], hypo: ['ซึม', 'Hypoglycemia'], status: ['ชักไม่หยุด', 'Status epilepticus'], svt: ['ใจสั่น', 'SVT'], ade: ['ใจสั่นไม่หาย', 'SVT'], stemi: ['เจ็บหน้าอก', 'Inferior STEMI'], asthma: ['หอบ', 'Severe asthma'], tpx: ['รถล้ม หายใจไม่ออก', 'Tension pneumothorax'],
+  brady: ['หน้ามืด', 'Complete heart block'], hyperk: ['ขาดฟอกไต', 'Hyperkalemia'], dengue: ['ไข้ 5 วัน', 'Dengue shock'], retent: ['ฉี่ไม่ออก', 'Urinary retention'], op: ['ล้มกลางไร่', 'Organophosphate'], viper: ['งูกัด', 'พิษงูแมวเซา'], newborn: ['เด็กไม่ร้อง', 'Birth asphyxia'], pph: ['เลือดไม่หยุด', 'Postpartum hemorrhage'],
+  pelvis: ['รถล้ม ซีดมาก', 'Pelvic fracture'], meth: ['ตาพร่า', 'Methanol poisoning'], co: ['ปลุกไม่ตื่น', 'CO poisoning'], ectopic: ['ปวดท้องน้อย', 'Ruptured ectopic'], filler: ['ผิวซีด ปวดมาก', 'Vascular occlusion'], opioid: ['ปลุกไม่ตื่น', 'Opioid overdose'], eclamp: ['ชักในลิฟต์', 'Eclampsia'], torsion: ['ปวดไข่', 'Testicular torsion'],
+  tampon: ['BP ตก', 'Cardiac tamponade'], vt: ['ใจเต้นเร็ว ซึม', 'VT มี pulse'], dka: ['หายใจหอบลึก', 'DKA'], sepsis: ['ไข้ ซึมลง', 'Septic shock'],
+}).forEach(([id, [cc, dx]]) => { CR.CASE[id].cc = cc; CR.CASE[id].dx = dx; });
 })();

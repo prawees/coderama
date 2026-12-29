@@ -19,6 +19,9 @@ ErrorDocument 404 /404.html
   RewriteCond %{QUERY_STRING} ^v=[0-9a-f]+$
   RewriteRule \.(js|css|jpg)$ - [E=KEEP:1]
 
+  # coderama.online/1234: a live room, for whoever cannot scan the code (room.php, game/js/room.js)
+  RewriteRule ^([0-9]{4})/?$ /?room=$1 [R=302,L]
+
   # /hub/ -> /hub, so every page has one address
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteRule ^(.+)/$ /$1 [R=301,L]
