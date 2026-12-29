@@ -79,6 +79,8 @@ their consent.
 - `dxsoak.js` (needs `serve.js`) plays all 30 carefully, by guessing, harmfully and not at all, and prints the points.
 - `class.js` (needs the PHP host) a teacher, three phones and twenty bots play a whole class: points equal on both sides, a phone closed in the
   middle, net gone, a double click, more patients, a name taken off the board. `B=` for another address.
+- `crowd.js 100 20` a hundred people for twenty seconds: how long the server takes to answer. `B=https://coderama.online` for the real one, and not while a
+  class is on.
 - `bots.js` students without a browser, `load.js` the data without a browser.
 
 ## Open
