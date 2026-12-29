@@ -32,6 +32,9 @@ function size($f) { $n = @filesize($f); return $n ?: 0; }
 function wipe($d) { foreach (@scandir($d) ?: [] as $f) if ($f !== '.' && $f !== '..') @unlink("$d/$f"); @rmdir($d); }
 /** letters, marks, digits, spaces and a few signs, 16 of them. The same as CR.cleanName in js/ui.js */
 function name($s, $n = 16) { $s = preg_replace('/[^\p{L}\p{M}\p{N} ._\'-]/u', '', (string) $s); $s = trim(preg_replace('/\s+/u', ' ', $s ?? '')); return implode('', array_slice(preg_split('//u', $s, -1, PREG_SPLIT_NO_EMPTY) ?: [], 0, $n)); }
+/** how long a phone waits before it asks again. A class on hospital Wi-Fi is one address to the world, and the host shuts an address out that asks
+    too much (it did so at 300 people a second), so a room never asks more than about 45 times a second, however many are in it */
+function pace($j) { return max(1200, (int) round($j * 22)); }
 function id($s) { return is_string($s) && preg_match('/^[a-z0-9_]{2,12}$/', $s) ? $s : null; }
 /** at most $n of these an hour from one address. Only a hash of the address is kept, for that hour */
 function often($what, $n) {
@@ -64,7 +67,8 @@ $r = (string) ($q['r'] ?? ''); if (!preg_match('/^[0-9]{4}$/', $r)) no('room', 4
 
 /* a phone asks this all the time, so it touches as little as it can: one small file, two sizes */
 if ($do === 'poll') {
-  $j = size("$d/joined"); $o = ['v' => $pub['v'], 'now' => now(), 'j' => $j, 'd' => size("$d/d{$pub['k']}"), 'w' => $j > 150 ? 2600 : ($j > 70 ? 1700 : 1000)];
+  $j = size("$d/joined"); $o = ['v' => $pub['v'], 'now' => now(), 'j' => $j, 'd' => size("$d/d{$pub['k']}"), 'w' => pace($j)];
+  if (($q['h'] ?? '') === '1' && $pub['ph'] === 'lobby') { $m = get("$d/room.json"); $p = (string) ($q['p'] ?? ''); if ($m && hash_equals(substr(hash_hmac('sha256', $p, $m['secret']), 0, 20), (string) ($q['t'] ?? '')) && size("$d/log.jsonl") < MAX_LOG) add("$d/log.jsonl", json_encode(['e' => 'hop', 'p' => $p]) . "\n"); }
   if ((int) ($q['v'] ?? 0) !== $pub['v']) { $o['s'] = $pub; $p = (string) ($q['p'] ?? ''); if ($p !== '' && ($pub['ph'] === 'rank' || $pub['ph'] === 'end' || $pub['ph'] === 'show')) { $m = get("$d/rank.json"); if (isset($m[$p])) $o['me'] = $m[$p]; } } say($o);
 }
 $room = get("$d/room.json"); if (!$room) no('room', 404); $tok = fn($p) => substr(hash_hmac('sha256', (string) $p, $room['secret']), 0, 20);
@@ -77,10 +81,9 @@ if ($do === 'join' && $post) {
   $N[$p] = $n; ftruncate($f, 0); rewind($f); fwrite($f, json_encode($N, JSON_UNESCAPED_UNICODE)); fflush($f); if (!$old) add("$d/joined", '.'); fclose($f); $log(['e' => 'join', 'p' => $p, 'n' => $n, 'me' => $me, 't' => now()]); say(['p' => $p, 't' => $tok($p), 'n' => $n, 's' => $pub, 'now' => now()]);
 }
 if ($do === 'send' && $post) {
-  $p = (string) ($in['p'] ?? ''); if (!hash_equals($tok($p), (string) ($in['t'] ?? '')) || in_array($p, $pub['out'], true)) no('who', 403); $k = (int) ($in['k'] ?? -1); if ($k !== $pub['k'] || !in_array($pub['ph'], ['play', 'look'], true)) no('late', 409);
+  $p = (string) ($in['p'] ?? ''); if (!hash_equals($tok($p), (string) ($in['t'] ?? '')) || in_array($p, $pub['out'], true)) no('who', 403); $k = (int) ($in['k'] ?? -1); if ($k !== $pub['k'] || !(in_array($pub['ph'], ['play', 'look'], true) || $pub['ph'] === 'show' && now() - $pub['end'] < 15000)) no('late', 409);
   $x = $in['x'] ?? null; if (!is_array($x) || strlen(json_encode($x)) > 6000) no('what'); $f = @fopen("$d/a$k-" . preg_replace('/[^a-z0-9]/', '', $p), 'x'); if ($f) { fclose($f); $log(['e' => 'ans', 'p' => $p, 'k' => $k, 't' => now() - ($pub['t0'] ?? now()), 'x' => $x]); add("$d/d$k", '.'); } say(['ok' => 1, 'now' => now()]);
 }
-if ($do === 'hop' && $post) { $p = (string) ($in['p'] ?? ''); if ($pub['ph'] === 'lobby' && hash_equals($tok($p), (string) ($in['t'] ?? ''))) $log(['e' => 'hop', 'p' => $p, 'x' => (int) ($in['x'] ?? 0) % 8]); say(['ok' => 1]); }
 
 /* ---------- the teacher ---------- */
 if (!hash_equals($room['key'], hash('sha256', (string) ($q['key'] ?? '')))) no('key', 403);
@@ -88,7 +91,7 @@ if ($do === 'log') { $at = max(0, (int) ($q['at'] ?? 0)); $s = (string) @file_ge
 $f = fopen("$d/lock", 'c'); flock($f, LOCK_EX); $pub = get("$d/pub.json"); $room = get("$d/room.json"); $pub['v']++;
 if ($do === 'go' && $post) {
   $ph = $in['ph'] ?? ''; if (!in_array($ph, ['lobby', 'play', 'look', 'show', 'rank', 'end'], true)) no('ph'); $k = (int) ($in['k'] ?? $pub['k']); if ($k < 0 || $k >= count($room['ids'])) no('k'); if (isset($in['rank']) && is_array($in['rank'])) put("$d/rank.json", $in['rank']);
-  $pub['ph'] = $ph; $pub['k'] = $k; $pub['id'] = $room['ids'][$k]; if ($ph === 'play') { $pub['secs'] = max(30, min(600, (int) ($in['secs'] ?? $room['secs']))); $pub['t0'] = now() + 4000; $pub['end'] = $pub['t0'] + $pub['secs'] * 1000; }
+  $pub['ph'] = $ph; $pub['k'] = $k; $pub['id'] = $room['ids'][$k]; if ($ph === 'play') { $pub['secs'] = max(30, min(600, (int) ($in['secs'] ?? $room['secs']))); $pub['t0'] = now() + max(4000, (int) (pace(size("$d/joined")) * 1.2) + 1200); $pub['end'] = $pub['t0'] + $pub['secs'] * 1000; }
   $log(['e' => 'go', 'ph' => $ph, 'k' => $k, 'secs' => $pub['secs']]);
   if ($ph === 'end' && is_array($in['stat'] ?? null) && !is_file("$d/told")) { touch("$d/told"); $c = []; foreach (array_slice($in['stat'], 0, 20) as $s) if (id($s['id'] ?? '')) { $first = []; foreach (array_slice((array) ($s['f'] ?? []), 0, 12, true) as $a => $b) if (id((string) $a)) $first[$a] = (int) $b; $c[] = ['id' => $s['id'], 'n' => (int) ($s['n'] ?? 0), 'avg' => (int) ($s['avg'] ?? 0), 'f' => $first]; } add(root() . '/stats.jsonl', json_encode(['d' => gmdate('Y-m-d'), 'n' => size("$d/joined"), 'c' => $c]) . "\n"); }
 } elseif ($do === 'more' && $post) { if ($pub['ph'] !== 'play') no('ph', 409); $s = max(0, min(300, (int) ($in['secs'] ?? 30))); $pub['secs'] += $s; $pub['end'] += $s * 1000; $log(['e' => 'go', 'ph' => 'play', 'k' => $pub['k'], 'secs' => $pub['secs']]); }

@@ -56,9 +56,15 @@ builds everything again from the room's log. The key of the room is in that brow
 One PHP file, no database, no accounts. Everything is in `~/coderama-rooms` on the host, outside the web space and outside the
 folder that a deploy replaces. The comment at the top of `room.php` lists the files.
 
-- A room holds up to 300 people and is deleted a day after it was made, names included. Nobody is asked for a real name.
+- A room takes up to 300 people and is deleted a day after it was made, names included. Nobody is asked for a real name.
 - What stays is `stats.jsonl`: per class and patient how many played, the average and what they gave first. No names, no addresses.
-- Phones ask every 1.0 seconds, every 1.7 above 70 people, every 2.6 above 150. A room costs one small file read per question.
+- **Not too many questions.** A class on hospital Wi-Fi is one address to the world, and the host's network shuts an address out for some
+  minutes (403 for the whole site) when it asks too much. On 29 December 120 people behind one address were fine at about 70 questions a
+  second, 296 at once were shut out. So `pace()` in `room.php` keeps a whole room under about 45 a second: every 1.2 seconds up to 55 people,
+  2.6 at 120, 6.6 at 300, half as often while a phone is busy with the patient. The countdown before a patient grows with it, so that everybody
+  has heard before it ends. A hop travels with the next question instead of asking on its own.
+- For the same reason the packed site has one script and one stylesheet per page (`scripts/stamp-game.mjs`): a phone asks for 6 things, not 31.
+- When it happens anyway the phone says เน็ตนี้แน่น ปิด Wi-Fi ใช้เน็ตมือถือ and waits longer and longer between questions. The answer is not lost.
 - `end` and `t0` are on the server's clock and every answer says what time it is there, so a phone with a wrong clock still stops with
   the others.
 
@@ -79,13 +85,14 @@ their consent.
 - `dxsoak.js` (needs `serve.js`) plays all 30 carefully, by guessing, harmfully and not at all, and prints the points.
 - `class.js` (needs the PHP host) a teacher, three phones and twenty bots play a whole class: points equal on both sides, a phone closed in the
   middle, net gone, a double click, more patients, a name taken off the board. `B=` for another address.
-- `crowd.js 100 20` a hundred people for twenty seconds: how long the server takes to answer. `B=https://coderama.online` for the real one, and not while a
-  class is on.
+- `crowd.js 100 20` a hundred people for twenty seconds: how long the server takes to answer. Only against your own machine: on the real address a
+  big crowd gets the sender shut out.
 - `bots.js` students without a browser, `load.js` the data without a browser.
 
 ## Open
 
-- Nobody has run it with a real class yet: not on a real iPhone, not on hospital Wi-Fi, not on a projector.
+- Nobody has run it with a real class yet: not on a real iPhone, not on hospital Wi-Fi, not on a projector. Phone and teacher's page were played through
+  in WebKitGTK, the engine of Safari, and in Chrome.
 - The seizing set has the five diagnoses that a neurology teacher at Ramathibodi teaches. The patients and the wording are ours, and she has not seen
   them.
 - Doses are for adults and follow the source named under each patient. Hospitals differ (which benzodiazepine, which antiseizure drug,

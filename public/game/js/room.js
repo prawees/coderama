@@ -3,15 +3,16 @@
    a wrong clock starts and stops with the others. A phone that was closed or lost the net carries on where the class is. */
 (() => {
 const { K } = CR, G = CR.G, C = G.C, cl = G.cl, sv = CR.save, S = () => CR.A.sfx, INK = '#171a3a';
-const R = CR.room = { on: false, r: '', p: '', t: '', n: '', me: null, s: null, v: 0, j: 0, d: 0, row: null, got: {}, bad: 0, off: 0 };
-let best = 1e9, timer = 0, view = '', since = 0, pads = '', wrong = 0, busy = false, hop = 0, lastHop = 0, scroll = 0, most = 0, drag = null, round = 0, awake = null, asked = 0;
+const R = CR.room = { on: false, r: '', p: '', t: '', n: '', me: null, s: null, v: 0, j: 0, d: 0, row: null, got: {}, bad: 0, jam: false, w: 1200, off: 0 };
+let best = 1e9, timer = 0, view = '', since = 0, pads = '', wrong = 0, busy = false, hop = 0, want = 0, asking = 0, scroll = 0, most = 0, drag = null, round = 0, awake = null, asked = 0;
 R.now = () => Date.now() + R.off;
+const JAM = 'เน็ตนี้แน่น ลองใช้เน็ตมือถือ';   // the host has shut this network's address out for a while: too many people behind it asked at once
 
 /* ---------- talking to the room ---------- */
 const call = async (o, get) => {
   const t = Date.now(), ab = new AbortController(), stop = setTimeout(() => ab.abort(), 7000);
   try {
-    const q = await (get ? fetch('/room.php?' + new URLSearchParams(o), { cache: 'no-store', signal: ab.signal }) : fetch('/room.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o), signal: ab.signal })), a = await q.json(), way = Date.now() - t;
+    const q = await (get ? fetch('/room.php?' + new URLSearchParams(o), { cache: 'no-store', signal: ab.signal }) : fetch('/room.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o), signal: ab.signal })), tx = await q.text(), way = Date.now() - t; let a; try { a = JSON.parse(tx); } catch (_) { throw Object.assign(new Error('no answer'), { code: [403, 429, 503, 508].includes(q.status) ? 'jam' : 'net' }); }
     /* the answer with the shortest way tells the server's clock best */
     if (a.now && way <= best * 1.2) { best = Math.min(best, way); R.off = a.now + way / 2 - Date.now(); } if (a.err) throw Object.assign(new Error(a.err), { code: a.err }); return a;
   } finally { clearTimeout(stop); }
@@ -19,17 +20,17 @@ const call = async (o, get) => {
 CR.roomCall = call;
 const keep = () => sv.set('room', R.on ? { r: R.r, p: R.p, t: R.t, n: R.n, me: R.me, got: R.got, at: Date.now() } : null);
 const tick = async () => {
-  clearTimeout(timer); if (!R.on) return; let wait = 1000; const mine = R.r;
-  try { const a = await call({ a: 'poll', r: R.r, v: R.v, p: R.p }, 1); if (!R.on || mine !== R.r) return; if (R.bad > 2) wait = 200; R.bad = 0; R.j = a.j; R.d = a.d; wait = a.w || 1000; if (a.s) { R.v = a.v; R.s = a.s; if (a.me) R.row = a.me; if ((a.s.out || []).includes(R.p)) { out('อาจารย์ขอให้เปลี่ยนชื่อ'); return; } follow(); } }
-  catch (e) { if (e.code === 'room') return gone(); R.bad++; wait = Math.min(4000, 700 * R.bad); }
-  if (playing()) wait = Math.max(wait, 1800); timer = setTimeout(tick, wait * (.85 + Math.random() * .3));
+  clearTimeout(timer); if (!R.on) return; let wait = R.w; const mine = R.r, h = want && R.s && R.s.ph === 'lobby' ? { h: 1, t: R.t } : {}; asking = Date.now(); want = 0;
+  try { const a = await call(Object.assign({ a: 'poll', r: R.r, v: R.v, p: R.p }, h), 1); if (!R.on || mine !== R.r) return; if (R.bad > 2) wait = 200; R.bad = 0; R.jam = false; R.j = a.j; R.d = a.d; wait = R.w = a.w || 1200; if (a.s) { R.v = a.v; R.s = a.s; if (a.me) R.row = a.me; if ((a.s.out || []).includes(R.p)) { out('อาจารย์ขอให้เปลี่ยนชื่อ'); return; } follow(); } }
+  catch (e) { if (e.code === 'room') return gone(); R.bad++; R.jam = e.code === 'jam'; wait = R.jam ? Math.min(20000, 3000 * 1.5 ** R.bad) : Math.min(4000, 700 * R.bad); }
+  if (playing() && R.s && R.s.end - R.now() > 9000) wait = Math.max(wait * 2, 3000);   /* whoever is busy with the patient only has to hear about more time, or that it is over */ timer = setTimeout(tick, wait * (.85 + Math.random() * .3));
 };
 document.addEventListener('visibilitychange', () => { if (!document.hidden && R.on) { best *= 1.5; tick(); stay(); } }); addEventListener('online', () => { if (R.on) tick(); });
 /** the screen stays on while the class is waiting */
 const stay = async () => { try { if (navigator.wakeLock && (!awake || awake.released)) awake = await navigator.wakeLock.request('screen'); } catch (_) {} };
 const gone = () => { R.on = false; keep(); go('gone'); }, out = why => { R.p = R.t = ''; R.v = 0; R.on = false; R.got = {}; keep(); go('door'); R.why = why; };
 /** answers go out one after the other, so that a whole class does not knock in the same instant, and again until one arrives */
-const hand = (k, x, late) => { const r = R.r; let n = 0; R.got[k] = Object.assign({ sent: 0 }, x); keep(); const send = async () => { if (!R.on || r !== R.r) return; try { await call({ a: 'send', r: R.r, p: R.p, t: R.t, k, x }); R.got[k].sent = 1; keep(); } catch (e) { if (['late', 'who', 'room', 'what'].includes(e.code) || ++n > 14) return; setTimeout(send, 500 + n * 400); } }; setTimeout(send, late ? Math.random() * 1100 : 0); };
+const hand = (k, x, late) => { const r = R.r; let n = 0; R.got[k] = Object.assign({ sent: 0 }, x); keep(); const send = async () => { if (!R.on || r !== R.r) return; try { await call({ a: 'send', r: R.r, p: R.p, t: R.t, k, x }); R.got[k].sent = 1; keep(); } catch (e) { if (['late', 'who', 'room', 'what'].includes(e.code) || ++n > 14) return; setTimeout(send, (500 + n * 400) * (e.code === 'jam' ? 6 : 1)); } }; setTimeout(send, late ? Math.random() * Math.max(1100, R.j * 15) : 0); };
 
 /* ---------- which page the phone is on ---------- */
 const go = v => { view = v; since = G.t; scroll = 0; if (G.name !== 'room') CR.go('room', { keep: 1 }, 'cut'); }, playing = () => G.name !== 'room' && G.scene && G.scene.stay;
@@ -40,7 +41,7 @@ const follow = () => {
 };
 /** the patient of this round, for as long as the wall clock allows */
 const play = () => {
-  const s = R.s, k = s.k, own = { left: () => (R.s.end - R.now()) / 1000, get secs() { return R.s.secs; }, k, n: s.n }, home = () => { go('wait'); if (R.s && R.s.ph !== 'play') follow(); }; round = k + 1; stay(); if (own.left() < 5) return go('wait');
+  const s = R.s, k = s.k, own = { left: () => (R.s.end - R.now()) / 1000, get secs() { return R.s.secs; }, k, n: s.n }, home = () => { go('wait'); if (R.s && R.s.ph !== 'play') follow(); clearTimeout(timer); timer = setTimeout(tick, R.w * (.5 + Math.random() * .5)); }; round = k + 1; stay(); if (own.left() < 5) return go('wait');
   if (CR.DX[s.id]) CR.go('dx', { id: s.id, room: own, done: res => { hand(k, res.raw, own.left() <= .5); home(); } }, 'cut');
   else if (CR.CASE[s.id]) CR.go('run', { list: [s.id], mode: 'one', room: own, done: q => { hand(k, { S: q.log, u: Math.round(Math.min(own.secs, own.secs - own.left())), d: q.stars.some(v => v) ? 1 : 0 }, own.left() <= .5); home(); } }, 'cut'); else go('wait');
 };
@@ -55,15 +56,17 @@ CR.roomClock = q => { const t = Math.max(0, Math.ceil(q.left())); if (q.n > 1) G
 const enter = async () => {
   if (busy) return; if (!R.n) return CR.askName((sv.get('me', null) || {}).n || '', n => { if (n) { R.n = n; enter(); } }); busy = true; stay();
   try { const a = await call({ a: 'join', r: R.r, n: R.n, me: CR.packMe(R.me).split('.')[1], p: R.p, t: R.t }); Object.assign(R, { on: true, p: a.p, t: a.t, n: a.n, s: a.s, v: a.s.v, why: '', bad: 0 }); keep(); S().stamp(); G.kick(4); view = ''; follow(); tick(); history.pushState(null, '', '#' + G.name); }   // so that a swipe from the edge stays in the class
-  catch (e) { S().no(); R.why = { room: 'ไม่เจอห้องนี้แล้ว', full: 'ห้องเต็มแล้ว', over: 'ห้องนี้จบไปแล้ว' }[e.code] || 'เน็ตไม่ถึง ลองอีกที'; } busy = false;
+  catch (e) { S().no(); R.why = { room: 'ไม่เจอห้องนี้แล้ว', full: 'ห้องเต็มแล้ว', over: 'ห้องนี้จบไปแล้ว' }[e.code] || (e.code === 'jam' ? JAM : 'เน็ตไม่ถึง ลองอีกที'); } busy = false;
 };
-const knock = async code => { if (busy) return; busy = true; try { await call({ a: 'poll', r: code, v: 0 }, 1); R.r = code; R.got = {}; R.row = null; go('door'); S().ok(3); } catch (e) { wrong = G.t; S().no(); R.why = e.code === 'room' ? 'ไม่เจอห้องนี้ ดูเลขอีกที' : 'เน็ตไม่ถึง ลองอีกที'; pads = ''; } busy = false; };
+const knock = async code => { if (busy) return; busy = true; try { await call({ a: 'poll', r: code, v: 0 }, 1); R.r = code; R.got = {}; R.row = null; go('door'); S().ok(3); } catch (e) { wrong = G.t; S().no(); R.why = e.code === 'room' ? 'ไม่เจอห้องนี้ ดูเลขอีกที' : e.code === 'jam' ? JAM : 'เน็ตไม่ถึง ลองอีกที'; pads = ''; } busy = false; };
 const leave = () => { R.on = false; clearTimeout(timer); keep(); CR.A.loud(); view = ''; try { history.replaceState(null, '', location.pathname + location.hash); } catch (_) {} CR.go('title'); };
 
 /* ---------- drawing ---------- */
 const HOW = [['torch', 'แตะป้ายรอบตัวคนไข้ เพื่อตรวจ'], ['labs', 'ส่งตรวจไว้ก่อน ผลค่อยๆ ออก'], ['atr', 'รักษาถูกตามลำดับ ได้คะแนนมากสุด'], ['wait', 'เดาเร็ว ไม่ชนะคนที่ตรวจครบ']];
 const look = () => CR.lookOf(R.me), big = (x, y, k, face, pose, up = 0) => { CR.shadow(x, y + 90 * k, 26 * k); CR.doll(G.g, look(), { face: Object.assign({ eyes: G.t % 3.4 < .12 ? 'shut' : 'happy', mouth: 'smile', blush: 1 }, face) }, Object.assign({ aL: [.3, .2], aR: [.3, .2], b: G.wave(4) }, pose), x, y - up, k); };
-const bar = (t, home) => { const W = G.W; G.rect(0, 0, W, 25, INK); G.rect(0, 25, W, 1, K); if (home) G.ibtn('home', 'home', 5, 4, leave); G.txt(t, W / 2, 18, { al: 'c', b: true, c: C.gold }); G.muteBtn(W - 26, 4); if (R.bad > 2) CR.tag('เน็ตหลุด กำลังต่อใหม่', W / 2, 30, { al: 'c', bg: '#e8344e', hi: '#ff8a96', lo: '#a51f3c', c: '#fff', s: G.sm }); };
+const bar = (t, home) => { const W = G.W; G.rect(0, 0, W, 25, INK); G.rect(0, 25, W, 1, K); if (home) G.ibtn('home', 'home', 5, 4, leave); G.txt(t, W / 2, 18, { al: 'c', b: true, c: C.gold }); G.muteBtn(W - 26, 4); };
+/** one red line across the page, under the bar and over everything else */
+const alarm = t => { G.rect(0, 26, G.W, 18, '#e8344e'); G.rect(0, 44, G.W, 1, K); G.txt(t, G.W / 2, 39, { al: 'c', b: true, c: '#fff', s: G.sm }); };
 const foot = (h, fn) => { const y = G.H - h; G.rect(0, y, G.W, h + 9, INK); G.rect(0, y, G.W, 1, K); fn(y); };
 const quick = (c, raw, secs, x, y, w) => { const y0 = y, r = raw && CR.quickScore(c, raw, secs); c.steps.forEach((st, i) => { const q = r && r.steps[i], T = G.wrap(st.ok[1], w - 14, true, G.sm); G.txt(String(i + 1), x + 4, y + 10, { al: 'c', b: true, c: q ? q.ok ? '#8ff0a8' : '#ff8a96' : '#fff' }); G.lines(T, x + 14, y + 9, 12, { b: true, s: G.sm, c: '#fff' }); y += T.length * 12 + 2; if (q && q.pick > 0) { const n = st.no[q.pick - 1], L = G.wrap(`เลือก ${n[1]}: ${n[2]}`, w - 14, false, G.sm); G.lines(L, x + 14, y + 8, 12, { s: G.sm, c: '#ffb0b8' }); y += L.length * 12 + 2; } }); y += 14; G.txt('จำไว้', x, y, { b: true, c: C.gold }); y += 4; const L = G.wrap(c.tip, w, true, G.sm); G.lines(L, x, y + 9, 12, { b: true, s: G.sm, c: '#fff' }); y += L.length * 12 + 6; const F = G.wrap('อ้างอิง: ' + c.ref, w, false, G.sm); G.lines(F, x, y + 9, 12, { s: G.sm, c: '#7f8ad0' }); return y + F.length * 12 + 8 - y0; };
 const V = {
@@ -72,7 +75,7 @@ const V = {
     G.txt(R.why || '', W / 2, 114, { al: 'c', b: true, s: G.sm, c: '#ff9aa6' }); const y0 = 122, bw = (W - 28) / 3, bh = Math.min(44, (H - y0 - 16) / 4 - 7); ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'x'].forEach((n, i) => { if (!n) return; const x = 8 + (i % 3) * (bw + 6), y = y0 + Math.floor(i / 3) * (bh + 7); G.btn('n' + n, x, y, bw, bh, n === 'x' ? 'ลบ' : n, () => { R.why = ''; if (n === 'x') pads = pads.slice(0, -1); else if (pads.length < 4) { pads += n; if (pads.length === 4) knock(pads); } }, { skin: n === 'x' ? 'dark' : 'white', s: n === 'x' ? 1 : 1.67 }); });
   },
   door() {
-    const W = G.W, H = G.H, by = H - 122, hz = Math.round(H * .4), k = Math.min(1.3, (by - 84) / 118), y = by - 96 * k - 6; CR.front(hz); big(W / 2, y, k, { mouth: 'laugh' }, { aR: [2.3 + Math.sin(G.beat * Math.PI) * .2, .6] }, Math.sin(hop * 3.14) * 9); bar('ห้อง ' + R.r, 1); if (R.why) CR.tag(R.why, W / 2, 31, { al: 'c', bg: '#e8344e', hi: '#ff8a96', lo: '#a51f3c', c: '#fff', s: G.sm }); else CR.tag('นี่คุณ', W / 2, 31, { al: 'c', bg: '#fff' });
+    const W = G.W, H = G.H, by = H - 122, hz = Math.round(H * .4), k = Math.min(1.3, (by - 84) / 118), y = by - 96 * k - 6; CR.front(hz); big(W / 2, y, k, { mouth: 'laugh' }, { aR: [2.3 + Math.sin(G.beat * Math.PI) * .2, .6] }, Math.sin(hop * 3.14) * 9); bar('ห้อง ' + R.r, 1); if (R.why) alarm(R.why); else CR.tag('นี่คุณ', W / 2, 31, { al: 'c', bg: '#fff' });
     foot(122, y2 => { G.btn('name', 8, y2 + 8, W - 16, 28, R.n || 'แตะใส่ชื่อเล่น', () => CR.askName(R.n, n => { if (n) R.n = n; }), { skin: 'white', b: !!R.n }); G.btn('dice', 8, y2 + 45, 62, 28, 'สุ่มหน้า', () => { R.me = Object.assign(CR.anyMe(), { n: R.n }); hop = 1; S().pop(); }, { skin: 'gold', b: false }); G.btn('in', 76, y2 + 45, W - 84, 28, busy ? 'กำลังเข้า' : 'เข้าห้อง', enter, { main: true, pulse: true, skin: 'red' }); G.lines(['อาจารย์เห็นแค่ชื่อเล่นนี้กับคะแนน', 'ห้องถูกลบเองใน 24 ชั่วโมง'], W / 2, y2 + 92, 13, { al: 'c', s: G.sm, c: '#aab4e8' }); });
   },
   lobby() {
@@ -113,8 +116,8 @@ CR.scenes.room = arg => {
   CR.A.music('title', 2);
   return {
     title: 'ห้องเรียน', stay: true, timed: () => false, halt() {}, update(dt) { hop = Math.max(0, hop - dt * 1.9); if (view === 'count' && R.s && R.s.t0 <= R.now()) play(); },
-    draw() { if (view === 'back' || !V[view] || (!R.s && ['lobby', 'count', 'wait', 'look', 'show', 'rank', 'end'].includes(view))) { G.rect(0, 0, G.W, G.H, INK); bar('ห้อง ' + R.r, 1); G.txt('กำลังกลับเข้าห้อง', G.W / 2, G.H / 2, { al: 'c', b: true, c: '#fff' }); return; } V[view](); },
-    down(x, y) { drag = { y, off: scroll }; if (view === 'lobby' && y > 60 && y < G.H - 96) { hop = 1; S().tap(); G.puff(G.W / 2, G.H - 104, 5); if (Date.now() - lastHop > 900 && R.j < 90) { lastHop = Date.now(); call({ a: 'hop', r: R.r, p: R.p, t: R.t }).catch(() => {}); } } },
+    draw() { if (view === 'back' || !V[view] || (!R.s && ['lobby', 'count', 'wait', 'look', 'show', 'rank', 'end'].includes(view))) { G.rect(0, 0, G.W, G.H, INK); bar('ห้อง ' + R.r, 1); G.txt('กำลังกลับเข้าห้อง', G.W / 2, G.H / 2, { al: 'c', b: true, c: '#fff' }); return; } V[view](); if (R.on && (R.bad > 2 || R.jam)) alarm(R.jam ? 'เน็ตนี้แน่น ปิด Wi-Fi ใช้เน็ตมือถือ' : 'เน็ตหลุด กำลังต่อใหม่'); },
+    down(x, y) { drag = { y, off: scroll }; if (view === 'lobby' && y > 60 && y < G.H - 96) { hop = 1; S().tap(); G.puff(G.W / 2, G.H - 104, 5); /* the teacher's screen hears of it with the next question, which comes a little sooner for it */ want = 1; if (Date.now() - asking > R.w * .6) tick(); } },
     move(x, y) { if (drag && view === 'show') scroll = cl(drag.off + y - drag.y, most, 0); }, up() { drag = null; }, drop() { drag = null; },
     key(k) { if (view === 'code' && /^\d$/.test(k) && pads.length < 4) { pads += k; if (pads.length === 4) knock(pads); return true; } if (view === 'code' && k === 'Backspace') { pads = pads.slice(0, -1); return true; } return false; },
     get state() { return { view, R, scroll, since }; },
