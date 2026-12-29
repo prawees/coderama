@@ -11,7 +11,7 @@ Two games in one site, both for Thai medical students and their friends:
 
 Everything a player reads is Thai as spoken on a Thai ward (English drug, test and diagnosis names inside Thai sentences).
 
-Read first: `docs/SIREN.md` (the front page), `docs/HANDOFF.md` (where things stand and what is open), `docs/NEXT.md`
+Read first: `docs/SIREN.md` (the front page), `docs/ROOMS.md` (examine-first patients, live rooms, the teacher's page `/teach`), `docs/HANDOFF.md` (where things stand and what is open), `docs/NEXT.md`
 (feature notes by pass), `docs/WRITING.md` (voice rules for any Thai text).
 
 ## Branches
@@ -27,7 +27,7 @@ Read first: `docs/SIREN.md` (the front page), `docs/HANDOFF.md` (where things st
 ## Commands
 
 - `npm run dev` for local play at http://localhost:3000/clinic (the clinic's title; the walking part is `/hub`). For the siren
-  game: `node scripts/siren/serve.js`, http://localhost:8770.
+  game: `node scripts/siren/serve.js`, http://localhost:8770. Live rooms need PHP, see `docs/ROOMS.md`.
 - `npx tsc --noEmit` type check.
 - `npm run validate` checks every case graph, the review-name sex table, walks every story scene
   (31 days, 2 languages, 5 flag sets), and pushes all 51 cases through the designer round trip, and checks every board request and birthday can happen.

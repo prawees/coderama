@@ -4,6 +4,9 @@
 as you like. The red button is one emergency, about half a minute, and then you are home again. The older clinic with its
 31-day story is still here, unchanged, at `/clinic`, and its saves are untouched.
 
+Patients whose diagnosis you have to find yourself, live rooms for a class and the teacher's page `/teach` came on 29 December. They have
+their own notes: `docs/ROOMS.md`.
+
 Why: the first version of this page was only emergencies, one after another. It was fun but it was long, and it had lost what
 people liked about the old game: walking about, looking after a place, the 3D patient. So the calm part is home now, and the
 rush is something you choose.
@@ -50,7 +53,9 @@ Plain scripts on one canvas, no build step, one global `CR`. The page is `public
 - `ui.js` share sheet, links, nickname box, streak. `front.js` the hospital at night and at sunrise, the ambulance, the crowd.
 - `clip.js` the ten-second film of a shift. Offered only where the browser can write H.264 with AAC and hand over a file.
 
-Links: `/#daily`, `/#endless`, `/#book`, `/#about`, `/?c=choke` (one question), `/?h=...` (save this friend), and the old dare links
+The banner of a case shows the complaint (`cc`), the diagnosis (`dx`) only when the patient is saved.
+
+Links: `/#daily`, `/#endless`, `/#book`, `/#about`, `/#dxlist`, `/#room`, `/1234` (a room), `/?dx=s_op`, `/?c=choke` (one question), `/?h=...` (save this friend), and the old dare links
 `/?vf=34.0&cpr=88&n=name`.
 
 ## Changing it
