@@ -81,6 +81,9 @@ const font = (b, s) => (b ? 'bold ' : '') + 14 * (s || 1) + "px 'Rama Pixel', mo
 G.tw = (s, b, k = 1) => { const id = (b ? 1 : 0) + '|' + s; if (!mc.has(id)) { g.font = font(b, 1); mc.set(id, Math.round(g.measureText(s).width)); } return mc.get(id) * k; };
 /** the largest scale up to `most` at which one line fits w, kept to whole screen dots so the letters stay sharp */
 G.snug = (s, b, w, most = 2) => Math.max(1, Math.floor(Math.min(most, w / G.tw(s, b)) * Q + .001) / Q);
+/** small text for a label w wide: bold if it fits, on two lines if it has two words or says itself where it may part (cut), else thinner or a size down.
+    [lines, bold, scale] */
+G.tight = (s, w, cut) => { if (G.tw(s, true, G.sm) <= w) return [[s], true, G.sm]; const i = s.lastIndexOf(' '), L = cut || (i > 0 ? [s.slice(0, i), s.slice(i + 1)] : null); if (L && L.every(l => G.tw(l, true, G.sm) <= w)) return [L, true, G.sm]; return [[s], false, G.tw(s, false, G.sm) <= w ? G.sm : Math.max(1, Math.floor(w / G.tw(s, false) * Q)) / Q]; };
 function words(s) {
   const raw = seg ? [...seg.segment(s)].map(q => q.segment) : s.match(/[เแโใไ]?[\u0e01-\u0e2e][\u0e31\u0e34-\u0e3a\u0e47-\u0e4e]*[ะาำ]?|\s+|[^\s\u0e00-\u0e7f]+|./g) || [], out = [];
   for (const w of raw) { if (w === 'ๆ' && out.length > 1 && /^\s+$/.test(out[out.length - 1])) { const gap = out.pop(); out[out.length - 1] += gap + w; } else if (out.length && /^[ๆฯ!?.,:;)\]”"'%…\/+\-]+$/.test(w)) out[out.length - 1] += w; else if (out.length && /[(“\/\-+]$/.test(out[out.length - 1])) out[out.length - 1] += w; else out.push(w); }

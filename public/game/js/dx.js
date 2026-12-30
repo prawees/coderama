@@ -6,7 +6,7 @@ const { K } = CR, G = CR.G, C = G.C, cl = G.cl, sv = CR.save, S = () => CR.A.sfx
 const INK = '#171a3a', PAPER = '#fff8ea', clone = o => JSON.parse(JSON.stringify(o || {})), fit = (s, w, b = true) => G.tw(s, b) > w ? G.sm : 1;
 const EXL = ['ask', 'eyes', 'lung', 'skin'], EXR = ['mouth', 'heart', 'belly', 'limb'], TESTS = ['dtx', 'ekg', 'us', 'lab', 'cxr', 'ct'], TOOL = { dtx: 'dtx', ekg: 'ekg', us: 'probe', lab: 'labs', cxr: 'xray', ct: 'ct' }, WAIT = { dtx: 1.4, ekg: 2.6, us: 3, cxr: 4.5, lab: 6.5, ct: 8 };
 CR.DXKEYS = EXL.concat(EXR); CR.DXTESTS = TESTS;
-CR.dxSet = c => CR.DXSET.find(s => s.id === c.set);
+CR.dxSet = c => CR.DXSET.find(s => s.id === c.set) || CR.DXWARM;
 /** ['eyes', 'atr'] or [['eyes', 4], ['atr', 9]] as the list that dxScore reads. No examination, test and treatment share a name */
 CR.dxLog = L => L.map(q => { const id = Array.isArray(q) ? q[0] : q; return { k: EXL.includes(id) || EXR.includes(id) ? 'ex' : TESTS.includes(id) ? 'lab' : 'tx', id }; });
 
@@ -27,12 +27,20 @@ CR.dxScore = (c, log, used, secs) => {
   return { id: c.id, done, pts: Math.round(cl(pt + pk + time - bad, 0, 1000)), tx: Math.round(pt), key: Math.round(pk), time: Math.round(time), bad, steps, keys, harm, waste, first: tx.length ? tx[0].id : '', used: Math.round(used), secs };
 };
 
+/** what a class can vote for on patient c, and which one it is. Short cases have nothing to vote on */
+CR.dxVotes = c => (c && c.ex && CR.dxSet(c).dd) || null;
+/** saying what it is and how sure you are, 0 a guess, 1 probably, 2 sure. Worth it to be honest: sure pays only for whoever is right about four times out of five,
+    a guess is better below one in two */
+CR.SURE = [['เดา', 50, 0], ['น่าจะใช่', 80, -30], ['มั่นใจ', 100, -100]];
+CR.dxVote = (c, v) => { const D = CR.dxVotes(c); if (!D || !v || !D[v.x]) return null; const ok = D[v.x].id === c.id, q = CR.SURE[v.c] || CR.SURE[0]; return { ok, n: D[v.x].n, c: v.c, pts: ok ? q[1] : q[2] }; };
+
 /* ---------- playing one ---------- */
 CR.scenes.dx = arg => {
-  const c = CR.DX[arg.id], set = CR.dxSet(c), room = arg.room, total = () => room ? room.secs : arg.secs || 120, log = [], seen = {}, tests = {}, given = {};
+  const c = CR.DX[arg.id], set = CR.dxSet(c), room = arg.room, total = () => room ? room.secs : arg.secs || 120, log = [], seen = {}, tests = {}, given = {}, drill = !!(room && room.drill);
   const mon = Object.assign({ ecg: 'nsr', o: {} }, clone(c.vit)), show = clone(mon), st = clone(c.st); mon.ecg = c.vit.ecg || 'nsr'; const wave = CR.mon({ hr: mon.hr, ecg: mon.ecg, o: mon.o || {} });
-  let ph = 'in', pt = 0, left = total(), tab = 0, lens = null, doc = null, msg = null, fly = null, hurt = 0, win = false, sent = false, res = null, beep = 0, hint = sv.get('dxn', 0) < 2 ? 0 : 9, L = null, A = null, note = 0;
-  const did = (k, id) => log.push({ k, id, s: Math.max(0, Math.round(total() - left)) }), say = (t, who, o = {}) => { msg = Object.assign({ t, who: who || c.who, since: G.t }, o); CR.say(t); }, need = CR.dxNeed(c), needLeft = () => need.filter(n => !given[n.k]).length;
+  let ph = 'in', pt = 0, left = total(), tab = 0, lens = null, doc = null, msg = null, fly = null, hurt = 0, win = false, sent = false, res = null, beep = 0, hint = drill || sv.get('dxn', 0) < 2 ? 0 : 9, L = null, A = null, note = 0, hurry = 0;
+  /* in a room the clock may be cut short once nearly everybody is done, so time spent is counted from the start and not from what is left */
+  const used = () => room && room.used ? cl(room.used(), 0, total()) : total() - left, did = (k, id) => log.push({ k, id, s: Math.max(0, Math.round(used())) }), say = (t, who, o = {}) => { msg = Object.assign({ t, who: who || c.who, since: G.t }, o); CR.say(t); }, need = CR.dxNeed(c), needLeft = () => need.filter(n => !given[n.k]).length;
   const lay = () => { const W = G.W, H = G.H, th = H < 325 ? 124 : H < 380 ? 138 : 150, bot = H - th, top = 61, vh = 31, sh = bot - vh - top, k = Math.round(cl((sh + 16) / 134, .72, 1.5) * 20) / 20; L = { W, H, th, bot, top, vh, sh, k, cx: Math.round(W / 2), neck: Math.round(top + 43 * k + Math.max(0, (sh - 134 * k) / 2)), hz: Math.round(top + 26 * k), tw: Math.min(58, Math.floor((W - 72) / 2) - 4) }; L.pitch = Math.min(34, Math.floor(sh / 4)); };
   lay(); CR.A.music(room ? 'boss' : 'siren', room ? 1 : 2); S().siren(1, .07);
   const setMon = m => { if (!m) return; for (const k in m) { const v = m[k]; if (k === 'ecg' || k === 'o') continue; if (typeof v === 'string') mon[k] = v; else mon[k] = k === 'hr' && Math.abs(v) < 35 || k === 'spo2' && Math.abs(v) < 40 || v < 0 ? mon[k] + v : v; } mon.spo2 = Math.min(100, mon.spo2); if (m.ecg) mon.ecg = m.ecg; if (m.hr !== undefined || m.ecg) wave.to(mon.ecg, mon.hr, m.o || (m.ecg ? {} : mon.o)); };
@@ -50,8 +58,8 @@ CR.scenes.dx = arg => {
     else if (q.cls === 'h') { S().alarm(); S().no(); G.flash('#e8344e', .22); G.kick(7); G.buzz([60, 40, 60]); hurt = 1.6; } else if (q.cls === 'u') { S().drop(); G.puff(X, Y, 5); } else { S().good(); G.puff(X, Y, 3); }
   };
   const stop = ok => {
-    if (ph === 'end') return; ph = 'end'; pt = 0; win = ok; sv.set('dxn', sv.get('dxn', 0) + 1); doc = lens = fly = null; res = CR.dxScore(c, log, total() - left, total()); res.raw = { L: log.map(q => [q.id, q.s]), u: Math.round(total() - left) };
-    if (ok) { Object.assign(st, { shake: 0, sweat: 0, tint: '', q: 0, zz: 0, face: { eyes: 'happy', mouth: 'smile' } }, st.rr > 20 || st.rr < 10 ? { rr: 18, deep: 1 } : null); S().save(2); CR.A.duck(.9, .2); G.flash('#fff6c8', .16); G.burst(L.cx, L.neck, ['#ff7d8c', '#ffcf4a', '#fff', '#8ff0a8', '#7fe0ff'], 34, 190); G.buzz([20, 40, 30]); say(room ? 'คนไข้ดีขึ้นแล้วค่ะ!' : c.bye, room ? 'ann' : { l: c.look, bg: '#ffffff' }); }
+    if (ph === 'end') return; ph = 'end'; pt = 0; win = ok; if (!drill) sv.set('dxn', sv.get('dxn', 0) + 1); doc = lens = fly = null; res = CR.dxScore(c, log, used(), total()); res.raw = { L: log.map(q => [q.id, q.s]), u: Math.round(used()) };
+    if (ok) { Object.assign(st, { shake: 0, sweat: 0, tint: '', q: 0, zz: 0, face: { eyes: 'happy', mouth: 'smile' } }, st.rr > 20 || st.rr < 10 ? { rr: 18, deep: 1 } : null); S().save(2); CR.A.duck(.9, .2); G.flash('#fff6c8', .16); G.burst(L.cx, L.neck, ['#ff7d8c', '#ffcf4a', '#fff', '#8ff0a8', '#7fe0ff'], 34, 190); G.buzz([20, 40, 30]); say(room && !drill ? 'คนไข้ดีขึ้นแล้วค่ะ!' : c.bye, room && !drill ? 'ann' : { l: c.look, bg: '#ffffff' }); }
     else { S().slam(); say('หมดเวลา เดี๋ยวพี่รับช่วงต่อเอง คนไข้ปลอดภัยดี', 'bob', { face: { eyes: 'half' } }); Object.assign(st, { shake: 0, tint: '', q: 0, sweat: 0 }); }
     if (!room) { const b = sv.get('dxb', {}), was = b[c.id] || 0; b[c.id] = Math.max(was, res.pts); sv.set('dxb', b); res.best = was < res.pts; res.was = was; }
   };
@@ -59,16 +67,16 @@ CR.scenes.dx = arg => {
   return {
     title: room ? 'Code Rama' : 'เคสปริศนา', stay: !!room, timed: () => !room && (ph === 'go' || ph === 'in'), again: () => () => CR.go('dx', arg), resize: lay, halt() { if (ph !== 'end') stop(false); leave(); },
     update(dt) {
-      pt += dt; hurt -= dt; if (ph === 'in' && pt > (room ? .5 : 1.25)) { ph = 'go'; pt = 0; say(c.say); }
+      pt += dt; hurt -= dt; if (ph === 'in' && pt > (room && !drill ? .5 : 1.25)) { ph = 'go'; pt = 0; say(c.say); }
       if (ph === 'go') {
-        left = room ? cl(room.left(), 0, total()) : left - dt; note += dt; if (left < 10 && Math.ceil(left) !== beep) { beep = Math.ceil(left); S().beep(.07, 1320); } if (left <= 0) stop(false);
+        left = room ? cl(room.left(), 0, total()) : left - dt; note += dt; if (left < 10 && Math.ceil(left) !== beep) { beep = Math.ceil(left); S().beep(.07, 1320); } if (left <= 0) stop(false); if (room && room.cut && room.cut() && !hurry && ph === 'go') { hurry = 1; S().bell(); say(`เพื่อนส่งเกือบหมดแล้ว เหลือ ${Math.ceil(left)} วินาทีค่ะ`, 'ann', { still: 1 }); }
         for (const id in tests) { const q = tests[id]; if (!q.ok && (q.t += dt) >= q.d) ready(id); } if (fly && (fly.t += dt) > .3) land();
         if (!need.some(n => given[n.k]) && note > 1) { note = 0; if (mon.spo2 > 60 && mon.spo2 < 97) mon.spo2 -= .12; if (mon.hr > 90) { mon.hr += .15; wave.hr = mon.hr; } }
         if (lens && G.t - lens.t > 6) lens = null;
         /* the first two patients come with a word from Ann if you get stuck */
         if (!hint && !log.length && pt > 5) { hint = 1; say('แตะป้ายรอบตัวเพื่อตรวจ หรือส่งตรวจข้างล่างไว้ก่อนก็ได้ค่ะ', 'ann', { still: 1 }); } if (hint < 2 && log.length > 3 && !tab && !lens && !doc && G.t - (msg ? msg.since : 0) > 5) { hint = 2; say('รู้แล้วว่าเป็นอะไร กดรักษาได้เลยค่ะ', 'ann', { still: 1 }); }
       }
-      if (ph === 'end' && pt > (room ? 1.9 : win ? 2.9 : 3.2)) leave();
+      if (ph === 'end' && pt > (drill ? 2.6 : room ? 1.9 : win ? 2.9 : 3.2)) leave();
       for (const k of ['hr', 'spo2', 'rr', 't']) show[k] += (mon[k] - show[k]) * Math.min(1, dt * 5); show.bp = mon.bp;
     },
     draw() {
@@ -77,14 +85,14 @@ CR.scenes.dx = arg => {
       if (ph === 'go') tags(); if (fly) { const e = G.ease.out(cl(fly.t / .3)), X = fly.x + (A.chest[0] - fly.x) * e, Y = fly.y + (A.chest[1] - fly.y) * e - Math.sin(e * Math.PI) * 20; G.img(CR.tool(set.tx[fly.k].tool), X - 22, Y - 22, { s: 1.5 }); }
       if (lens) window1(); vitals(4, 25, W - 8, 34); head(); if (doc) paper(); else voice(); tray(); if (ph === 'in') splash(); if (ph === 'end') stamp();
     },
-    down(x, y) { if (ph === 'in' && pt > .4 && !room) pt = 9; else if (ph === 'end' && pt > .8 && !room) leave(); else if (doc && y < L.bot) doc = null; else if (lens && y > L.top && y < L.bot) lens = null; },
+    down(x, y) { if (ph === 'in' && pt > .4 && (!room || drill)) pt = 9; else if (ph === 'end' && pt > .8 && (!room || drill)) leave(); else if (doc && y < L.bot) doc = null; else if (lens && y > L.top && y < L.bot) lens = null; },
     key(k) { if (k === 'Tab') { tab = 1 - tab; return true; } return false; },
     get state() { return { ph, left, log, given, tests, seen, look, order, treat: k => treat(k, L.cx, H()), tab: n => { tab = n; }, need, L, res, c, mon }; },
   };
   function H() { return L.bot + 60; }
   function head() {
     const W = L.W, k = cl(left / total()), hot = left < 10; G.rect(0, 0, W, 24, INK); G.rect(0, 20, W, 4, '#0d1030'); G.bar(0, 20, W, 4, k, hot ? '#e8344e' : k < .5 ? '#ffcf4a' : '#4cc86a'); G.rect(0, 24, W, 1, K);
-    if (room) { G.txt(`${room.k + 1}/${room.n}`, 6, 14, { b: true, c: '#9aa6d6' }); } else G.btn('pause', 3, 0, 21, 16, '', () => { G.wait() || CR.go('title'); }, { skin: 'white', icon: (a, b) => G.icon(ph === 'end' ? 'home' : 'pause', a + 7, b + 4, K) });
+    if (room) { G.txt(drill ? 'ซ้อม' : `${room.k + 1}/${room.n}`, 6, 14, { b: true, c: '#9aa6d6' }); } else G.btn('pause', 3, 0, 21, 16, '', () => { G.wait() || CR.go('title'); }, { skin: 'white', icon: (a, b) => G.icon(ph === 'end' ? 'home' : 'pause', a + 7, b + 4, K) });
     const t = CR.mmss(Math.max(0, Math.ceil(left))), n = `${c.name} ${c.age}`; G.txt(t, W - 27, 14, { al: 'r', b: true, c: hot && G.beat % 1 < .5 ? '#ff6b7a' : '#fff' }); G.txt(n, (W - 28) / 2 + 4, 14, { al: 'c', b: true, c: C.gold, s: fit(n, W - 116) }); G.muteBtn(W - 24, 0);
   }
   function vitals(x, y, w, h) {
@@ -122,11 +130,11 @@ CR.scenes.dx = arg => {
     G.zone('q' + id, x, y, w, h, () => order(id));
   }
   function mini(id, x, y, w, h) { const g = G.g; g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); if (id === 'ekg') { G.rect(x, y, w, h, '#fff0f0'); const e = CR.DX[c.id].lab && CR.dxLab(c, 'ekg'), k = e.hyper ? 'hyper' : 'nsr', o = e.mi ? { st: 1 } : e.hyper ? { q: .62 } : {}; let py = null; for (let i = 0; i < w; i++) { const v = CR.ECG[k](i / w * 2.4, c.vit.hr, o), yy = Math.round(y + h * .62 - v * h * .42); if (py === null) py = yy; G.rect(x + i, Math.min(py, yy), 1, Math.max(1, Math.abs(py - yy)), '#1c1830'); py = yy; } } else CR.doc(c, id, x, y, w, h); g.restore(); }
-  function splash() { const a = cl(pt / .14), b = cl((pt - .95) / .25), h = 74, y = L.H * .42 - h / 2, off = (1 - G.ease.out(a)) * -L.W + G.ease.in(b) * L.W; if (room) return; G.rect(0, y - 3, L.W, h + 6, K); G.rect(off, y, L.W, h, '#e8344e'); G.rect(off, y, L.W, 3, '#ff8a96'); G.rect(off, y + h - 5, L.W, 5, '#a51f3c'); G.txt(c.cc, L.W / 2 - off * .5, y + 38, { al: 'c', b: true, s: G.snug(c.cc, true, L.W - 30, 2.33), c: '#fff', o: K }); G.txt('เพราะอะไร ยังไม่มีใครรู้', L.W / 2 + off * .5, y + 58, { al: 'c', b: true, c: '#ffd6dc' }); }
+  function splash() { const a = cl(pt / .14), b = cl((pt - .95) / .25), h = 74, y = L.H * .42 - h / 2, off = (1 - G.ease.out(a)) * -L.W + G.ease.in(b) * L.W; if (room && !drill) return; G.rect(0, y - 3, L.W, h + 6, K); G.rect(off, y, L.W, h, '#e8344e'); G.rect(off, y, L.W, 3, '#ff8a96'); G.rect(off, y + h - 5, L.W, 5, '#a51f3c'); G.txt(c.cc, L.W / 2 - off * .5, y + 38, { al: 'c', b: true, s: G.snug(c.cc, true, L.W - 30, 2.33), c: '#fff', o: K }); G.txt('เพราะอะไร ยังไม่มีใครรู้', L.W / 2 + off * .5, y + 58, { al: 'c', b: true, c: '#ffd6dc' }); }
   function stamp() {
     const t = cl((pt - .1) / .16), y = L.bot; if (win && t > 0) { const s = 3.4 - G.ease.out(t) * 1.07; G.g.save(); G.g.translate(Math.round(L.W * .27), Math.round(L.bot - 50)); G.g.rotate(-.2); G.txt(c.stamp || 'รอด!', 0, 0, { al: 'c', b: true, s, c: '#4cc86a', o: '#fff', sh: K }); G.g.restore(); }
     if (!win) { const t2 = cl(pt / .25), x = L.W + 60 - G.ease.out(t2) * (60 + L.W * .24); CR.doll(G.g, CR.CAST.bob.l, { face: { eyes: 'half', mouth: 'flat' } }, { aL: [1.1 + Math.sin(G.t * 16) * .1, .5], aR: [.3, -1.9] }, x, L.neck + 10, L.k); }
-    G.txt(room ? 'ส่งแล้ว' : win ? 'คนไข้ดีขึ้นแล้ว' : 'หมดเวลา', L.cx, y + 40, { al: 'c', b: true, s: 1.67, c: win ? '#8ff0a8' : C.gold, o: K }); G.txt(room ? 'ดูจอใหญ่ รอเพื่อนๆ แป๊บนึง' : 'แตะ ดูเฉลย', L.cx, y + 62, { al: 'c', c: '#fff' });
+    G.txt(drill ? win ? 'มือพร้อมแล้ว' : 'ไว้ซ้อมใหม่' : room ? 'ส่งแล้ว' : win ? 'คนไข้ดีขึ้นแล้ว' : 'หมดเวลา', L.cx, y + 40, { al: 'c', b: true, s: 1.67, c: win ? '#8ff0a8' : C.gold, o: K }); G.txt(drill ? 'คนต่อไปของจริง' : room ? 'เดี๋ยวบอกหน่อยว่าคิดว่าเป็นอะไร' : 'แตะ ดูเฉลย', L.cx, y + 62, { al: 'c', c: '#fff' });
   }
 };
 

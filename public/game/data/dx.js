@@ -465,6 +465,29 @@ add('weak', 'w_hyk', {
   tip: 'โรคไต อ่อนแรง HR ช้า: ทำ EKG แล้วให้ calcium ก่อนผล lab', more: 'Calcium ไม่ลด K แต่ป้องกันหัวใจได้ราว 30-60 นาที EKG ไม่ดีขึ้นให้ซ้ำ. Insulin และ salbutamol แค่ย้าย K เข้าเซลล์. Hypokalemia กับ hyperkalemia อ่อนแรงเหมือนกัน EKG แยกได้ในนาทีเดียว',
   ref: [['UK Kidney Association: Hyperkalaemia 2023', 'https://ukkidney.org']] });
 
+/* What a class can vote for after a round: the five of the set, and five that look like them but are none of them. 'id name' or '- name', with ~ where a long word may part. In the order of
+   the alphabet, so the place on the list tells nothing. The place is what a phone sends, so new ones go in only between two terms */
+for (const [id, t] of Object.entries({
+  drowsy: 's_op Organo~phosphate|s_fen Opioid|s_co CO|s_hypo Hypoglycemia|s_suis Meningitis|- Stroke|- Benzo~diazepine|- DKA|- Hepatic enceph.|- Uremia',
+  seizing: 'z_miss ขาดยากันชัก|z_sdh Subdural|z_sugar Hypoglycemia|z_preg Eclampsia|z_alc Alcohol withdrawal|- Meningitis|- Stroke|- Hyponatremia|- Brain tumor|- PNES',
+  poison: 't_para Paracetamol|t_pq Paraquat|t_h2s H2S|t_meth Methanol|t_mush เห็ดพิษ amatoxin|- Organo~phosphate|- Cyanide|- Salicylate|- Viral hepatitis|- Gastroenteritis',
+  breath: 'd_asth Asthma|d_ana Anaphylaxis|d_ptx Tension PTX|d_dka DKA|d_ape Pulmonary edema|- Pneumonia|- Pulm. embolism|- COPD|- Panic attack|- สำลักของ',
+  shock: 'k_sep Septic shock|k_deng Dengue shock|k_ect Ectopic แตก|k_tamp Tamponade|k_rv RV infarct|- UGIB|- Anaphylaxis|- Adrenal crisis|- Pulm. embolism|- Tension PTX',
+  weak: 'w_krait งูพิษประสาท|w_bot Botulism|w_ttx Tetrodotoxin|w_tpp TPP|w_hyk Hyperkalemia|- Stroke|- Myasthenia gravis|- GBS|- Organo~phosphate|- Cord compression',
+})) SET.find(q => q.id === id).dd = t.split('|').map(q => { const i = q.indexOf(' '), n = q.slice(i + 1); return { id: q[0] === '-' ? '' : q.slice(0, i), n: n.replace('~', ''), cut: n.includes('~') ? n.replace('~', '-~').split('~') : undefined }; }).sort((a, b) => a.n < b.n ? -1 : 1);
+
+/* Somebody to practise on while the class comes in: no points, no disease, and on no list. It shows the labels, the tests, that harm shows, and that order counts */
+CR.DXWARM = { id: 'warm', n: 'ซ้อม', sub: 'ซ้อมมือก่อนเจอคนไข้จริง', by: [], ids: ['warm_bob'], tx: pool([
+  ['quilt', 'ห่มผ้าให้', 'towel', 'f', 'อุ่นแล้วค่ะ'], ['rice', 'กะเพราไข่ดาว', 'rice', 'f', 'อิ่มแล้วค่ะ'], ['fan', 'เปิดพัดลม', 'fan', 'f', 'เย็นสบายค่ะ หลับลึกกว่าเดิมอีก'], ['rub', 'นวดไหล่', 'massage', 'f', 'พี่ยิ้มทั้งที่หลับอยู่ค่ะ'], ['cof', 'กาแฟแก้วที่ 5', 'glass', 'h', 'ใจสั่นแล้วค่ะ แต่ตายังปิดอยู่', { hr: 34 }],
+  ['call', 'โทรแจ้งเคสใหม่', 'phone', 'h', 'สะดุ้งตอบครับๆ แล้วหลับลึกกว่าเดิมค่ะ', { hr: 24 }], ['cpr', 'CPR', 'cpr', 'h', 'พี่ร้องโอ๊ยเลยค่ะ! ยังหายใจอยู่ ไม่ต้องปั๊ม', { hr: 30 }], ['adr', 'Adrenaline IV', 'adr', 'h', 'ไม่นะคะ! พี่แค่หลับ', { hr: 40 }], ['wet', 'สาดน้ำ', 'bucket', 'u', 'เปียกทั้งเตียงค่ะ พี่ยังไม่ตื่น'], ['pic', 'ถ่ายรูปลงกลุ่ม', 'phone', 'u', 'ได้ 47 ใจค่ะ แต่พี่ยังไม่ตื่น']]) };
+CR.DXWARM.order = ['cof', 'call', 'rub', 'quilt', 'cpr', 'pic', 'rice', 'adr', 'wet', 'fan'];
+D.warm_bob = { id: 'warm_bob', set: 'warm', at: 'resus', who: 'ann', kg: 60, name: 'พี่บ๊อบ', age: 27, look: (CR.CAST.bob || {}).l, by: { n: 'พี่แอน', bg: '#ff9dbb', l: (CR.CAST.ann || {}).l },
+  cc: 'ไม่ตอบไลน์', say: 'เจอพี่บ๊อบนอนนิ่งอยู่เตียง 4 ค่ะ ไลน์ไปก็ไม่ตอบ', st: { face: OUT, zz: 1, rr: 10 }, vit: { hr: 56, bp: '112/70', rr: 10, spo2: 98, t: 36.6 },
+  ex: { ask: ['เวร 30 ชม.', 'อยู่เวรมา 30 ชั่วโมงแล้วค่ะ เมื่อคืนรับไป 11 เคส'], eyes: ['ขอบตาดำ', 'pupil 3 mm หดดี ขอบตาดำถึงแก้ม', { p: [3, 3], lid: 1 }], mouth: ['กาแฟ', 'กลิ่นกาแฟ 4 แก้ว น้ำลายยืดนิดนึง', { smell: 'กาแฟ', drool: 1 }], lung: ['กรน', 'กรนสม่ำเสมอ ปอดใส', { s: 'clear' }], belly: ['ร้องจ๊อก', 'ท้องร้องจ๊อกๆ ยังไม่ได้กินข้าวเย็นค่ะ', {}], skin: ['รอยปากกา', 'มีรอยปากกาบนแก้ม น่าจะนอนทับ order', {}], limb: ['กำมือถือ', 'มือกำมือถือแน่น แรงดีทุกข้าง', {}] },
+  lab: { dtx: 84, ekg: { t: 'rate 56', r: 'หัวใจของคนหลับ' }, cxr: { t: 'ปอดใส มีปากกา 3 ด้ามในกระเป๋าเสื้อ', p: 'ok' }, ct: { t: 'สมองปกติดี แค่ปิดเครื่องอยู่', p: 'ok' }, us: { t: 'กระเพาะว่างเปล่า', p: 'ok' } },
+  key: ['ask', 'belly'], tx: { quilt: { n: 1, do: 'ให้นอนก่อน 20 นาที', say: 'กรนดังกว่าเดิม แต่หน้าดูมีความสุขค่ะ' }, rice: { n: 2, do: 'ไข่ดาวไม่สุก เผ็ดน้อย', say: 'ได้กลิ่นกะเพรา ลืมตาแล้วค่ะ!', st: { zz: 0, face: { eyes: 'half', mouth: 'smile' } } } },
+  stamp: 'ตื่นแล้ว!', bye: 'พี่ไม่ได้หลับนะ แค่พักสายตา', dx: 'อดนอน + หิวข้าว', th: 'เวร 30 ชั่วโมง กาแฟ 4 แก้ว ข้าว 0 มื้อ', tip: 'ตรวจก่อนรักษาเสมอ ถึงคนไข้จะกรนอยู่ก็ตาม', after: 'กินหมดจานแล้วเดินไปดูเคสที่ 12', more: 'ซ้อมมือเฉยๆ ไม่มีคะแนน', ref: [['พี่บ๊อบขอไม่เปิดเผย']] };
+
 CR.DXORDER = SET.flatMap(s => s.ids);
 /** what the examination `id` finds on patient c, and what test `id` says */
 CR.dxEx = (c, id) => (c.ex && c.ex[id]) || CR.DXEX[id];
