@@ -22,7 +22,8 @@ CR.WARD = { HAIRS, HC, TOP, TC, ON, AT }; CR.ATN = { moo: 'ร้านหมู
 const F = new Set(['long', 'bob', 'pony', 'bun', 'twin', 'perm']);
 /** a saved look {n, s, h, c, k, t, o, p} to a doll's look */
 CR.lookOf = m => { const c2 = m.t === '#f7f9ff' ? '#7fb7e8' : '#ffffff', on = m.o || '', r = { skin: m.s, hair: m.h, hc: m.c, top: { k: m.k, c: m.k === 'coat' ? '#f7f9ff' : m.t, c2: m.k === 'coat' ? m.t : c2, p: { floral: 'flower', jersey: 'num', tank: 'stripe' }[m.k] }, low: { k: m.k === 'scrubs' ? 'pants' : 'jeans', c: m.k === 'scrubs' ? CR.mix(m.t, '#1a1030', .15) : '#3d5690' }, shoe: '#ffffff' }; if (F.has(m.h)) r.sex = 'F'; if (on === 'glasses') r.glasses = 1; else if (on === 'shades') r.shades = 1; else if (on) { r.hat = on; r.hatc = '#e8344e'; } return r; };
-const b64 = s => btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), un64 = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)));
+/** text that no filter on the way takes for something else. CR.b64 also carries what a phone has to say in a room */
+const b64 = CR.b64 = s => btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), un64 = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)));
 /* only what a name needs: letters, marks, digits, spaces and a few signs. Everything else in a link is dropped */
 CR.cleanName = s => [...String(s || '').replace(/[^\p{L}\p{M}\p{N} ._'-]/gu, '').replace(/\s+/g, ' ').trim()].slice(0, 16).join('');
 CR.packMe = m => b64(CR.cleanName(m.n) || 'เพื่อน') + '.' + [m.s, HAIRS.indexOf(m.h), HC.indexOf(m.c), TOP.indexOf(m.k), TC.indexOf(m.t), ON.indexOf(m.o || ''), AT.indexOf(m.p || 'moo')].map(v => Math.max(0, v).toString(36)).join('');

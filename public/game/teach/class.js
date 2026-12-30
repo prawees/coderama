@@ -269,7 +269,7 @@ const pair = async () => {
 /* ---------- pretend students ---------- */
 /** they come in, play, vote and ask like phones do, from this page. For a teacher who wants to see a class before there is one */
 const B = {
-  L: [], busy: '', keep() { store.set('teach.bots', B.L.length && H ? { r: H.r, L: B.L } : null); }, tell: (p, ...m) => H && CR.roomCall({ a: 'poll', r: H.r, v: 1e9, p: p.p, t: p.t, m: JSON.stringify(m) }, 1).catch(() => {}),
+  L: [], busy: '', keep() { store.set('teach.bots', B.L.length && H ? { r: H.r, L: B.L } : null); }, tell: (p, ...m) => H && CR.roomCall({ a: 'poll', r: H.r, v: 1e9, p: p.p, t: p.t, m: CR.b64(JSON.stringify(m)) }, 1).catch(() => {}),
   async come(n) { const me = H, Z = CR.pretend, N = CR.rng(Date.now()).mix(Z.names.slice()); for (let i = 0; i < n && H === me; i++) { try { const a = await CR.roomCall({ a: 'join', r: H.r, n: N[i], me: Z.me() }); if (H !== me) return; B.L.push({ p: a.p, t: a.t, s: Math.round((.3 + Math.random() * .6) * 100) / 100 }); H.bot.add(a.p); B.keep(); } catch (_) { break; } await new Promise(r => setTimeout(r, 170)); } if (H === me) { pull(); const b = hall.querySelector('.bots'); if (b) b.hidden = false; } },
   leave() { const ps = B.L.map(p => p.p); B.L = []; store.set('teach.bots', null); H.bot.clear(); const b = hall.querySelector('.bots'); if (b) b.hidden = true; if (ps.length) ask({ a: 'out', ps }).catch(trouble); },
   /** called when a page turns: each of them does what somebody would do then, at a different moment. stay = only if the page is still the same by then */

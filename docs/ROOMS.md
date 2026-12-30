@@ -102,6 +102,8 @@ folder that a deploy replaces. The comment at the top of `room.php` lists the fi
   2.6 at 120, 6.6 at 300, half as often while a phone is busy with the patient. The countdown before a patient grows with it, so that everybody
   has heard before it ends. Everything small (a hop, a vote, got it or lost, an answer to the room, a question) travels with the next question, `tell()` in
   `js/room.js` and `hear()` in `room.php`, so a class that votes knocks no more often than one that waits.
+  It is base64, so that no filter in front of the server stumbles over a word in a question, and a message that is refused all the same is left out of every other
+  question and dropped after eight tries: one odd word must not cut a phone off from its class.
 - For the same reason the packed site has one script and one stylesheet per page (`scripts/stamp-game.mjs`): a phone asks for 6 things, not 31.
 - When it happens anyway the phone says เน็ตนี้แน่น ปิด Wi-Fi ใช้เน็ตมือถือ and waits longer and longer between questions. The answer is not lost.
 - `end` and `t0` are on the server's clock and every answer says what time it is there, so a phone with a wrong clock still stops with

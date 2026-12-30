@@ -46,7 +46,7 @@ function often($what, $n) {
 
 /** letters and signs without control characters, at most $n of them */
 function words($s, $n) { $s = trim(preg_replace('/\s+/u', ' ', preg_replace('/[^\P{C}\n]/u', ' ', is_string($s) ? $s : '') ?? '') ?? ''); return implode('', array_slice(preg_split('//u', $s, -1, PREG_SPLIT_NO_EMPTY) ?: [], 0, $n)); }
-/** small things a phone has to say. They travel with the question it asks anyway, so a class that votes knocks no more often than one that waits.
+/** small things a phone has to say, m = base64url of a JSON list, so that no filter in front of this server stumbles over a word. They travel with the question it asks anyway, so a class that votes knocks no more often than one that waits.
     hop | dx patient round option sureness | ok patient 0-1 (got it, lost) | say number text (answer to a question to the room) | ask text (a question for the
     teacher: it is written down without who asked, only how many somebody has asked is counted) */
 function hear($d, $pub, $p, $L) {
@@ -94,7 +94,7 @@ $r = (string) ($q['r'] ?? ''); if (!preg_match('/^[0-9]{4}$/', $r)) no('room', 4
 /* a phone asks this all the time, so it touches as little as it can: one small file, two sizes */
 if ($do === 'poll') {
   $j = max(0, size("$d/joined") - count($pub['out'])); $o = ['v' => $pub['v'], 'now' => now(), 'j' => $j, 'd' => size("$d/d{$pub['k']}"), 'w' => pace($j)]; $p = (string) ($q['p'] ?? '');
-  if (($q['m'] ?? '') !== '' && preg_match('/^p[a-z0-9]{3,12}$/', $p) && !in_array($p, $pub['out'], true)) { $m = get("$d/room.json"); if ($m && hash_equals(substr(hash_hmac('sha256', $p, $m['secret']), 0, 20), (string) ($q['t'] ?? ''))) { hear($d, $pub, $p, json_decode(substr((string) $q['m'], 0, 6000), true)); $o['ok'] = 1; } }
+  if (($q['m'] ?? '') !== '' && preg_match('/^p[a-z0-9]{3,12}$/', $p) && !in_array($p, $pub['out'], true)) { $m = get("$d/room.json"); if ($m && hash_equals(substr(hash_hmac('sha256', $p, $m['secret']), 0, 20), (string) ($q['t'] ?? ''))) { $s = substr((string) $q['m'], 0, 6000); hear($d, $pub, $p, json_decode($s[0] === '[' ? $s : (string) base64_decode(strtr($s, '-_', '+/')), true)); $o['ok'] = 1; } }
   if ((int) ($q['v'] ?? 0) !== $pub['v']) { $o['s'] = $pub; if ($p !== '' && ($pub['ph'] === 'rank' || $pub['ph'] === 'end' || $pub['ph'] === 'show')) { $m = get("$d/rank.json"); if (isset($m[$p])) $o['me'] = $m[$p]; } } say($o);
 }
 $room = get("$d/room.json"); if (!$room) no('room', 404); $tok = fn($p) => substr(hash_hmac('sha256', (string) $p, $room['secret']), 0, 20);

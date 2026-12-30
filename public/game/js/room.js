@@ -6,7 +6,7 @@
 const { K } = CR, G = CR.G, C = G.C, cl = G.cl, sv = CR.save, S = () => CR.A.sfx, INK = '#171a3a';
 /* got = what was sent for patient k, dx = the vote on it {x: which, c: how sure}, re = the vote after talking, ok = got it (1) or lost (0), said = answers to the room */
 const R = CR.room = { on: false, r: '', p: '', t: '', n: '', me: null, s: null, v: 0, j: 0, d: 0, row: null, got: {}, dx: {}, re: {}, ok: {}, said: {}, m: [], bad: 0, jam: false, w: 1200, off: 0 };
-let best = 1e9, timer = 0, view = '', since = 0, pads = '', wrong = 0, busy = false, hop = 0, flying = 0, asking = 0, scroll = 0, most = 0, drag = null, round = 0, awake = null, asked = 0, pick = -1, call = { n: 0, t: -99, off: 0 }, sent = -9;
+let best = 1e9, timer = 0, view = '', since = 0, pads = '', wrong = 0, busy = false, hop = 0, flying = 0, odd = 0, asking = 0, scroll = 0, most = 0, drag = null, round = 0, awake = null, asked = 0, pick = -1, call = { n: 0, t: -99, off: 0 }, sent = -9;
 R.now = () => Date.now() + R.off;
 const JAM = 'เน็ตนี้แน่น ลองใช้เน็ตมือถือ';   // the host has shut this network's address out for a while: too many people behind it asked at once
 
@@ -23,9 +23,9 @@ CR.roomCall = knockOn;
 const BLANK = () => ({ got: {}, dx: {}, re: {}, ok: {}, said: {}, m: [] });
 const keep = () => sv.set('room', R.on ? { r: R.r, p: R.p, t: R.t, n: R.n, me: R.me, got: R.got, dx: R.dx, re: R.re, ok: R.ok, said: R.said, m: R.m, at: Date.now() } : null);
 const tick = async () => {
-  clearTimeout(timer); if (!R.on || flying) return; let wait = R.w; const mine = R.r, m = R.m.slice(0, 6), h = m.length ? { t: R.t, m: JSON.stringify(m) } : {}; asking = Date.now(); flying = 1;
-  try { const a = await knockOn(Object.assign({ a: 'poll', r: R.r, v: R.v, p: R.p }, h), 1); flying = 0; if (!R.on || mine !== R.r) return; if (R.bad > 2) wait = 200; R.bad = 0; R.jam = false; if (m.length) { R.m = R.m.filter(q => !m.includes(q)); keep(); } R.j = a.j; R.d = a.d; wait = R.w = a.w || 1200; if (a.s) { R.v = a.v; R.s = a.s; if (a.me) R.row = a.me; if ((a.s.out || []).includes(R.p)) { out('อาจารย์ขอให้เปลี่ยนชื่อ'); return; } follow(); } }
-  catch (e) { flying = 0; if (!R.on || mine !== R.r) return; if (e.code === 'room') return gone(); R.bad++; R.jam = e.code === 'jam'; wait = R.jam ? Math.min(20000, 3000 * 1.5 ** R.bad) : Math.min(4000, 700 * R.bad); }
+  clearTimeout(timer); if (!R.on || flying) return; let wait = R.w; const mine = R.r, m = R.bad % 2 ? [] : R.m.slice(0, 6), h = m.length ? { t: R.t, m: CR.b64(JSON.stringify(m)) } : {};   // after a refusal the next question goes without, so that one odd message cannot cut a phone off asking = Date.now(); flying = 1;
+  try { const a = await knockOn(Object.assign({ a: 'poll', r: R.r, v: R.v, p: R.p }, h), 1); flying = 0; if (!R.on || mine !== R.r) return; if (R.bad > 2) wait = 200; R.bad = 0; R.jam = false; if (m.length) { odd = 0; R.m = R.m.filter(q => !m.includes(q)); keep(); } R.j = a.j; R.d = a.d; wait = R.w = a.w || 1200; if (a.s) { R.v = a.v; R.s = a.s; if (a.me) R.row = a.me; if ((a.s.out || []).includes(R.p)) { out('อาจารย์ขอให้เปลี่ยนชื่อ'); return; } follow(); } }
+  catch (e) { flying = 0; if (!R.on || mine !== R.r) return; if (e.code === 'room') return gone(); R.bad++; R.jam = e.code === 'jam'; if (R.jam && m.length && ++odd > 7) { odd = 0; R.m = R.m.filter(q => !m.includes(q)); keep(); } wait = R.jam ? Math.min(20000, 3000 * 1.5 ** R.bad) : Math.min(4000, 700 * R.bad); }
   if (playing() && R.s && R.s.end - R.now() > 9000) wait = Math.max(wait * 2, 3000);   /* whoever is busy with the patient only has to hear about more time, or that it is over */ clearTimeout(timer); timer = setTimeout(tick, wait * (.85 + Math.random() * .3));
 };
 /** say something small. It goes with the next question, which comes a little sooner for it. Only the last word on one thing counts */

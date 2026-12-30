@@ -1,7 +1,7 @@
 // students without a browser, for class.js: some are careful, some guess, some never answer. What they do comes from public/game/teach/pretend.js. B = the address of the host
 const B = process.env.B || 'http://localhost:8771', CR = require('./load'), T = CR.pretend; const post = async o => (await fetch(B + '/room.php', { method: 'POST', body: JSON.stringify(o) })).json(), poll = async o => (await fetch(B + '/room.php?' + new URLSearchParams(Object.assign({ a: 'poll' }, o)))).json(), sleep = ms => new Promise(r => setTimeout(r, ms)), rnd = () => Math.random(), pick = L => L[Math.floor(rnd() * L.length)];
 /** small things go the way a phone sends them: with the next question */
-const tell = async (r, p, ...m) => { const q = await poll({ r, v: 1e9, p: p.p, t: p.t, m: JSON.stringify(m) }); if (!q.ok) console.log('tell', q); return q; };
+const tell = async (r, p, ...m) => { const q = await poll({ r, v: 1e9, p: p.p, t: p.t, m: Buffer.from(JSON.stringify(m)).toString('base64url') }); if (!q.ok) console.log('tell', q); return q; };
 exports.post = post; exports.poll = poll; exports.tell = tell; exports.sleep = sleep;
 exports.join = async (r, n) => { const P = []; for (let i = 0; i < n; i++) { const a = await post({ a: 'join', r, n: T.names[i % T.names.length] + (i >= T.names.length ? ' ' + Math.floor(i / T.names.length + 1) : ''), me: T.me() }); if (a.p) P.push(Object.assign(a, { skill: .25 + rnd() * .7 })); else console.log('join', a); } return P; };
 /** everybody answers the round that is on, over `span` milliseconds, and votes a moment later. miss = share that never does */
