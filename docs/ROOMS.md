@@ -129,6 +129,7 @@ their consent.
   pretend students. `B=` for another address.
 - On the teacher's page never write a button anew while the class is answering: a click whose button (in Safari: whose text) is replaced under the finger is
   lost. `parts.draw` redraws graphs only, `word()` writes a text only when it changed.
+- `walk.js name 1024 768 1 24` (needs the PHP host) pictures of every page at that size, for looking at them.
 - `crowd.js 100 20` a hundred people for twenty seconds: how long the server takes to answer. Only against your own machine: on the real address a
   big crowd gets the sender shut out.
 - `bots.js` students without a browser (their thinking is `teach/pretend.js`), `load.js` the data without a browser.
