@@ -55,7 +55,7 @@ function hear($d, $pub, $p, $L) {
     elseif ($e === 'dx') $o = ['e' => 'dx', 'p' => $p, 'k' => $i(1), 'r' => min(1, $i(2)), 'x' => $i(3), 'c' => min(2, $i(4))];
     elseif ($e === 'ok') $o = ['e' => 'ok', 'p' => $p, 'k' => $i(1), 'x' => min(1, $i(2))];
     elseif ($e === 'say') { $t = words($m[2] ?? '', 40); if ($t !== '') $o = ['e' => 'say', 'p' => $p, 'n' => $i(1), 'x' => $t]; }
-    elseif ($e === 'ask') { $t = words($m[1] ?? '', 160); $f = "$d/q-$p"; if ($t !== '' && size($f) < 6) { add($f, '.'); $o = ['e' => 'ask', 'k' => $pub['k'], 'x' => $t, 't' => now()]; } }
+    elseif ($e === 'ask') { $t = words($m[1] ?? '', 160); $f = "$d/q-$p"; if ($t !== '' && size($f) < 6) { add($f, '.'); $o = ['e' => 'ask', 'k' => $pub['k'], 'x' => $t]; } }
     if ($o) $s .= json_encode($o, JSON_UNESCAPED_UNICODE) . "\n";
   }
   if ($s !== '' && size("$d/log.jsonl") < MAX_LOG) add("$d/log.jsonl", $s);

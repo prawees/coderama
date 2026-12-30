@@ -109,6 +109,8 @@ const place = (n, W, Hh, sky, names) => { const gap = names ? 40 : n > 160 ? 17 
 let crowd = [.4, true]; const roomy = box => { const n = Math.max(1, H.P.size), w = box.clientWidth * dpr, h = box.clientHeight, z0 = Math.max(1, Math.round(h * dpr / 215)), read = innerWidth < 760 ? dpr : dpr * 1.5; for (const names of n > 60 ? [false] : [true, false]) for (let z = z0; z > 0 && (!names || z >= read); z--) for (const sky of [.4, .3, .2]) if (place(n, w / z, h * dpr / z, sky, names).ok) { crowd = [sky, names]; return h * dpr / z; } crowd = [.2, false]; return h * dpr; };
 const lobbyArt = (W, Hh) => {
   const L = folk(), [sky, names] = crowd, { hz, at, gap } = place(Math.max(1, L.length), W, Hh, sky, names), t = performance.now(); CR.front(hz, { dawn: 1 }); if (!L.length) { CR.team().forEach((q, i) => CR.stand(q.look, W / 2 + (i - 1) * 30, hz + 50, { step: 0 })); G.bubble('รอนักศึกษาสแกนเข้ามา', W / 2 - 70, hz - 26, 140, { b: true, tx: W / 2 }); return; }
+  /* the resident has time for them while the others come in: a word about the practice patient on their phones */
+  if (!H.S.length && L.length > 2 && hz > 60) { const t2 = G.t % 11; CR.stand(CR.CAST.bob.l, W / 2, hz + 20, { step: 0, face: t2 < 5 ? { eyes: 'half', mouth: 'smile' } : undefined }); if (t2 < 5) { const say = 'ว่างอยู่ กดซ้อมมือกับพี่ได้', w = G.tw(say, true) + 20; G.bubble(say, W / 2 - w / 2, hz - 57, w, { b: true, tx: W / 2 }); } }
   L.forEach((p, i) => { const q = at(i), age = (t - p.born) / 1000, drop = p.born && age < .45 ? -(1 - G.ease.bounce(age / .45)) * 90 : 0, up = jump(p); p.x = p.W === W ? p.x + (q.x - p.x) * .2 : q.x; p.y = p.W === W ? p.y + (q.y - p.y) * .2 : q.y; p.W = W; G.g.globalAlpha = .25; G.rect(p.x - 9, p.y - 1, 18, 3, K); G.g.globalAlpha = 1; CR.stand(p.look, p.x, p.y + drop - up, { face: up > 2 ? { eyes: 'happy', mouth: 'laugh' } : undefined, step: 0 }); });
   L.forEach(p => { const hot = p.born && t - p.born < 2600 || p.hop && t - p.hop < 1200; if (names || hot) G.txt(hot ? p.n : cutName(p.n, gap + 1), p.x, p.y + 10, { al: 'c', b: true, s: G.sm, c: hot ? '#ffcf4a' : '#fff', o: K }); });
 };
@@ -237,7 +239,7 @@ const asking = () => {
 };
 /** a name out of the hat, somebody who has not been called yet if there is one */
 const callOne = () => { const L = folk(), q = L.filter(p => !H.calls[p.p]), p = (q.length ? q : L)[Math.floor(Math.random() * (q.length || L.length))]; if (!p) return; if (!q.length) H.calls = {}; H.calls[p.p] = 1; put({ call: { p: p.p, n: (H.callN = Math.max(H.callN || 0, (x().call || {}).n || 0) + 1) } }); };
-/** the questions, without names: nobody knows who asked, not even the server */
+/** the questions, without names: the room's log does not say who asked */
 const open = () => { const D = x().qd || []; return H.Q.filter(q => !D.includes(q.i)); }, answered = (q, o) => put(Object.assign({ qd: (x().qd || []).concat(q.i).slice(-300) }, o));
 const questions = () => { const L = open().reverse(), b = box('qs', el('p.m', {}, L.length ? 'คำถามจากห้อง' : 'ยังไม่มีคำถามใหม่'), el('ul', {}, L.map(q => { const li = el('li', {}, el('span', {}, q.x), H.remote ? btn('ขึ้นจอ', () => { shut(); answered(q, { q: q.x }); }) : '', btn('ตอบแล้ว', () => { li.remove(); answered(q); })); return li; })), btn('ปิด', shut)); void b; };
 /** the phone shows six digits, they are typed here, and it becomes the remote */

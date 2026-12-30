@@ -41,6 +41,11 @@ button:disabled { color: var(--dim); cursor: default; }
 .intro > a canvas { width: 74px !important; height: auto !important; image-rendering: auto; margin: 5px 0 0 5px; }
 .intro p { margin-top: 8px; }
 .intro .rule { margin: 0; }
+.how { margin-top: 6px; }
+.how summary { cursor: pointer; text-decoration: underline; text-underline-offset: 4px; padding: 6px 0; width: max-content; }
+@media (hover: hover) { .how summary:hover { color: var(--red); } }
+.how .steps { margin-top: 6px; }
+.how .steps span { color: var(--dim); }
 .intro .rule a { display: block; margin-bottom: 14px; }
 .list { padding: 24px 48px 96px var(--edge); min-width: 0; }
 .find { display: flex; border-bottom: 2px solid #000; }
