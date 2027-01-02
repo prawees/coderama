@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>Code Rama</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#12142c">
+<meta name="robots" content="noindex">
+<style>html { background: #12142c; }</style>
+</head>
+<body>
+<script>
+// Takes over a save from the old address (moved.html), then goes to the page that was asked for. A save that is already here stays,
+// unless the old one has met more patients.
+(async () => {
+  let to = '/'; try {
+    const [a, p] = location.hash.slice(1).split('&'), u = new URL(decodeURIComponent(a || '/'), location.origin); if (u.origin === location.origin && u.pathname !== '/welcome.html') to = u.pathname + u.search + u.hash;
+    const from = document.referrer ? new URL(document.referrer).host : '';
+    if (p && (!from || from === 'coderama.prawees.com')) {
+      const b = Uint8Array.from(atob(p.slice(1).replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)), s = p[0] === 'z' ? await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text() : new TextDecoder().decode(b), met = j => { try { return Object.keys(JSON.parse(j).book || {}).length; } catch { return -1; } };
+      for (const [k, v] of Object.entries(JSON.parse(s))) if (typeof v === 'string' && /^(coderama|toxico_|CapacitorStorage\.code-rama)/.test(k)) { const mine = localStorage.getItem(k); if (mine === null || k === 'coderama2' && met(v) > met(mine)) localStorage.setItem(k, v); }
+    }
+  } catch { /* nothing came along, or this window keeps nothing: play on from the start */ }
+  location.replace(to);
+})();
+</script>
+</body>
+</html>

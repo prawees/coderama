@@ -1,0 +1,53 @@
+/* The front of the hospital, at night and at sunrise, the wordmark, and everybody who made it through the shift. */
+(() => {
+const { K, Px, mix, spr } = CR, G = CR.G, C = G.C, cl = G.cl;
+/* ---------- wordmark: gold CODE, red RAMA, a heart that beats at 110 ---------- */
+const GLY = { C: p => { p(0, 0, 26, 32); p(9, 9, 8, 14, 0); p(17, 12, 9, 8, 0); }, O: p => { p(0, 0, 26, 32); p(9, 9, 8, 14, 0); }, D: p => { p(0, 0, 26, 32); p(9, 8, 8, 16, 0); for (const y of [8, 23]) p(16, y, 1, 1, 0.5); }, E: p => { p(0, 0, 25, 32); p(9, 8, 16, 5, 0); p(9, 19, 16, 5, 0); p(22, 13, 3, 6, 0); }, R: p => { p(0, 0, 26, 32); p(9, 8, 8, 6, 0); p(9, 21, 8, 11, 0); p(23, 16, 3, 5, 0); }, A: p => { p(0, 0, 26, 32); p(9, 8, 8, 7, 0); p(9, 22, 8, 10, 0); }, M: p => { p(0, 0, 33, 32); p(8, 13, 5, 19, 0); p(20, 13, 5, 19, 0); p(13, 0, 7, 5, 0); p(14, 5, 5, 2, 0); p(13, 24, 7, 8, 0); } };
+const LW = { M: 33, E: 25 }, CUT = { round: [5, 3, 2, 1, 1], belly: [10, 7, 5, 4, 3, 2, 2, 1, 1, 1] };
+const word = (s, [base, hi, lo]) => { const w = [...s].reduce((a, q) => a + (LW[q] || 26) + 3, -3), p = new Px(w + 4, 40); let x = 2; for (const q of s) { const l = new Px(p.w, p.h), W = LW[q] || 26; GLY[q]((a, b, c, d, on = 1) => l.rect(x + a, 2 + b, c, d, on ? base : '')); const cut = (list, left, top) => list.forEach((n, b) => { for (let a = 0; a < n; a++) l.set(left ? x + a : x + W - 1 - a, top ? 2 + b : 33 - b, ''); });
+    if (q === 'O' || q === 'C') for (const L of [0, 1]) for (const T of [0, 1]) cut(CUT.round, L, T); if (q === 'D') for (const T of [0, 1]) cut(CUT.belly, 0, T); if (q === 'R') cut([4, 2, 1, 1], 0, 1); if (q === 'A') for (const L of [0, 1]) cut([4, 2, 1, 1], L, 1);
+    p.put(l); x += W + 3; }
+  p.each((a, b, v) => v ? (b < 4 ? hi : b > 23 ? lo : v) : undefined); p.each((a, b, v) => v === hi && b > 2 && p.get(a, b - 1) ? base : undefined); const o = new Px(p.w + 4, 44); o.put(p, 2, 1).outline().outline(); const sh = new Px(o.w, o.h + 4); sh.put(o, 0, 4).each((a, b, v) => v ? K : undefined); sh.put(o, 0, 0); return sh; };
+const logoImg = () => spr('logo:all', 140, 86, p => { const a = word('CODE', ['#ffcf4a', '#fff0b3', '#eb9a2c']), b = word('RAMA', ['#e8344e', '#ff96a4', '#a51f3c']); p.put(a, 4, 0).put(b, 1, 37); });
+const heart = big => spr('logo:heart' + big, 34, 32, p => { p.blob(10, 11, 8, 8, '#e8344e').blob(22, 11, 8, 8, '#e8344e').poly([[2.4, 13], [29.6, 13], [16, 29]], '#e8344e').shade('#e8344e', '#a51f3c', '#ff96a4', 3); p.line(3, 15, 10, 15, '#fff8ea', 2).line(10, 15, 13, 8, '#fff8ea', 2).line(13, 8, 17, 21, '#fff8ea', 2).line(17, 21, 19, 15, '#fff8ea', 2).line(19, 15, 28, 15, '#fff8ea', 2); p.outline().outline(); });
+/** CR.logo(centre x, top y, {s}) : 140 x 86 */
+CR.logo = (x, y, o = {}) => { const s = o.s || 1, c = logoImg(), q = o.still ? .3 : G.pump(3.4); G.img(c, x - 70 * s, y, { s }); const h = heart(0), z = s * (1 + q * .13); G.img(h, x + 47 * s - 17 * z + 12 * s, y - 8 * s + 14 * s - 16 * z, { s: z, r: .16 }); };
+CR.LOGO = { w: 140, h: 82 };
+
+/* ---------- the front of the ER ---------- */
+const still = new Map(), rnd = s => { let v = s; return () => (v = (v * 9301 + 49297) % 233280) / 233280; };
+const facade = (W, H, hz, dawn) => { const id = [W, H, hz, dawn].join(); let c = still.get(id); if (c) return c; c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), r = (a, b, w, h, q) => { x.fillStyle = q; x.fillRect(Math.round(a), Math.round(b), Math.round(w), Math.round(h)); }, put = (q, a, b) => x.drawImage(q, Math.round(a), Math.round(b)); const q = rnd(5);
+  const S = dawn ? ['#3d3f8c', '#5b4c9f', '#8a5cac', '#c26fa3', '#ee8a8c', '#ffae78', '#ffd08a', '#ffe7b0'] : ['#0f1130', '#141740', '#1a1f50', '#222961', '#2c3474', '#3a3f86', '#4a4896']; S.forEach((v, i) => r(0, i / S.length * hz, W, hz / S.length + 1, v)); if (!dawn) for (let i = 0; i < 46; i++) r(q() * W, q() * hz * .8, 1, 1, i % 4 ? '#6f7cc9' : '#fff');
+  if (dawn) { const X = W * .5, Y = hz - 78; for (let j = -26; j <= 26; j++) { const w = Math.sqrt(26.3 * 26.3 - j * j); r(X - w, Y + j, w * 2, 1, j > 8 ? '#ffe08a' : '#fff3c4'); } }
+  /* the city behind */
+  let a = -8; const sky2 = dawn ? '#a8649e' : '#1a1e48'; while (a < W) { const w = 14 + q() * 20 | 0, h = 58 + q() * 58 | 0; r(a, hz - h, w, h, sky2); r(a, hz - h, w, 1, mix(sky2, '#fff', .2)); for (let j = hz - h + 5; j < hz - 6; j += 7) for (let i = a + 3; i < a + w - 3; i += 5) if (q() > .6) r(i, j, 2, 3, dawn ? '#ffd9a0' : '#ffd98a'); a += w + 2; }
+  /* the hospital */
+  const B = dawn ? ['#fff1dc', '#f0cfae', '#d99c78'] : ['#56609f', '#454e8c', '#363e74'], x0 = Math.round(W * .06), w = W - x0 * 2, top = hz - 92; r(x0 - 1, top - 1, w + 2, 94, K); r(x0, top, w, 92, B[0]); r(x0, top, w, 2, mix(B[0], '#fff', .4)); r(x0 + w - 4, top, 4, 92, B[1]); r(x0 - 3, top - 7, w + 6, 7, K); r(x0 - 2, top - 6, w + 4, 5, B[2]);
+  const n = Math.floor((w - 10) / 17), gx = x0 + (w - n * 17 + 5) / 2; for (let j = 0; j < 2; j++) for (let i = 0; i < n; i++) { const X = gx + i * 17, Y = top + 7 + j * 17, lit = q() > .36; r(X - 1, Y - 1, 14, 13, B[2]); r(X, Y, 12, 11, lit ? (dawn ? '#ffd98a' : '#ffdf8f') : dawn ? '#8fb7d9' : '#29305f'); if (lit) r(X, Y, 12, 3, '#fff3c4'); r(X + 5, Y, 1, 11, B[2]); }
+  /* canopy and sign */
+  const cw = Math.min(w - 16, 118), cx = W / 2 - cw / 2, cy = hz - 53; r(cx - 1, cy - 1, cw + 2, 20, K); r(cx, cy, cw, 18, '#e8344e'); r(cx, cy, cw, 2, '#ff8a96'); r(cx, cy + 14, cw, 4, '#a51f3c'); const t = new Px(100, 13); 'EMERGENCY'.split('').forEach((v, i) => { const m = new Px(3, 5); CR.tiny(m, v, 0, 0, '#ffffff'); m.each((X, Y, z) => { if (z) t.rect(i * 9 + X * 2 + 1, Y * 2, 2, 2, '#ffffff'); }); }); put(t.canvas(), W / 2 - 41, cy + 3);
+  /* the doors: glass, warm light */
+  const dw = 74, dx = W / 2 - dw / 2, dy = hz - 34; r(dx - 3, dy, dw + 6, 34, K); r(dx - 2, dy, dw + 4, 34, '#8d9cbc'); for (let i = 0; i < 4; i++) { const X = dx + i * dw / 4 + 1; r(X, dy + 1, dw / 4 - 2, 33, '#fff0b8'); r(X, dy + 18, dw / 4 - 2, 16, '#ffe08a'); r(X + 2, dy + 4, 2, 11, '#ffffff'); } r(W / 2 - 1, dy, 2, 34, '#6f7da3');
+  /* the drive */
+  const F = dawn ? ['#e9b98f', '#dfa87d', '#f7d3a8'] : ['#2b3160', '#262b57', '#39407a']; r(0, hz, W, H - hz, F[0]); r(0, hz, W, 1, K); for (let j = 0; j < H - hz; j += 16) r(0, hz + j, W, 1, F[1]); for (let i = 0; i < 90; i++) r(q() * W, hz + 3 + q() * (H - hz), 3, 1, i % 2 ? F[1] : F[2]); x.globalAlpha = dawn ? .3 : .34; for (let j = 0; j < 44; j++) { const e = 38 + j * .9; r(W / 2 - e, hz + 1 + j, e * 2, 1, j < 14 ? '#ffe9a6' : j < 28 ? '#e0c27f' : F[2]); } x.globalAlpha = 1; for (let i = 0; i < 8; i++) { const X = W / 2 - 62 + i * 18; r(X, H - 1000, 1, 1, '#fff'); }
+  for (const m of [0, 1]) { const X = m ? W - 17 : -7; for (let j = 0; j < 3; j++) { const T = new Px(26, 26); T.blob(13, 13, 11 - j * 2, 11 - j * 2, dawn ? '#6f9b57' : '#2f5f56'); T.shade(dawn ? '#6f9b57' : '#2f5f56', dawn ? '#4f7a40' : '#214741', dawn ? '#a9cf7a' : '#4a8a78', 2).outline(); put(T.canvas(), X, hz - 24 - j * 9); } r(X + 11, hz - 6, 4, 8, K); }
+  still.set(id, c); if (still.size > 6) still.delete(still.keys().next().value); return c; };
+/** CR.front(hz, {dawn, amb: false}) */
+CR.front = (hz, o = {}) => { G.g.drawImage(facade(G.W, G.H, hz, o.dawn ? 1 : 0), 0, 0); if (!o.dawn && !o.still) { const b = Math.floor(G.beat) % 2; for (let i = 0; i < 3; i++) if (Math.floor(G.t * .7 + i * 2.3) % 5 === 0) G.rect((i * 61 + 20) % G.W, 20 + i * 26, 1, 1, '#fff'); void b; } };
+/** the ambulance, with the cat on its roof. s = scale */
+CR.rig = (x, y, s = 1, o = {}) => { const b = Math.floor(G.beat) % 2, c = CR.props.amb(), on = !o.off; if (on && !o.still) { G.g.globalAlpha = .16 + G.pump(1.6) * .26; for (const [d, q] of [[26, b ? '#ff2a4a' : '#5a7dff'], [16, b ? '#ff7d8c' : '#a9bcff']]) G.disc(Math.round(x + (b ? 32 : 44) * s), Math.round(y + 5 * s), Math.round(d * s), q); G.g.globalAlpha = 1; } G.img(c, x, y, { s }); if (on) { G.rect(x + 27 * s, y + 5 * s, 10 * s, 2 * s, b ? '#fff' : '#ff7d8c'); G.rect(x + 39 * s, y + 5 * s, 10 * s, 2 * s, b ? '#a9bcff' : '#fff'); } if (o.cat !== 0) CR.cat(x + 14 * s, y + 10 * s, { nap: o.wow ? 0 : 1, wow: o.wow }); };
+
+/* ---------- everybody, in rows ---------- */
+const POSE = [{ aL: [2.35, .5], aR: [2.35, .5] }, { aL: [.2, .1], aR: [2.3, .6] }, { aL: [2.5, .35], aR: [.3, -1.9] }, { aL: [.6, -1.7], aR: [.6, -1.7] }, { aL: [2.2, .7], aR: [.2, .1] }, { aL: [.25, .2], aR: [2.6, .2] }, { aL: [1.5, .9], aR: [1.5, .9] }];
+const FACES = [{ eyes: 'happy', mouth: 'laugh' }, { eyes: 'open', mouth: 'smile' }, { eyes: 'happy', mouth: 'smile' }, { eyes: 'open', mouth: 'laugh', brow: 'up' }, { eyes: 'star', mouth: 'laugh' }];
+CR.me = () => { const m = CR.save.get('me', null) || { s: 1, h: 'short', c: 'black', k: 'coat', t: '#4fd0a8' }; return CR.lookOf(m); };
+/** people = [{look, id, hurt}], drawn from the back row to the front. o: y = neck of the back row, k, gap, still, since */
+CR.crowd = (people, o) => {
+  const W = G.W, per = o.per || Math.max(3, Math.floor((W - 16) / (33 * o.k / .6))), rows = []; let q = people.slice(); const first = q.length % per || per; if (q.length) rows.push(q.splice(0, Math.min(first, q.length))); while (q.length) rows.push(q.splice(0, per)); let n = 0;
+  rows.forEach((R, j) => { const step = Math.min(38 * o.k / .6, (W - 14) / R.length), y = o.y + j * (o.gap || 26); R.forEach((p, i) => { const id = n++, x = W / 2 + (i - (R.length - 1) / 2) * step + (o.jig ? (id * 7 % 5) - 2 : 0), k = o.k * (p.k || 1), kid = p.look.age === 'kid', baby = p.look.age === 'baby', e = o.since === undefined ? 1 : cl((G.t - o.since - id * .07) / .22); if (e <= 0) return; const dy = e < 1 ? -(1 - G.ease.bounce(e)) * 60 : 0, b = o.still ? 0 : Math.abs(Math.sin((G.beat + (id % 2) * .5) * Math.PI)) * 2.2 * (p.calm ? 0 : 1), P = POSE[(id * 3 + (p.id || '').length) % POSE.length], F = FACES[(id * 5 + (p.id || '').length) % FACES.length];
+    if (baby) { CR.babe(x, y + 22 * k + dy - b, k * 1.05, { eyes: 'open', mouth: 'smile', body: 1, cap: 1 }); return; } CR.shadow(x, y + 90 * k * (kid ? .94 : 1), 15 * k); CR.doll(G.g, p.look, { face: Object.assign({ blush: 1 }, p.face || F) }, Object.assign({ hy: 0 }, p.pose || P), x, y + dy - b + (kid ? 8 * k : 0), k * (kid ? .9 : 1)); }); });
+  return rows.length;
+};
+CR.team = () => [{ look: CR.CAST.ann.l, id: 'ann', pose: { aL: [.3, -1.9], aR: [2.4, .5] } }, { look: Object.assign({}, CR.me()), id: 'me', pose: { aL: [2.35, .5], aR: [2.35, .5] }, face: { eyes: 'happy', mouth: 'laugh' } }, { look: CR.CAST.bob.l, id: 'bob', face: { eyes: 'half', mouth: 'smile' }, pose: { aL: [2.2, .8], aR: [.3, -1.9] } }];
+CR.folks = ids => ids.map(id => ({ id, look: (CR.CASE[id] || {}).look })).filter(p => p.look && p.id !== 'mci');
+})();

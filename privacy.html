@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>Code Rama เก็บอะไรไว้บ้าง</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="description" content="Code Rama เก็บข้อมูลอะไร ที่ไหน นานแค่ไหน ใครเห็น. What Code Rama keeps, where and for how long.">
+<link rel="canonical" href="https://coderama.online/privacy">
+<link rel="icon" href="/favicon.png">
+<!-- what this page says has to stay true: when room.php, sw.js or the clinic's account changes what it keeps, change it here as well -->
+<style>
+@font-face { font-family: 'Chakra Petch'; font-weight: 400; font-display: swap; src: url(/game/teach/chakra-petch-thai-400-normal.woff2) format('woff2'); unicode-range: U+0E01-0E3A, U+0E3F-0E5B; }
+@font-face { font-family: 'Chakra Petch'; font-weight: 600; font-display: swap; src: url(/game/teach/chakra-petch-thai-600-normal.woff2) format('woff2'); unicode-range: U+0E01-0E3A, U+0E3F-0E5B; }
+@font-face { font-family: 'Chakra Petch'; font-weight: 400; font-display: swap; src: url(/game/teach/chakra-petch-latin-400-normal.woff2) format('woff2'); unicode-range: U+0-FF, U+2013-2026; }
+@font-face { font-family: 'Chakra Petch'; font-weight: 600; font-display: swap; src: url(/game/teach/chakra-petch-latin-600-normal.woff2) format('woff2'); unicode-range: U+0-FF, U+2013-2026; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body { font: 400 16px/1.6 'Chakra Petch', sans-serif; color: #000; background: #fff; padding: 32px 48px 96px; max-width: 1180px; }
+h1 { font-size: 40px; line-height: 1.25; font-weight: 600; text-wrap: balance; }
+h2 { font-size: 22px; line-height: 1.4; font-weight: 600; margin: 56px 0 8px; }
+p { max-width: 68ch; margin-top: 10px; }
+a { color: inherit; text-underline-offset: 3px; }
+table { border-collapse: collapse; width: 100%; margin-top: 24px; }
+th, td { text-align: left; vertical-align: top; padding: 12px 24px 12px 0; border-top: 1px solid #e5e5e5; font-weight: 400; }
+th { color: #767676; border-top: 0; }
+td:first-child { font-weight: 600; width: 22%; }
+.dim { color: #767676; }
+@media (max-width: 760px) {
+  body { padding: 20px 20px 72px; } h1 { font-size: 30px; }
+  thead { display: none; } table, tbody, tr, td { display: block; width: auto; } tr { border-top: 1px solid #e5e5e5; padding: 14px 0; } td, td:first-child { border: 0; padding: 1px 0; width: auto; }
+  td[data-t]::before { content: attr(data-t) ' '; color: #767676; }
+}
+</style>
+</head>
+<body>
+<p style="margin:0 0 20px"><a href="/">เกม</a> &nbsp; <a href="/teach">สำหรับอาจารย์</a> &nbsp; <a href="#en">English</a></p>
+<h1>Code Rama เก็บอะไรไว้บ้าง</h1>
+<p>ไม่มีโฆษณา ไม่มีตัวติดตาม ไม่ขายข้อมูล เล่นคนเดียวไม่ต้องสมัคร คนไข้ทุกคนในเกมเป็นตัวละครสมมติ</p>
+<table>
+<thead><tr><th>ทำอะไร</th><th>เก็บอะไร</th><th>ที่ไหน</th><th>ลบเมื่อไร</th><th>ใครเห็น</th></tr></thead>
+<tbody>
+<tr><td>เล่นคนเดียว</td><td data-t="เก็บ">คะแนนและความคืบหน้า</td><td data-t="ที่">เครื่องของคนเล่น</td><td data-t="ลบ">เมื่อล้างข้อมูลเว็บ</td><td data-t="เห็น">คนเล่น</td></tr>
+<tr><td>เข้าห้องเรียน</td><td data-t="เก็บ">ชื่อเล่น หน้าตัวละคร สิ่งที่ตรวจและรักษา คำตอบ คะแนน และรหัสนักศึกษาถ้าอาจารย์ขอ</td><td data-t="ที่">เซิร์ฟเวอร์ของเว็บ</td><td data-t="ลบ">เอง 24 ชั่วโมงหลังเปิดห้อง</td><td data-t="เห็น">ชื่อเล่นขึ้นจอในห้อง ที่เหลือเห็นแค่อาจารย์ที่เปิดห้อง</td></tr>
+<tr><td>ส่งการบ้าน</td><td data-t="เก็บ">ชื่อ สิ่งที่ตรวจและรักษา คำตอบ คะแนน และรหัสนักศึกษาถ้าอาจารย์ขอ</td><td data-t="ที่">เซิร์ฟเวอร์ของเว็บ</td><td data-t="ลบ">เอง 60 วันหลังกำหนดส่ง หรือทันทีที่อาจารย์กดลบ</td><td data-t="เห็น">คนที่มีลิงก์เปิดผล</td></tr>
+<tr><td>อาจารย์เขียนเคสเอง</td><td data-t="เก็บ">เนื้อหาเคส และชื่ออาจารย์ถ้าใส่</td><td data-t="ที่">เซิร์ฟเวอร์ของเว็บ</td><td data-t="ลบ">เมื่ออาจารย์กดลบ หรือไม่มีใครใช้ 400 วัน</td><td data-t="เห็น">คนที่มีลิงก์หรืออยู่ในห้อง</td></tr>
+<tr><td>รูปของอาจารย์ และรายชื่อห้องที่ใช้เช็กชื่อ</td><td data-t="เก็บ">รูปที่ย่อแล้ว ไม่มีข้อมูลที่กล้องเขียนไว้ รหัสกับชื่อที่วางไว้</td><td data-t="ที่">เครื่องของอาจารย์เท่านั้น ไม่ส่งออกไปไหน</td><td data-t="ลบ">เมื่ออาจารย์กดลบ หรือล้างข้อมูลเว็บ</td><td data-t="เห็น">อาจารย์ และคนที่ดูจอในห้อง</td></tr>
+<tr><td>แจ้งแก้ หรือช่วยตรวจเนื้อหา</td><td data-t="เก็บ">ข้อความ และชื่อถ้าใส่</td><td data-t="ที่">เซิร์ฟเวอร์ของเว็บ</td><td data-t="ลบ">เมื่อขอให้ลบ</td><td data-t="เห็น">ผู้ทำเกม ชื่อผู้ตรวจขึ้นหน้าเว็บเฉพาะคนที่ยินยอม</td></tr>
+<tr><td>สถิติรวมของแต่ละเคส</td><td data-t="เก็บ">กี่ห้อง กี่คน คะแนนเฉลี่ย ทายโรคถูกกี่เปอร์เซ็นต์ ไม่มีชื่อ</td><td data-t="ที่">เซิร์ฟเวอร์ของเว็บ</td><td data-t="ลบ">เก็บต่อไป</td><td data-t="เห็น">ทุกคน เป็นตัวเลขรวมในหน้าอาจารย์</td></tr>
+<tr><td>กันการเปิดห้องรัวๆ</td><td data-t="เก็บ">รหัสที่แปลงมาจาก IP ย้อนกลับไม่ได้</td><td data-t="ที่">เซิร์ฟเวอร์ของเว็บ</td><td data-t="ลบ">เองในไม่กี่ชั่วโมง</td><td data-t="เห็น">ไม่มีใคร</td></tr>
+<tr><td>บัญชีของคลินิกเดิม ถ้าเลือกสมัคร</td><td data-t="เก็บ">อีเมล เซฟเกม และชื่อในกระดานอันดับถ้าเปิดไว้ ความเห็นที่กดส่ง</td><td data-t="ที่">Firebase ของ Google</td><td data-t="ลบ">เมื่อขอให้ลบ</td><td data-t="เห็น">ผู้ทำเกม กระดานอันดับเห็นทุกคน</td></tr>
+</tbody>
+</table>
+<h2>สำหรับอาจารย์</h2>
+<p>อย่าใส่ชื่อ HN หน้า หรือข้อมูลที่บอกได้ว่าเป็นคนไข้คนไหน ลงในเคสที่เขียนเอง ในโน้ต หรือในรูป</p>
+<p>ลิงก์เปิดผลการบ้านคือกุญแจ ใครมีลิงก์ก็เห็นชื่อและคะแนน ส่งให้เฉพาะคนที่ต้องเห็น</p>
+<p>คะแนนในเกมทำขึ้นเพื่อการเรียน ไม่ได้ออกแบบมาเพื่อตัดเกรด</p>
+<h2>ขอดู ขอแก้ หรือขอลบข้อมูล</h2>
+<p>ทักมาที่ Instagram <a href="https://www.instagram.com/coderama.online/" rel="noopener">coderama.online</a> เว็บนี้อยู่บนโฮสต์ของ Hostinger ซึ่งมีบันทึกการเข้าเว็บตามปกติของโฮสต์เอง</p>
+<h2 id="en" lang="en">In English</h2>
+<div lang="en">
+<p>Code Rama has no advertising and no trackers, and does not sell data. Playing alone needs no account, and progress stays on the player's own device.</p>
+<p>Live classes store a nickname, an avatar, what was examined and given, answers and points on our server, plus a student number if the teacher asks for one. All of it is deleted 24 hours after the room was opened. Homework stores a name, what was examined and given, answers and points, and a student number if the teacher asks for one. It is deleted 60 days after the due date, or as soon as the teacher deletes it. Whoever has the teacher's result link can see it.</p>
+<p>Patients written by teachers are kept until their author deletes them or nobody has used them for 400 days. Pictures and class lists that a teacher adds stay in that teacher's browser and are never uploaded. We keep totals per patient (classes, students, average points, share of correct diagnoses) without names. To limit abuse we keep a one-way code made from the IP address for a few hours.</p>
+<p>The older clinic at /clinic offers an optional account. It stores an email address, the saved game and, if switched on, a name on the leaderboard with Google Firebase.</p>
+<p>All patients are fictional. To see, correct or delete data, write to <a href="https://www.instagram.com/coderama.online/" rel="noopener">coderama.online</a> on Instagram. The site runs on Hostinger, which keeps ordinary web server logs of its own.</p>
+</div>
+<p class="dim" style="margin-top:56px">ปรับปรุงล่าสุด 2 มกราคม 2570</p>
+</body>
+</html>
