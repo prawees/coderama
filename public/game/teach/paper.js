@@ -24,6 +24,8 @@ const grid = (ids, o = {}) => { const { P, rows } = compare(ids); return el('div
 
 /* ---------- on paper ---------- */
 const numbers = ids => { const N = {}; for (const id of ids) for (const k of CR.nlOf(id)) (N[k] = N[k] || []).push(id); return Object.keys(N).sort((a, b) => (/^\d+$/.test(a) ? +a : 999) - (/^\d+$/.test(b) ? +b : 999) || (a < b ? -1 : 1)).map(k => `${CR.nlNo(k)} ${GD.list[k] || ''}`); };
+/** the same for students who began in 2567 or later */
+const numbers67 = ids => CR.NL.list.filter(t => ids.some(id => t.ids.includes(id))).map(t => `2.2.${t.no} ${t.n}`);
 /** where it comes from. A short address is printed in full, a long one lies under the name */
 const refs = c => typeof c.ref === 'string' ? [c.ref] : c.ref.map(([n, u]) => { const s = (u || '').replace(/^https?:\/\/(www\.)?/, ''), a = t => el('a', { href: u, target: '_blank', rel: 'noopener' }, t); return !u ? n : s.length < 46 ? el('span', {}, n + ' ', a(s)) : a(n); });
 const reader = id => { const s = T.seenBy(id); return s ? `ตรวจแล้วโดย ${s}` : 'ยังไม่มีอาจารย์ตรวจ'; }, tell = (c, k) => CR.DXEX[k] ? CR.dxEx(c, k)[1] : k === 'dtx' ? String(CR.dxLab(c, 'dtx').t) : k === 'lab' ? `${labOf(c)}${CR.dxLab(c, 'lab').r ? ` (${CR.dxLab(c, 'lab').r})` : ''}` : CR.dxLab(c, k).r || CR.dxLab(c, k).t;
@@ -48,11 +50,11 @@ const clock = (ids, secs, G) => {
 };
 const cmpPage = G => G.map(g => el('section.cmp', {}, el('h2', {}, `เทียบกัน: ${g.s.n}`), grid(g.ids)));
 const plan = (ids, secs) => {
-  const G = groups(ids), goals = [...new Set(ids.map(CR.goalOf).filter(Boolean))], nl = numbers(ids);
+  const G = groups(ids), goals = [...new Set(ids.map(CR.goalOf).filter(Boolean))], nl = numbers(ids), n67 = numbers67(ids);
   return [
     el('section.front', {}, el('p.small', {}, `Code Rama, ${SITE}/teach`), el('h1', {}, `แผนการสอน: ${nameOf(ids)}`), el('p', {}, 'นักศึกษาตรวจ ส่ง lab และรักษาคนไข้คนเดียวกันพร้อมกันทั้งห้อง ไม่มีใครบอกว่าเป็นโรคอะไร แล้วคุยกันจากสิ่งที่ทั้งห้องทำจริง'),
       el('h3', {}, 'จบคาบแล้วทำอะไรได้'), el('ol.goals', {}, goals.map(g => el('li', {}, g)), G.length ? el('li', {}, 'แยกโรคที่มาด้วยอาการเดียวกันได้ จากการตรวจและ lab ที่เลือกเอง') : ''),
-      nl.length ? [el('h3', {}, 'ตรงกับเกณฑ์แพทยสภา'), el('p', {}, nl.join(', ')), el('p.small', {}, 'เลขข้อตามประกาศแพทยสภา 12/2555 ซึ่งใช้กับผู้เข้าเรียนก่อนปีการศึกษา 2567. หมวด 2.2 ภาวะฉุกเฉินกลุ่มที่ 1 เป็น 50 จาก 250 ข้อของข้อสอบส่วนที่หนึ่งตั้งแต่ 1 มกราคม 2570 ราว 70% ถามการรักษา (ศรว. 2/2569)')] : '',
+      nl.length || n67.length ? [el('h3', {}, 'ตรงกับเกณฑ์แพทยสภา'), nl.length ? el('p', {}, el('b', {}, 'ประกาศ 12/2555 '), nl.join(', ')) : '', n67.length ? el('p', {}, el('b', {}, 'ประกาศ 4/2567 '), n67.join(', ')) : '', el('p.small', {}, 'ประกาศ 4/2567 ใช้กับผู้เข้าเรียนตั้งแต่ปีการศึกษา 2567 ก่อนหน้านั้นใช้ 12/2555. หมวด 2.2 ภาวะฉุกเฉินเป็น 50 จาก 250 ข้อของข้อสอบส่วนที่หนึ่งตั้งแต่ 1 มกราคม 2570 ราว 70% ถามการรักษา (ศรว. 2/2569)')] : '',
       el('h3', {}, 'ลำดับในคาบ'), el('p', {}, `แต่ละคน: รักษา ${secs} วินาที ${ids.some(isDx) ? 'โหวตว่าเป็นโรคอะไร ดูว่าทั้งห้องทำอะไร ถ้าเสียงแตกให้คุยกันแล้วโหวตใหม่' : 'ดูว่าทั้งห้องเลือกอะไร'} แล้วเฉลยและถามต่อ`), el('table.plain', {}, el('tbody', {}, clock(ids, secs, G).map(([m, n, what]) => el('tr', {}, el('th.num', {}, `นาทีที่ ${m}-${n}`), el('td', {}, what))))),
       el('h3', {}, 'สิ่งที่ต้องมี'), el('p', {}, 'จอหรือ projector ที่เปิดเว็บได้ อินเทอร์เน็ต มือถือคนละเครื่องหรือกลุ่มละเครื่อง ห้องเกิน 100 คนให้ส่วนหนึ่งใช้เน็ตมือถือ ถ้าไม่มีมือถือใช้แบบจอเดียวได้'),
       el('h3', {}, 'วัดผล'), el('p', {}, 'ดาวน์โหลดคะแนนรายคนและรายคนไข้ได้ เห็นสัดส่วนที่ตอบถูกก่อนและหลังคุยกัน สิ่งที่พลาดบ่อย และความเห็นท้ายคาบแบบไม่มีชื่อ เหมาะกับการประเมินระหว่างเรียน ไม่ควรใช้ตัดเกรด')),
