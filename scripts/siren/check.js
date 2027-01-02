@@ -1,6 +1,6 @@
 // every case: tools, acts, places and people exist, and the words fit their boxes
 const { launch, phone, sleep } = require('./lib');
-(async () => { const b = await launch(), p = await phone(b, {}); await p.goto('http://localhost:8770/#t=none'); await p.waitForFunction(() => document.body.classList.contains('ready')).catch(() => {}); await sleep(300);
+(async () => { const b = await launch(), p = await phone(b, {}); await p.goto((process.env.B || 'http://localhost:8770') + '/#t=none'); await p.waitForFunction(() => document.body.classList.contains('ready')).catch(() => {}); await sleep(300);
   const r = await p.evaluate(() => { const out = [], G = CR.G, W = G.W; let n = 0, steps = 0; const tools = new Set(), acts = new Set();
     for (const id in CR.CASE) { const c = CR.CASE[id]; n++; if (!CR.CAST[c.who]) out.push(id + ' who ' + c.who); try { CR.placeOf(c.at); if (!CR.placeOf(c.at)) out.push(id + ' place ' + c.at); } catch (e) { out.push(id + ' place ' + c.at + e); }
       for (const k of ['on', 'back', 'draw', 'front']) if (c[k] && !CR.extras[c[k]]) out.push(id + ' extra ' + c[k]);

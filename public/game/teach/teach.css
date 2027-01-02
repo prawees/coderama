@@ -458,7 +458,7 @@ button.thumb:hover canvas { outline: 2px solid var(--red); }
 .sum .onward button { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 32px; width: 100%; padding: 12px 0; border-top: 1px solid var(--line); text-align: left; }
 .sum .onward span { color: var(--dim); }
 @media (hover: hover) { .sum .onward button:hover b { text-decoration: underline; text-underline-offset: 4px; } }
-.lost { position: absolute; left: 0; right: 0; top: 0; background: var(--red); color: #fff; padding: 6px 32px; z-index: 5; }
+.lost { position: absolute; left: 0; right: 0; top: 0; background: var(--red); color: #fff; padding: 6px 32px; z-index: 5; display: flex; flex-wrap: wrap; gap: 0 32px; align-items: baseline; } .lost .txt { color: #fff; }
 /* what lies in front of a page: white, a black line around it, hanging from the left edge like everything else */
 .over { position: absolute; background: #fff; border: 2px solid #000; z-index: 4; padding: 20px 28px; max-width: calc(100vw - 40px); }
 .over.out { padding: 10px 16px; }

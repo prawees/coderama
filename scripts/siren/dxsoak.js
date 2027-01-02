@@ -1,6 +1,6 @@
 // plays all 30: careful, careless, nothing at all. prints the points and anything odd
 const { launch, phone } = require('./lib');
-(async () => { const b = await launch(), p = await phone(b, { w: 360, h: 640, dpr: 2 }); await p.addInitScript(() => { window.CR = { manual: true }; }); await p.goto('http://localhost:8770/'); await p.waitForFunction(() => document.body.classList.contains('ready'));
+(async () => { const b = await launch(), p = await phone(b, { w: 360, h: 640, dpr: 2 }); await p.addInitScript(() => { window.CR = { manual: true }; }); await p.goto((process.env.B || 'http://localhost:8770') + '/'); await p.waitForFunction(() => document.body.classList.contains('ready'));
   const ids = await p.evaluate(() => CR.DXORDER); const rows = [];
   for (const id of ids) { const r = await p.evaluate(id => { const out = {}, blind = () => { CR.G.scene.draw = () => {}; }, run = n => { for (let i = 0; i < n * 30; i++) CR.step(1 / 30); }; const start = () => { CR.go('dx', { id, secs: 120 }, 'cut'); blind(); run(1.6); return CR.G.scene.state; };
       // careful: everything examined, key tests waited for, then the needed treatments in order
