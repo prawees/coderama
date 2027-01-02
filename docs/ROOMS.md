@@ -1,7 +1,8 @@
-# Patients you work out yourself, and live rooms for a class
+# Patients you work out yourself, and teaching with them
 
-29 December 2026, the class part grown on the 30th. Two things that belong together: 30 patients whose diagnosis nobody tells you, and a room in which a whole
-class treats the same patient at the same moment while the teacher's screen shows what everybody picked.
+Begun on 29 December 2026, the class part grown on the 30th, made ready for real teaching on 2 January 2027. What belongs together here: 65 patients in 13 sets whose
+diagnosis nobody tells you (116 with the short ones), a room in which a whole class treats the same patient at the same moment, one screen for a small group, homework, and what a
+teacher needs around all that: a plan on paper, own notes, own pictures, own patients, results.
 
 Why: teachers asked for it. The game used to print "DKA" before the first question, and a student who saw it said that most of
 the information was already interpreted. And cases are taught by specialists and internists as well as by emergency physicians,
@@ -13,7 +14,10 @@ so a teacher has to find a patient by department or by complaint and have everyb
    Tests take time, so the clever thing is to send them and go on examining.
 2. Nothing says "wrong". You see what happens: the monitor moves, the patient changes, the nurse says what she sees.
 3. The diagnosis, the telling signs, the order of treatment, what to remember and the sources come at the end.
-4. Alone: the button เคสปริศนา on the 1669 sheet, `/#dxlist` for all 30, `/?dx=s_op` for one.
+4. Alone: the button เคสปริศนา on the 1669 sheet, `/#dxlist` for all of them, `/?dx=s_op` for one, `/#nl` for practising for the licence exam.
+
+**ซ้อมสอบ, `/#nl`** (`js/exam.js`, `data/nl.js`): the emergencies of the Medical Council's list (announcement 4/2567, part 2.2) with the patients that practise each of them.
+The big button mixes patients from headings that have not gone well yet. Headings that do not fit a game are named as such, not hidden. The same list is a filter on `/teach`.
 
 ## Points
 
@@ -33,8 +37,8 @@ The short patients (the old 32 medical and 19 first-aid ones) give 850 for steps
 
 ## A room, from the teacher's side
 
-`/teach`, no login. Look patients up by department, complaint or word, read the whole answer first, tick up to 20, choose 60 to
-180 seconds each, open the room. The big screen shows a QR and four digits. Students scan, type a nickname and stand in front of
+`/teach`, no login. Look patients up by department, complaint, word or heading of the Medical Council, read the whole answer first, tick up to 20 (the number in front of a chosen
+patient is a handle: drag it, or press it to move that one up), choose 60 to 180 seconds each, open the room. The big screen shows a QR and four digits. Students scan, type a nickname and stand in front of
 the hospital. While they wait they can practise on a resident who fell asleep (`warm_bob`, no points). Then one button, or the space bar, or a clicker:
 
 lobby → play → look → show → rank → the next patient → end.
@@ -55,6 +59,10 @@ Behind เครื่องมือ, all optional: ถามห้อง (yes/
 เปิดผล), สุ่มเรียกชื่อ, questions from the class, the QR for latecomers (also by touching the room number), a link to the room, the teacher's phone as a remote,
 end the class now, pretend students, sound, full screen.
 
+**Teams.** แบ่งทีม in the side panel, 2 to 10 of them. Each phone asks which team it sits with, whoever does not know is put into the smallest. A team's points are the average of those
+of its people who sent something, patient by patient, so neither a big team nor somebody whose net is gone decides it. The wall ranks the teams with five names beside them, phones
+say where the own team stands, the file has a column for it. The server only remembers who is in which team (`g` in the log, `teams.json`), the adding up is in `class.js` (`teams(k)`).
+
 **Try it alone.** ลองคนเดียวก่อน opens a real room with twelve pretend students (`teach/pretend.js`) who play, vote, ask and answer from the teacher's own page. Scan with
 a phone to be the thirteenth. Such a class is not counted in the statistics.
 
@@ -63,6 +71,10 @@ of the patient, what share voted right and whether it is worth letting them talk
 the phone and typed on the wall, so a class that reads them gains nothing: only the phone with the token gets the key, once.
 
 **Links.** `/teach#set=poison` or `#set=t_para,t_pq` opens the page with those ticked, for another teacher. `/?dx=t_para,t_pq` is the same set to do alone at home.
+
+**Afterwards** รายงานคาบ: who was there (with a student number if the teacher asked for it, and checked against a list of the class that is pasted in and never leaves the browser), what went wrong, what the students thought
+of it, the scores as a CSV, and three homeworks that can follow: the two patients that went worst, new patients with the same complaint, the whole set for whoever was not there.
+Classes that were taught stay listed in that browser (`past.js`, numbers only), and from two classes and 20 students on a patient says how other classes did (`pop()` in `room.php`).
 
 The teacher's page may be closed or reloaded in the middle: it builds everything again from the room's log. The key of the room is in that browser only.
 
@@ -75,23 +87,60 @@ The teacher's page may be closed or reloaded in the middle: it builds everything
 - The wall shows the best and the ones who climbed, never the last. Phones tell everybody their own place.
 - A question carries no name: `room.php` writes it down without the player, and only counts how many somebody has asked (six at most).
 
+## One screen, no phones
+
+จอเดียว in the side panel (`teach/desk.js`), or จอเดียว on any patient. Students say what they want to examine, send or give, the teacher touches it, everybody sees what comes back.
+What they think of is struck out one by one. At the end the same answer as in a class, with questions to go on with, and after patients with the same complaint the table that puts them side by
+side. It works on a tablet and on a phone held sideways, and it never asks the server anything.
+
+## Homework
+
+การบ้าน in the side panel (`teach/home.js`, students `js/hw.js`, server `hnew hget hsend hlog hset`). A link `/?hw=k3m9x2`, open for 3 to 30 days. Students play when they like and as often as they
+like; the teacher sees who has done it, the first try and the best, and where most went wrong. With student numbers the page says who of the class has not done it yet.
+
+- **Before and after** (`half`, `cut`, `CR.hwPart`): the set is cut in two halves of equal length, by the last digit of the student number one gets this half before the class and the other half after it.
+  So nobody meets the same patient twice, and the page compares everybody with themselves: mean difference with its 95 percent interval (paired t), and a file without names or numbers.
+- **Each patient as a question** (`items` in `home.js`): share that saved it, and how well it separates those who did well on the rest from those who did not. Only with three patients or more and from 15 students who did all of them on.
+- What could not be sent for want of a net waits on the phone and goes when it can.
+- The text for a chat ends in `openExternalBrowser=1`, which makes LINE open the link in the phone's own browser. What is done inside LINE's browser would not be there the next day in Safari.
+
+## What a teacher can add
+
+- **A note** under an answer, for the own hospital ("here we start atropine at 2.4 mg"). It is shown on the wall and on the phones of that room or homework.
+- **Own pictures** (`teach/pics.js`): a real EKG or film, shown on the wall once the answer is out and in the one-screen mode. They are kept in the browser (IndexedDB), drawn anew so that nothing a camera wrote
+  into the file is left, and never sent anywhere. That is on purpose: most of them are of real patients.
+- **An own patient** (`teach/make.js`, `js/own.js`, server `keep`, `own`): start from a patient that is close, change it, try it, keep it. It gets an id `u_` and eight hex digits and can be used like any other, by
+  everybody who has the link. แก้จากเครื่องอื่น gives a second link `teach#mine=…` that carries the key: whoever has it can change the patient. Nothing in such a patient is ever run or put into a page as markup.
+  Ids that begin with `u_` are not all teachers' own: the set about dark urine has `u_g6pd`, `u_tran` and so on. Always ask `CR.isOwn` (PHP `theirs`), never the first two letters.
+- **On paper** (`teach/paper.js`): a plan (aims, times, every patient with answer and questions), a sheet for students, the table side by side. Printed by the browser, or copied as text.
+
+## Reading and signing
+
+`/teach#check=poison`, or ช่วยตรวจเนื้อหา at the top of the page (`teach/check.js`): a clinician goes through the patients one after the other and says it is right or writes what is wrong. Everything goes to `notes.jsonl`. The author opens
+`/teach#inbox=` and the key, sees what came in, and lets a name appear under a patient only after the reader agreed to that. What was agreed to is remembered with a fingerprint of the text, so a
+patient that was changed afterwards says so. The poison centre's number (1367) stands under every poisoned patient, `CR.toxLine`.
+
 ## Where things live
 
-- `public/game/data/dx.js` the 30 patients, six sets of five. The comment at the top explains every field. A set shares one complaint and
+- `public/game/data/dx.js`, `dx2.js`, `dx3.js` the 65 patients, 13 sets of five. The comment at the top of each explains every field. A set shares one complaint and
   the same ten treatments, so the buttons give nothing away.
-- `public/game/js/look.js` what a finding looks like up close (`CR.lens`) and what a test looks like (`CR.doc`).
-- `public/game/js/dx.js` playing one, the points, the page at the end, the list.
+- `public/game/js/look.js`, `look2.js`, `look3.js` what a finding looks like up close (`CR.lens`) and what a test looks like (`CR.doc`).
+- `public/game/js/dx.js` playing one, the points, the page at the end, the list. `js/exam.js` with `data/nl.js` the exam, `js/hw.js` homework, `js/own.js` teachers' own patients.
 - `public/game/js/room.js` the phone in a room. `public/room.php` the server.
-- `public/teach.html` with `public/game/teach/` the teacher's page: `teach.js` choosing patients, `class.js` the class, `pretend.js` pretend students. `qr.js` draws the QR, no library. Its folder is not called `teach`, because
+- `public/teach.html` with `public/game/teach/` the teacher's page: `teach.js` choosing patients, `class.js` the class, `desk.js` one screen, `home.js` homework, `paper.js` what is printed, `make.js` own
+  patients, `pics.js` own pictures, `check.js` reading and signing, `past.js` classes that were taught, `pretend.js` pretend students. `qr.js` draws the QR, no library. Its folder is not called `teach`, because
   that would hide the address `/teach`.
-- `public/game/data/teach.js` departments and complaints of all 81 patients.
+- `public/game/data/teach.js` departments and complaints of all 116 patients, `data/guide.js` aims and questions for the plan (only the teacher's page loads it).
+- `public/sw.js` lets the game and `/teach` open without a net once they have been opened with one. `scripts/stamp-game.mjs` writes its list of files. Its last comment says how to get rid of it.
+- `public/privacy.html` what is kept, where and how long. `sweep()` in `room.php` keeps those promises. Change both together.
 
 ## The server
 
 One PHP file, no database, no accounts. Everything is in `~/coderama-rooms` on the host, outside the web space and outside the
 folder that a deploy replaces. The comment at the top of `room.php` lists the files.
 
-- A room takes up to 300 people and is deleted a day after it was made, names included. Nobody is asked for a real name.
+- A room takes up to 300 people and is deleted a day after it was made, names included. Nobody is asked for a real name. A student number is asked for only if the teacher ticked that.
+- Homework is deleted 60 days after it was due, or when the teacher deletes it. A teacher's own patient goes when nobody has used it for 400 days.
 - What stays is `stats.jsonl`: per class and patient how many played, the average, the share that voted right and what they gave first. No names, no addresses.
 - `pub.json` is what the phones know. Its `x` belongs to the two pages, the server does not look into it: `re` (vote again until), `ask` (a question to the room),
   `call` (whose name is up), `q` (a question on the wall), `qd` (which questions are answered). The teacher's page changes it with `put`, and `go` clears what belonged to
@@ -122,8 +171,12 @@ their consent.
 
 - The rooms need PHP: `CODERAMA_ROOMS=/tmp/rooms PHP_CLI_SERVER_WORKERS=8 php -S localhost:8771 -t public scripts/siren/router.php`. The rest of the game
   runs from `serve.js` as before.
-- `dxcheck.js` (needs `serve.js`) every text of the 30 fits on a 360 pixel phone and everything they point at exists. Run it after any text change.
-- `dxsoak.js` (needs `serve.js`) plays all 30 carefully, by guessing, harmfully and not at all, and prints the points.
+- `dxcheck.js` (needs `serve.js`) every text of the 65 and of the practice patient fits on a 360 pixel phone and everything they point at exists. Run it after any text change.
+- `dxsoak.js` (needs `serve.js`) plays all of them carefully, by guessing, harmfully and not at all, and prints the points.
+- `api.js` (needs the PHP host) the server by itself: rooms, teams, homework, halves, own patients, notes, the inbox, what is deleted when. `NOTES_KEY=` the key in `notes.key` of the rooms folder for the
+  inbox, `ROOMS=` that folder for the part about deleting. Without `ROOMS` it may meet the limit of 40 new homeworks an hour when it is run twice.
+- `tools.js`, `extras.js` (need the PHP host) the teacher's page beyond the class: one screen, plan, handout, own patients, reading and signing, homework from both sides; pictures, order, teams, before and after,
+  the second computer, the privacy page, and on the packed site everything without a net.
 - `class.js` (needs the PHP host) a teacher, a remote, three phones and twenty bots play a whole class: points equal on both sides, votes before and after, questions
   without names, the word cloud, a phone closed in the middle, net gone, a double click, more patients, a name taken off the board, ending early, a teacher alone with
   pretend students. `B=` for another address.
@@ -139,6 +192,7 @@ their consent.
 - Nobody has run it with a real class yet: not on a real iPhone, not on hospital Wi-Fi, not on a projector. Phone and teacher's page were played through
   in WebKitGTK, the engine of Safari, and in Chrome. On coderama.online itself a class of ten pretend students went from the lobby to
   the podium.
+- Not tried with real people either: LINE's own browser on a phone, a teacher's pictures on a hospital computer that forbids storage, printing from Safari.
 - After the 296 people of the test the host's network also asked browsers it did not know to prove that they are not robots, for some time that day.
   If a hospital ever meets that page, solving it once lets the phone in.
 - The seizing set has the five diagnoses that a neurology teacher at Ramathibodi teaches. The patients and the wording are ours, and she has not seen

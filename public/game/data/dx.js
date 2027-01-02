@@ -24,6 +24,7 @@ const BY = {
   son: { n: 'ลูกชาย', bg: '#9fd6cb', l: look('2 short black', 'polo #4a8fd6', 'jeans #3d5690', 'flip') }, daughter: { n: 'ลูกสาว', bg: '#ffd0a8', l: look('1 pony black F', 'tee #ff9a3d', 'jeans #3d5690', 'flip') },
   wife: { n: 'ภรรยา', bg: '#ffc2d6', l: look('1 bob dark F', 'floral #e8596a flower #ffe2c4', 'pants #4b4a63', 'flip') }, husband: { n: 'สามี', bg: '#b8c4e0', l: look('2 part black', 'tee #4fd0a8', 'jeans #3d5690', 'flip') },
   friend: { n: 'เพื่อน', bg: '#ffe3a8', l: look('1 messy brown', 'tee #a06bd6 num #fff', 'jeans #3d5690', '#ffffff') }, mate: { n: 'รูมเมท', bg: '#d9b8f0', l: look('0 long brown F', 'tee #ffcf4a heart #e8344e', 'shorts #4b5a8f', '#ffffff') },
+  beau: { n: 'แฟน', bg: '#f7c9c0', l: look('2 messy black', 'tee #5b7fd6', 'jeans #3d5690', '#ffffff') },
   dad: { n: 'พ่อ', bg: '#b8e0c8', l: look('2 part black', 'polo #2a9a7c', 'jeans #3d5690', 'flip') }, gran: { n: 'ยาย', bg: '#e8d5f5', l: look('1 perm white F', 'floral #d98ad0 flower #fff', 'sarong #4b5a8f', 'flip', { age: 'old' }) },
   mum: { n: 'แม่', bg: '#ffd0a8', l: look('1 perm dark F', 'floral #4fa0d6 flower #fff', 'pants #4b4a63', 'flip', { fat: .4 }) }, grand: { n: 'หลาน', bg: '#c4efe5', l: look('1 twin black F', 'school #ffffff', 'skirt #2f3f7a', '#2b2b40') },
   crew: { n: 'เพื่อนร่วมงาน', bg: '#ffc27c', l: look('3 short black', 'jacket #ff9a3d', 'pants #4b4a63', '#2b2b40', { hat: 'helmet', hatc: '#ffcf4a' }) }, self: { n: 'คนไข้' },
@@ -56,7 +57,7 @@ add('drowsy', 's_op', {
   look: look('3 short grey', 'indigo #3d5690', 'pants #6b5a4a', 'bare', { age: 'old', mus: 1 }), vit: { hr: 52, spo2: 84, bp: '104/62', rr: 30, t: 36.8 }, st: { tint: 'blue', q: .4, sweat: 1, rr: 30, face: { eyes: 'half', mouth: 'gasp', foam: 1 } },
   dx: 'Organophosphate poisoning', th: 'พิษยาฆ่าแมลงกลุ่ม organophosphate',
   ex: { ask: ['พ่นยาสวน', 'พ่อไปพ่นยาในสวนลำไยตั้งแต่เช้า ไม่ได้ใส่หน้ากากครับ'], eyes: ['1 mm', 'pupil 1 mm สองข้าง น้ำตาไหลตลอด', { p: [1, 1], tear: 1 }], mouth: ['น้ำลายฟูม', 'น้ำลายฟูมปาก กลิ่นฉุนคล้ายกระเทียม', { foam: 1, smell: 'กระเทียม' }], lung: ['crep ทั่ว', 'crepitation กับ wheeze ทั่วสองข้าง เสมหะเยอะมาก', { s: 'crep' }], heart: ['ช้า', 'HR 52 สม่ำเสมอ ไม่มี murmur', {}], belly: ['ลำไส้ดัง', 'bowel sound ดังถี่ ถ่ายเหลวเลอะกางเกง', {}], skin: ['เหงื่อท่วม', 'เหงื่อท่วมตัว เสื้อเปียกมีกลิ่นยา', { sweat: 1 }], limb: ['เต้นยิบๆ', 'กล้ามเนื้อเต้นยิบๆ ทั้งตัว แรงเหลือ grade 3', { fas: 1 }] },
-  lab: { dtx: 142, ekg: { t: 'rate 52', r: 'sinus bradycardia' }, lab: { v: { pH: '7.24', HCO3: '19', Lactate: '3.8', K: '3.4' }, x: [['Cholinesterase', 'รอผลพรุ่งนี้']], r: 'กรดจากการหายใจไม่พอ อย่ารอผล cholinesterase' }, cxr: { t: 'ฝ้าขาวทั่วสองข้าง หัวใจไม่โต', p: 'edema0', r: 'ปอดเต็มไปด้วยเสมหะ' } },
+  lab: { dtx: 142, ekg: { t: 'rate 52', r: 'sinus bradycardia' }, lab: { v: { pH: '7.24', HCO3: '19', Lactate: '3.8', K: '3.4' }, x: [['Cholinesterase', 'รอผลพรุ่งนี้']], r: 'กรดจาก lactate และหายใจไม่พอ อย่ารอผล cholinesterase' }, cxr: { t: 'ฝ้าขาวทั่วสองข้าง หัวใจไม่โต', p: 'edema0', r: 'ปอดเต็มไปด้วยเสมหะ' } },
   key: ['eyes', 'lung'],
   tx: { atr: { n: 1, do: '1.8-3 mg IV ถ้าปอดยังไม่แห้ง เพิ่มเท่าตัวทุก 5 นาที', say: 'ปอดเริ่มแห้งแล้วค่ะ HR 88 SpO2 ขึ้น', mon: { hr: 88, spo2: 94 }, st: { face: { eyes: 'half', mouth: 'flat' }, sweat: 0 } }, wash: { n: 0, sup: 1, do: 'น้ำกับสบู่ทั้งตัว คนช่วยใส่ถุงมือและชุดกัน', say: 'ถอดเสื้อ ล้างสบู่ทั้งตัวแล้วค่ะ กลิ่นยาหายไป', st: { open: 1 } },
     o2: ['f', 'SpO2 ขึ้นนิดเดียวค่ะ ในปอดยังแฉะอยู่', { spo2: 87 }], bvm: ['f', 'บีบแล้วต้านมากค่ะ เสมหะเต็มปอด ต้องทำให้แห้งก่อน', { spo2: 87 }], nalox: ['u', 'pupil เล็กก็จริง แต่ให้แล้วไม่ตื่นค่ะ'] },
@@ -76,7 +77,7 @@ add('drowsy', 's_fen', {
   tip: 'RR ช้า pupil เล็ก: ช่วยหายใจก่อน แล้ว naloxone ทีละน้อย', more: 'ถอดเสื้อดูผิวทุกคนที่ซึม แผ่นแปะมักอยู่หลังหรือสะบัก. ความร้อนทำให้ fentanyl ซึมเร็วขึ้น. คนที่ใช้ opioid ประจำให้ naloxone โดสเล็ก ไม่งั้นปวดกำเริบและถอนยา. O2 อย่างเดียวทำให้ SpO2 ดูดี ทั้งที่ CO2 ยังคั่ง. เทียบกับ organophosphate: pupil เล็กเหมือนกัน แต่ปากและปอดแห้ง',
   ref: [['AHA 2025, Part 10: opioid emergencies', 'https://doi.org/10.1161/CIR.0000000000001380'], ['Fentanyl transdermal system, FDA label', '']] });
 add('drowsy', 's_co', {
-  name: 'มายด์', age: 26, by: 'friend', cc: 'ซึม', say: 'แฟนเจอล้มในห้องน้ำรีสอร์ตบนดอยค่ะ ซึม ถามตอบช้า',
+  name: 'มายด์', age: 26, by: 'beau', cc: 'ซึม', say: 'แฟนเจอล้มในห้องน้ำรีสอร์ตบนดอยค่ะ ซึม ถามตอบช้า',
   look: look('0 long brown F', 'gown #dff2ff', 'pants #7fb7e8', 'bare'), vit: { hr: 118, spo2: 99, bp: '112/68', rr: 24, t: 36.6 }, st: { tint: 'red', q: .25, rr: 24, face: { eyes: 'dizzy', mouth: 'wavy' } },
   dx: 'Carbon monoxide poisoning', th: 'พิษแก๊ส CO จากเครื่องทำน้ำอุ่นแบบแก๊ส',
   ex: { ask: ['น้ำอุ่นแก๊ส', 'อาบน้ำอุ่นแบบแก๊ส ปิดห้องน้ำสนิท ผมก็ปวดหัวเหมือนกันครับ'], eyes: ['4 mm', 'pupil 4 mm เท่ากันสองข้าง หดดี', { p: [4, 4] }], mouth: ['ชมพู', 'ริมฝีปากชมพูดี ไม่มีกลิ่น', { pinklip: 1 }], heart: ['เร็ว', 'HR 118 สม่ำเสมอ ไม่มี murmur', {}], skin: ['ชมพู อุ่น', 'ผิวชมพู อุ่น ไม่เขียว ไม่มีแผลไหม้', { pink: 1 }], limb: ['ช้า แรงดี', 'ทำตามสั่งได้ช้าๆ แรงเท่ากันสองข้าง', {}] },
@@ -95,7 +96,7 @@ add('drowsy', 's_hypo', {
   key: ['dtx', 'ask'],
   tx: { d50: { n: 1, do: '50 mL IV ช้าๆ แล้วต่อด้วย 10% dextrose', say: 'DTX 186 ตื่นแล้วค่ะ แขนซ้ายยกได้ปกติเลย!', mon: { hr: 88 }, st: { tint: '', sweat: 0, face: { eyes: 'open', mouth: 'smile' } } } },
   bye: 'เมื่อกี้ป้านึกว่าแขนหายไปแล้ว', after: 'ต้อง admit เจาะ DTX ถี่ๆ อย่างน้อย 24 ชั่วโมง ยากลุ่มนี้อยู่นาน น้ำตาลตกซ้ำได้',
-  tip: 'อ่อนแรงข้างเดียว เจาะ DTX ก่อนคิดว่าเป็น stroke', more: 'น้ำตาลต่ำเลียนแบบ stroke ได้ทุกอย่าง. Glipizide หรือ glibenclamide ในคนไตไม่ดีออกฤทธิ์นาน ตกซ้ำๆ พิจารณา octreotide. DTX รู้ผลใน 5 วินาที เร็วกว่าเดินไป CT',
+  tip: 'อ่อนแรงข้างเดียว เจาะ DTX ก่อนคิดว่าเป็น stroke', more: 'น้ำตาลต่ำเลียนแบบ stroke ได้ทุกอย่าง. Sulfonylurea โดยเฉพาะ glibenclamide ค้างนานในคนไตไม่ดี ตกซ้ำๆ พิจารณา octreotide. DTX รู้ผลใน 5 วินาที เร็วกว่าเดินไป CT',
   ref: [['ADA Standards of Care 2026, section 6', 'https://doi.org/10.2337/dc26-S006']] });
 add('drowsy', 's_suis', {
   name: 'พี่เสริม', age: 48, by: 'wife', cc: 'ซึม', say: 'เมียพามาค่ะ ปวดหัว สับสนตั้งแต่เมื่อคืน เช้านี้ซึมลง',

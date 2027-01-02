@@ -7,6 +7,7 @@
                          the teacher's page puts there for the phones (vote again, a question to the room, a name that is called). The server does not look into x
      r/1234/rank.json    player -> [place, points, gained, ...]
      r/1234/log.jsonl    what happened, one line each: join, ans, dx, ok, say, ask, hop, bye, go. The teacher's page reads it on from where it was and works out the points
+     r/1234/teams.json   player -> team, when the class plays in teams (tm in pub.json says how many)
      r/1234/joined, d0.. one byte per player, so counting them is asking for the size of the file
      pair/123456         a phone that wants to be the teacher's remote waits here for the key, ten minutes at most
      hw/k3m9x2/          a set to do at home: set.json (what, until when, the teacher's key as a hash), log.jsonl (one line per patient somebody has finished)
@@ -105,7 +106,7 @@ if ($do === 'new' && $post) {
   $ids = ids($in['ids'] ?? null); if (!$ids || count($ids) > 20) no('ids'); if (often('new', 60)) no('often', 429);
   $R = root() . '/r'; for ($i = 0; $i < 60; $i++) { $r = (string) random_int(1000, 9999); if (@mkdir("$R/$r", 0700)) break; $r = ''; } if (!$r) no('full', 503);
   $key = bin2hex(random_bytes(12)); $secs = max(30, min(600, (int) ($in['secs'] ?? 90))); $d = "$R/$r"; touch("$d/log.jsonl"); touch("$d/joined"); put("$d/rank.json", '{}');
-  put("$d/pub.json", ['v' => 1, 'ph' => 'lobby', 'k' => 0, 'n' => count($ids), 'secs' => $secs, 'out' => []] + (empty($in['sid']) ? [] : ['sid' => 1]));
+  put("$d/pub.json", ['v' => 1, 'ph' => 'lobby', 'k' => 0, 'n' => count($ids), 'secs' => $secs, 'out' => []] + (empty($in['sid']) ? [] : ['sid' => 1]) + (($tm = (int) ($in['teams'] ?? 0)) >= 2 && $tm <= 12 ? ['tm' => $tm] : []));
   put("$d/room.json", ['key' => hash('sha256', $key), 'secret' => bin2hex(random_bytes(16)), 'ids' => $ids, 'secs' => $secs, 'notes' => extra($in['notes'] ?? null, $ids), 'made' => time()]); say(['r' => $r, 'key' => $key, 'now' => now()]);
 }
 if ($do === 'note' && $post) {   // a correction, or ok = somebody has read this patient and agrees. h says which version was read, show = may be named
@@ -192,7 +193,9 @@ if ($do === 'join' && $post) {
   $n = name($in['n'] ?? ''); if ($n === '') no('name'); $no = sid($in['i'] ?? ''); if (!empty($pub['sid']) && $no === '') no('sid'); $me = preg_match('/^[0-9a-z]{7}$/', (string) ($in['me'] ?? '')) ? $in['me'] : '0000000'; if ($pub['ph'] === 'end') no('over', 410);
   $f = fopen("$d/names.json", 'c+'); flock($f, LOCK_EX); $N = json_decode(stream_get_contents($f) ?: '{}', true) ?: []; $p = (string) ($in['p'] ?? ''); $old = isset($N[$p]) && hash_equals($tok($p), (string) ($in['t'] ?? '')) && !in_array($p, $pub['out'], true);
   if (!$old && count($N) >= MAX_PLAYERS) { fclose($f); no('full', 409); } $was = $old ? $N[$p] : null; if ($old) unset($N[$p]); $base = $n; for ($i = 2; in_array($n, $N, true); $i++) $n = name($base, 13) . " $i"; if (!$old) $p = 'p' . base_convert((string) (count($N) + 1), 10, 36) . bin2hex(random_bytes(2));
-  $N[$p] = $n; ftruncate($f, 0); rewind($f); fwrite($f, json_encode($N, JSON_UNESCAPED_UNICODE)); fflush($f); if (!$old) add("$d/joined", '.'); fclose($f); $log(['e' => 'join', 'p' => $p, 'n' => $n, 'me' => $me, 't' => now()] + ($no === '' ? [] : ['i' => $no])); $w = own($room['ids']); say(['p' => $p, 't' => $tok($p), 'n' => $n, 's' => $pub, 'now' => now()] + ($w ? ['own' => $w] : []));
+  /* a class in teams: the one that was chosen, or else the one with the fewest people */
+  $g = 0; if (!empty($pub['tm'])) { $Z = get("$d/teams.json") ?: []; $g = (int) ($in['g'] ?? 0); if ($g < 1 || $g > $pub['tm']) $g = $old ? (int) ($Z[$p] ?? 0) : 0; if (!$g) { $c = array_fill(1, $pub['tm'], 0); foreach ($Z as $a => $b) if (isset($c[$b]) && !in_array($a, $pub['out'], true)) $c[$b]++; $g = (int) array_search(min($c), $c, true); } $Z[$p] = $g; put("$d/teams.json", $Z); }
+  $N[$p] = $n; ftruncate($f, 0); rewind($f); fwrite($f, json_encode($N, JSON_UNESCAPED_UNICODE)); fflush($f); if (!$old) add("$d/joined", '.'); fclose($f); $log(['e' => 'join', 'p' => $p, 'n' => $n, 'me' => $me, 't' => now()] + ($no === '' ? [] : ['i' => $no]) + ($g ? ['g' => $g] : [])); $w = own($room['ids']); say(['p' => $p, 't' => $tok($p), 'n' => $n, 's' => $pub, 'now' => now()] + ($g ? ['g' => $g] : []) + ($w ? ['own' => $w] : []));
 }
 if ($do === 'send' && $post) {
   $p = (string) ($in['p'] ?? ''); if (!hash_equals($tok($p), (string) ($in['t'] ?? '')) || in_array($p, $pub['out'], true)) no('who', 403); $k = (int) ($in['k'] ?? -1); if ($k !== $pub['k'] || !(in_array($pub['ph'], ['play', 'look'], true) || $pub['ph'] === 'show' && now() - $pub['end'] < 15000)) no('late', 409);

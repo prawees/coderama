@@ -11,7 +11,7 @@ Two games in one site, both for Thai medical students and their friends:
 
 Everything a player reads is Thai as spoken on a Thai ward (English drug, test and diagnosis names inside Thai sentences).
 
-Read first: `docs/SIREN.md` (the front page), `docs/ROOMS.md` (examine-first patients, live rooms, the teacher's page `/teach`), `docs/HANDOFF.md` (where things stand and what is open), `docs/NEXT.md`
+Read first: `docs/SIREN.md` (the front page), `docs/ROOMS.md` (examine-first patients, live rooms, homework, exam practice, the teacher's page `/teach`), `docs/HANDOFF.md` (where things stand and what is open), `docs/NEXT.md`
 (feature notes by pass), `docs/WRITING.md` (voice rules for any Thai text).
 
 ## Branches

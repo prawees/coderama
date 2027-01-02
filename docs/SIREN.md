@@ -4,8 +4,8 @@
 as you like. The red button is one emergency, about half a minute, and then you are home again. The older clinic with its
 31-day story is still here, unchanged, at `/clinic`, and its saves are untouched.
 
-Patients whose diagnosis you have to find yourself, live rooms for a class and the teacher's page `/teach` came on 29 December. They have
-their own notes: `docs/ROOMS.md`.
+Patients whose diagnosis you have to find yourself, practising for the licence exam, live rooms for a class, homework and the teacher's page `/teach` came between 29 December
+and 2 January. They have their own notes: `docs/ROOMS.md`.
 
 Why: the first version of this page was only emergencies, one after another. It was fun but it was long, and it had lost what
 people liked about the old game: walking about, looking after a place, the 3D patient. So the calm part is home now, and the
@@ -55,7 +55,7 @@ Plain scripts on one canvas, no build step, one global `CR`. The page is `public
 
 The banner of a case shows the complaint (`cc`), the diagnosis (`dx`) only when the patient is saved.
 
-Links: `/#daily`, `/#endless`, `/#book`, `/#about`, `/#dxlist`, `/#room`, `/1234` (a room), `/?dx=s_op`, `/?c=choke` (one question), `/?h=...` (save this friend), and the old dare links
+Links: `/#daily`, `/#endless`, `/#book`, `/#about`, `/#dxlist`, `/#nl` (practice for the licence exam), `/#room`, `/1234` (a room), `/?dx=s_op` or `/?dx=s_op,s_fen`, `/?hw=k3m9x2` (homework), `/?c=choke` (one question), `/?h=...` (save this friend), and the old dare links
 `/?vf=34.0&cpr=88&n=name`.
 
 ## Changing it
@@ -84,6 +84,9 @@ The host builds nothing. It fetches a finished site from the branch `coderama-si
 1. `NEXT_PUBLIC_SHARE_URL=coderama.online npm run build` if anything outside `public/` changed.
 2. `bash scripts/siren/pack.sh` copies the newest game into `out/`, stamps it, pushes `coderama-site` and prints the commit.
 3. On the host: `~/deploy-coderama.sh <commit>`. It downloads that commit, checks it and swaps the files.
+
+`public/sw.js` keeps a copy of a page that was opened, so that it opens again without a net. It asks the net first, so a deploy shows at the next visit. `/privacy` says what is kept about
+players and students. It is also the address an app store asks for.
 
 The site as it was before this game is on the host in `~/coderama-backup-20261224`.
 
