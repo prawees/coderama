@@ -38,7 +38,7 @@ const happen = e => {
   else if (e.e === 'ok') at(H.OK, e.k)[e.p] = e.x;
   else if (e.e === 'say') { const W = at(H.W, e.n), L = W[e.p] = (W[e.p] || []).filter(q => q !== e.x); L.push(e.x); if (L.length > 3) L.shift(); }
   else if (e.e === 'ask') { H.Q.push({ k: e.k, x: e.x, i: H.Q.length }); if (!H.fresh) X().pop(); }
-  else if (e.e === 'rate') { if (H.rate[e.q]) H.rate[e.q][e.x] = (H.rate[e.q][e.x] || 0) + 1; }
+  else if (e.e === 'rate') { if (H.rate[e.q]) H.rate[e.q][e.x] = (H.rate[e.q][e.x] || 0) + 1; if (!H.fresh) { clearTimeout(H.pen); H.pen = setTimeout(diary, 2500); } }
   else if (e.e === 'note') { H.told.push(e.x); if (!H.fresh) X().pop(); }
   else if (e.e === 'go' && e.ph === 'play') { H.S[e.k] = e.secs; H.sum = null; }
 };
@@ -90,10 +90,14 @@ const soon = () => performance.now() - turned < 700;
 const next = () => {
   if (!H || !H.s || soon()) return; if (H.sheet || H.cmp) { H.sheet = H.cmp = false; return render(); } if (over.firstChild) return shut(); const { ph, k } = H.s, q = x().ask;
   if (q && ph !== 'play') { turned = performance.now(); return put({ ask: q.open ? null : Object.assign({}, q, { open: 1 }) }); } if (talking()) return put({ re: { k, till: now() - 1 } });
-  if (ph === 'lobby') { if (H.P.size) go('play', H.S.filter(Boolean).length); } else if (ph === 'play') go('look', k); else if (ph === 'look') go('show', k, { rank: rankRows(k) }); else if (ph === 'show') lastOne() ? finish() : go('rank', k, { rank: rankRows(k) }); else if (ph === 'rank') go('play', k + 1);
+  if (ph === 'lobby') { if (H.P.size) go('play', H.S.filter(Boolean).length); } else if (ph === 'play') go('look', k); else if (ph === 'look') go('show', k, { rank: rankRows(k) }); else if (ph === 'show') lastOne() ? finish() : calm() ? go('play', k + 1) : go('rank', k, { rank: rankRows(k) }); else if (ph === 'rank') go('play', k + 1);
 };
-/** the podium, now or because everybody has been treated */
-const finish = () => go('end', H.s.k, { rank: rankRows(H.s.k, true), stat: stat() });
+/** a class without places: nobody hears who is first. It is kept with the room, so the remote and the phones know it too */
+const calm = () => !!x().calm, calmer = on => { shut(); store.set('teach.calm', on || null); put({ calm: on ? 1 : null }); };
+/** the podium, now or because everybody has been treated. Place 0 = there are no places in this class */
+const finish = () => { const R = rankRows(H.s.k, true); if (calm()) for (const p in R) R[p][0] = R[p][4] = R[p][5] = 0; go('end', H.s.k, { rank: R, stat: stat() }); };
+/** one line for the teacher's own history (past.js), numbers only. Written again when somebody says what they thought of the class */
+const diary = () => { if (!H || H.remote || !H.s || H.s.ph !== 'end' || H.bot.size || !T.pastAdd) return; const ks = H.S.map((_, i) => i).filter(i => H.S[i]), L = ks.map(k => { const M = Object.values(marksOf(k)).filter(m => m && !m.none), v = poll(k), w = worst(k); return M.length ? { id: H.ids[k], n: M.length, done: pct(M.filter(m => m.done).length, M.length), dx: v && v.n ? pct(v.hit, v.n) : null, dx2: v && v.m ? pct(v.hit2, v.m) : null, avg: Math.round(M.reduce((a, m) => a + m.base, 0) / M.length), w: w && w[0] ? `${w[1]} ${w[0]}%` : '' } : null; }).filter(Boolean), U = H.rate[0], nu = Object.values(U).reduce((a, v) => a + v, 0); if (L.length && folk().length) T.pastAdd({ r: H.r, d: H.t0, n: folk().length, L, use: [nu ? +(Object.entries(U).reduce((a, [v, m]) => a + v * m, 0) / nu).toFixed(1) : 0, nu], hard: [1, 2, 3].map(i => H.rate[1][i] || 0) }); };
 /** a minute to talk, plus what the phones need to hear of it */
 const talk = () => { if (soon()) return; turned = performance.now(); put({ re: { k: H.s.k, till: Math.round(now() + 61000 + Math.max(1200, H.P.size * 22) * 1.2) } }); };
 const lost = () => { let q = hall.querySelector('.lost'); const t = !H || H.bad <= 2 && !H.jam ? '' : H.jam ? 'เน็ตนี้แน่นเกินไป แชร์เน็ตมือถือให้เครื่องนี้แทนได้ ห้องยังอยู่' : 'เน็ตหลุด กำลังต่อใหม่ ห้องยังอยู่'; if (!t) { if (q) q.remove(); return; } if (!q) hall.append(q = el('div.lost', {})); q.textContent = t; };
@@ -197,7 +201,7 @@ const PAGE = {
     return [el('div.body', {}, el('div.in', {}, el('div', {}, el('p.l', {}, 'คุยกับคนที่ตอบไม่เหมือนเรา'), el('p.m', { style: 'margin-top:14px' }, 'ถามเขาว่าตรวจเจออะไร ถึงคิดแบบนั้น แล้วโหวตใหม่ในมือถือ')), el('div', {}, parts.clock, parts.n, el('div.prog', {}, parts.fill))), art(near, talkArt)), bar('พอแล้ว ดูผล')];
   },
   show() {
-    const t = tally(H.s.k), c = t.c, v = poll(H.s.k); hall.className = 'two'; X().stamp(); music('calm', 1); const head = el('div.head', {}, el('p.l.red', {}, said(c)), el('p.m', {}, c.th || `${c.name} ${c.age || ''}`), el('p.said.m', {}, c.tip), H.s.note ? el('p.mynote', {}, el('b', {}, 'โน้ต '), H.s.note) : ''), more = bar(lastOne() ? 'ประกาศผล' : 'ดูอันดับ');
+    const t = tally(H.s.k), c = t.c, v = poll(H.s.k); hall.className = 'two'; X().stamp(); music('calm', 1); const head = el('div.head', {}, el('p.l.red', {}, said(c)), el('p.m', {}, c.th || `${c.name} ${c.age || ''}`), el('p.said.m', {}, c.tip), H.s.note ? el('p.mynote', {}, el('b', {}, 'โน้ต '), H.s.note) : ''), more = bar(NEXT());
     if (!isDx(t.id)) return [el('div.body', {}, head, t.steps.map((S, i) => el('div.col', {}, el('h3', {}, t.steps.length > 1 ? `ขั้นที่ ${i + 1}` : 'ทำอะไรก่อน'), bars(S.map(q => ({ n: q.n, c: q.c, cls: q.ok ? '' : 'off', why: q.ok || !q.c ? '' : q.why })), t.n, { why: 1, id: 's' + i }))), el('div.col.wide', {}, el('p.dim', {}, 'อ้างอิง: ' + c.ref))), more];
     const wrong = Object.entries(t.ever).map(([k, n]) => ({ k, n, t: CR.dxTx(c, k) })).filter(q => q.t.cls === 'h').sort((a, b) => b.n - a.n).slice(0, t.steps.length > 3 ? 1 : 2), z = innerWidth > 1700 ? 3 : innerWidth > 900 ? 2 : 1.4;
     const clue = q => { const im = shot(c, q.id, z); return el('figure', { style: `--w:${im.style.width}` }, im, el('figcaption', {}, tell(c, q.id), el('b', {}, el('span.m', {}, pct(q.c, t.n) + '%'), ' ตรวจเจอ'))); };
@@ -211,7 +215,7 @@ const PAGE = {
     return [el('div.body', {}, el('div.top', {}, el('p.l', {}, `ห้องนี้ช่วยได้ ${saved(k)} จาก ${n} เตียง`), up ? el('p.m', {}, `พุ่งสุด ${up.n} ขึ้น ${up.up} อันดับ`) : ''), R2), bar(`คนไข้คนที่ ${k + 2}`)];
   },
   end() {
-    const k = H.s.k, L = table(k), [a, b] = beds(k), rest = H.ids.length - H.S.filter(Boolean).length, top = honours(k).top.slice(0, innerHeight > 600 ? 6 : 4), tall = innerHeight > 950; hall.className = 'pod'; parts.t0 = performance.now() / 1000; music('dawn', 3); X().fan(); setTimeout(() => X().cheer && X().cheer(), 1700); const C2 = ['#e8344e', '#ffcf4a', '#ffffff', '#4cc86a', '#4a8fd6'], r = CR.rng(7); parts.bits = Array.from({ length: 90 }, () => ({ x: r(), v: 50 + r() * 50, d: r() * 3, c: r.pick(C2) }));
+    clearTimeout(H.pen); H.pen = setTimeout(diary, 1200); const k = H.s.k, L = table(k), [a, b] = beds(k), rest = H.ids.length - H.S.filter(Boolean).length, top = honours(k).top.slice(0, innerHeight > 600 ? 6 : 4), tall = innerHeight > 950; hall.className = 'pod'; parts.t0 = performance.now() / 1000; music('dawn', 3); X().fan(); setTimeout(() => X().cheer && X().cheer(), 1700); const C2 = ['#e8344e', '#ffcf4a', '#ffffff', '#4cc86a', '#4a8fd6'], r = CR.rng(7); parts.bits = Array.from({ length: 90 }, () => ({ x: r(), v: 50 + r() * 50, d: r() * 3, c: r.pick(C2) }));
     return [el('div.body', {}, art(innerWidth < 760 ? 250 : 300, podArt), el('div.in', {}, el('p.l', {}, `ช่วยได้ ${a} จาก ${b} เตียง`), el('p', {}, `${L.length} คน คนไข้ ${k + 1} คน ฉายาของทุกคนอยู่ในมือถือ`), el('ol', {}, top.map(q => el('li', {}, pic(34, 40, tall ? 2 : 1.3, () => CR.stand(q.look, 17, 39, { face: { eyes: 'happy', mouth: 'laugh' } })), el('div', {}, el('b.m', {}, CR.TITLES[q.t][0]), el('span', {}, q.n)), el('span.dim', {}, CR.TITLES[q.t][1](q.a, q.b))))))), bar(H.remote ? '' : rest ? btn(`เล่นต่อ เหลืออีก ${rest} คน`, () => { if (!soon()) go('lobby', k); }, '.go') : btn('เพิ่มคนไข้', () => { if (soon()) return; const q = store.get('teach.room') || { r: H.r, key: H.key, at: Date.now() }; clearTimeout(pullT); H = null; arts = []; hall.hidden = true; app.hidden = false; CR.A.music(null); T.more(q); }, '.go'), T.groups(H.ids.slice(0, k + 1)).length ? btn('ตารางเทียบ', () => { H.cmp = true; render(); }) : '', btn('รายงานคาบ', () => { H.sheet = true; render(); }), btn('ออกจากห้อง', () => { if (!soon()) quit(); }))];
   },
   /** the patients of this class side by side, as far as their answers are out */
@@ -242,7 +246,7 @@ const box = (cls, ...kids) => { const b = el('div.over.' + cls, { role: 'dialog'
 const tools = () => {
   if (over.querySelector('.tools')) return shut(); const s = H.s, n = open().length, idle = s.ph !== 'play';
   const asks = s.ph === 'show' || s.ph === 'rank' ? CR.asksOf(H.ids[s.k]) : [], done2 = s.ph === 'show' || s.ph === 'rank' || s.ph === 'end' ? H.ids.slice(0, s.k + 1) : [];
-  box('tools', asks.length && H.P.size ? btn('ถามต่อจากเคสนี้', () => box('askb', el('p.m', {}, 'ถามต่อจากเคสนี้'), el('p.dim', {}, 'ทุกคนพิมพ์ตอบสั้นๆ แล้วค่อยเปิดผล'), asks.map(([q]) => btn(q, start('text', q))), btn('ปิด', shut))) : '', T.groups(done2).length && !H.remote ? btn('ตารางเทียบ', () => { shut(); H.cmp = true; render(); }) : '', idle && H.P.size ? [btn('ถามห้อง', asking), btn('สุ่มเรียกชื่อ', callOne)] : '', H.Q.length ? btn(`คำถามจากห้อง ${n || ''}`, questions) : '', ['look', 'show', 'rank'].includes(s.ph) && !lastOne() ? btn('จบคาบเลย ประกาศผล', () => { shut(); finish(); }) : '', s.ph === 'lobby' ? '' : btn('QR ให้คนมาสาย', qrBox), copyBtn('คัดลอกลิงก์เข้าห้อง', `${HOST}${H.r}`), H.remote ? '' : btn('ใช้มือถือเป็นรีโมต', lend), H.bot.size && !H.remote ? btn('เอานักศึกษาจำลองออก', () => { shut(); B.leave(); }) : !H.remote && !real().length ? btn('เพิ่มนักศึกษาจำลอง', () => { shut(); B.come(12); }) : '', s.ph === 'lobby' ? '' : full(), H.remote ? '' : sound(), btn(H.remote ? 'เลิกใช้เป็นรีโมต' : 'ออกจากห้อง', quit));
+  box('tools', asks.length && H.P.size ? btn('ถามต่อจากเคสนี้', () => box('askb', el('p.m', {}, 'ถามต่อจากเคสนี้'), el('p.dim', {}, 'ทุกคนพิมพ์ตอบสั้นๆ แล้วค่อยเปิดผล'), asks.map(([q]) => btn(q, start('text', q))), btn('ปิด', shut))) : '', T.groups(done2).length && !H.remote ? btn('ตารางเทียบ', () => { shut(); H.cmp = true; render(); }) : '', idle && H.P.size ? [btn('ถามห้อง', asking), btn('สุ่มเรียกชื่อ', callOne)] : '', H.Q.length ? btn(`คำถามจากห้อง ${n || ''}`, questions) : '', ['look', 'show', 'rank'].includes(s.ph) && !lastOne() ? btn('จบคาบเลย', () => { shut(); finish(); }) : '', H.remote ? '' : btn(calm() ? 'กลับมาจัดอันดับ' : 'ไม่ต้องจัดอันดับ', () => calmer(!calm())), s.ph === 'lobby' ? '' : btn('QR ให้คนมาสาย', qrBox), copyBtn('คัดลอกลิงก์เข้าห้อง', `${HOST}${H.r}`), H.remote ? '' : btn('ใช้มือถือเป็นรีโมต', lend), H.bot.size && !H.remote ? btn('เอานักศึกษาจำลองออก', () => { shut(); B.leave(); }) : !H.remote && !real().length ? btn('เพิ่มนักศึกษาจำลอง', () => { shut(); B.come(12); }) : '', s.ph === 'lobby' ? '' : full(), H.remote ? '' : sound(), btn(H.remote ? 'เลิกใช้เป็นรีโมต' : 'ออกจากห้อง', quit));
 };
 const qrBox = () => { if (over.querySelector('.qr')) return shut(); const b = box('qr', el('p.m', {}, 'สแกนเข้าห้องได้ตลอด'), qr(Math.min(innerHeight * .5, innerWidth * .6)), el('p', {}, `หรือเข้า ${SITE}/${H.r}`), el('p.l.num', {}, H.r)); b.onclick = shut; };
 /** put something to the room. The words are optional: most of the time the teacher simply says it */
@@ -269,7 +273,7 @@ const front = () => {
 
 /* ---------- the teacher's phone as a remote ---------- */
 /** what the next press of the big button does, in the words of the big screen */
-const NEXT = () => { const { ph, k } = H.s, q = x().ask; return H.sheet || H.cmp ? 'กลับ' : q && ph !== 'play' ? q.open ? 'กลับไปที่คนไข้' : 'เปิดผล' : talking() ? 'พอแล้ว ดูผล' : ph === 'lobby' ? H.S.length ? 'เริ่มต่อ' : 'เริ่ม' : ph === 'play' ? 'จบรอบนี้' : ph === 'look' ? 'เฉลย' : ph === 'show' ? lastOne() ? 'ประกาศผล' : 'ดูอันดับ' : ph === 'rank' ? `คนไข้คนที่ ${k + 2}` : ''; };
+const NEXT = () => { const { ph, k } = H.s, q = x().ask; return H.sheet || H.cmp ? 'กลับ' : q && ph !== 'play' ? q.open ? 'กลับไปที่คนไข้' : 'เปิดผล' : talking() ? 'พอแล้ว ดูผล' : ph === 'lobby' ? H.S.length ? 'เริ่มต่อ' : 'เริ่ม' : ph === 'play' ? 'จบรอบนี้' : ph === 'look' ? 'เฉลย' : ph === 'show' ? lastOne() ? calm() ? 'จบคาบ' : 'ประกาศผล' : calm() ? `คนไข้คนที่ ${k + 2}` : 'ดูอันดับ' : ph === 'rank' ? `คนไข้คนที่ ${k + 2}` : ''; };
 const remote = () => {
   hall.className = 'rem'; const { ph, k } = H.s, at = ph === 'lobby' ? H.S.filter(Boolean).length : ph === 'rank' ? k + 1 : k, id = H.ids[at], main = NEXT(), v = ph === 'look' || ph === 'show' ? poll(k) : null; parts.clock = el('b.num', {}, ''); parts.n = el('p', {}, ''); parts.live = null;
   const line = el('p', { hidden: true }); if (v) { parts.draw = () => { const q = poll(k), hit = pct(q.hit, q.n); line.hidden = !q.n; line.textContent = `ทายโรคถูก ${hit}%${q.m ? ` หลังคุย ${pct(q.hit2, q.m)}%` : ''}${q.sure ? ` มั่นใจแต่ไม่ใช่ ${q.sure} คน` : ''}${!again() && ph === 'look' ? hit >= 30 && hit <= 80 ? ' กำลังดีให้คุยกันก่อนเฉลย' : hit < 30 ? ' น่าจะต้องใบ้เพิ่มก่อนให้คุยกัน' : ' เฉลยได้เลย' : ''}`; }; parts.draw(); }
@@ -307,6 +311,7 @@ const word = (e, t) => { if (e.textContent !== t) e.textContent = t; };
 const clock = () => {
   if (!H || !H.s) return; const s = H.s, n = H.P.size, k = s.k, d = done(k), q = x(); if (shown !== pageId()) return render(); front();
   if (parts.ok && s.ph === 'show') { const O = Object.entries(H.OK[k] || {}).filter(([p]) => H.P.has(p)), a = O.filter(([, v]) => v).length; parts.ok.hidden = !O.length; word(parts.ok, `เข้าใจ ${a} งง ${O.length - a}`); }
+  if (s.ph === 'show' && !H.sheet && !H.cmp) { const g = page.querySelector('.go'); if (g) word(g, NEXT()); }
   if (parts.fb) { const m = open().length; parts.fb.hidden = !m; word(parts.fb, `คำถาม ${m}`); }
   if (!parts.n) return;
   if (s.ph === 'lobby') { const b = H.bot.size; word(parts.n, n ? `เข้ามาแล้ว ${n} คน` : 'ยังไม่มีใครเข้ามา'); const g = page.querySelector('.go'); if (g && !busy) g.disabled = !n; void b; }
