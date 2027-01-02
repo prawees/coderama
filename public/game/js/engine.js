@@ -68,7 +68,11 @@ const up = e => {
   G.scene && G.scene.up && G.scene.up(P.x, P.y, (P.x - a[1]) / dt, (P.y - a[2]) / dt);
 };
 stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
+/* on a computer a list also turns with the wheel, two fingers on the touchpad or the arrow keys. A page that has one says list: true (or a function), and a turn is a stroke of the finger to it */
+const roll = d => { const s = G.scene; if (!s || held || G.wipe || P.id !== null || !(typeof s.list === 'function' ? s.list() : s.list)) return false; s.down(G.W / 2, G.H / 2); s.move(G.W / 2, G.H / 2 - d); if (s.drop) s.drop(); return true; }, TURN = { ArrowDown: 32, ArrowUp: -32, PageDown: 150, PageUp: -150 };
+stage.addEventListener('wheel', e => { if (!e.ctrlKey && roll(e.deltaMode ? e.deltaY * 12 : e.deltaY / G.css)) e.preventDefault(); }, { passive: false });
 addEventListener('keydown', e => {
+  if (TURN[e.key] && !e.metaKey && !e.ctrlKey && !document.querySelector('.sheet:not([hidden])') && roll(TURN[e.key])) return e.preventDefault();
   if (e.repeat || e.metaKey || e.ctrlKey || G.wipe || document.querySelector('.sheet:not([hidden])')) return; CR.A.unlock(); if (held > 1) return; if (held && e.key === 'Escape') return goOn();
   if ((e.key === 'Enter' || e.key === ' ') && btns.some(b => b.main)) { e.preventDefault(); CR.A.sfx.tap(); btns.filter(b => b.main).pop().cb(); return; }
   if (held) return; if (e.key === 'Escape' && G.name !== 'title') { G.wait() || CR.go('title'); return; }

@@ -214,6 +214,7 @@ CR.scenes.room = arg => {
   return {
     title: 'ห้องเรียน', stay: true, timed: () => false, halt() {}, update(dt) { hop = Math.max(0, hop - dt * 1.9); if (view === 'count' && R.s && R.s.t0 <= R.now()) play(); else if (view === 'talk' && !talking(R.s)) follow(); },
     draw() { if (view === 'back' || !V[view] || (!R.s && !['code', 'door', 'gone'].includes(view))) { G.rect(0, 0, G.W, G.H, INK); bar('ห้อง ' + R.r, 1); G.txt('กำลังกลับเข้าห้อง', G.W / 2, G.H / 2, { al: 'c', b: true, c: '#fff' }); return; } V[view](); if (R.on && calling()) called(); if (R.on && (R.bad > 2 || R.jam)) alarm(R.jam ? 'เน็ตนี้แน่น ปิด Wi-Fi ใช้เน็ตมือถือ' : 'เน็ตหลุด กำลังต่อใหม่'); },
+    list: () => ['show', 'drill', 'mine'].includes(view) && !(R.on && calling()),
     down(x, y) { drag = { y, off: scroll }; if (R.on && calling()) { if (G.t - call.t > .6) call.off = 1; return; } if ((view === 'lobby' || view === 'end') && y > 60 && y < G.H - 116) { hop = 1; S().tap(); G.puff(G.W / 2, G.H - 124, 5); tell('hop'); } },
     move(x, y) { if (drag && ['show', 'drill', 'mine'].includes(view)) scroll = cl(drag.off + y - drag.y, most, 0); }, up() { drag = null; }, drop() { drag = null; },
     key(k) { if (view === 'code' && /^\d$/.test(k) && pads.length < 4) { pads += k; if (pads.length === 4) knock(pads); return true; } if (view === 'code' && k === 'Backspace') { pads = pads.slice(0, -1); return true; } return false; },

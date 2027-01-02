@@ -57,7 +57,7 @@ const V = {
 };
 CR.scenes.hw = arg => {
   if (arg.set) open(arg.set); else if (!arg.keep) load(arg.h); CR.A.music('story', 2);
-  return { title: H && H.loc ? 'ซ้อมสอบ' : 'การบ้าน', draw() { (V[H && H.s ? view : 'load'] || V.load)(); }, down(x, y) { drag = { y, off: scroll }; moved = 0; }, move(x, y) { if (drag) { moved = Math.max(moved, Math.abs(y - drag.y)); scroll = cl(drag.off + y - drag.y, most, 0); } }, drop() { drag = null; },
+  return { title: H && H.loc ? 'ซ้อมสอบ' : 'การบ้าน', list: () => !!(H && H.s), draw() { (V[H && H.s ? view : 'load'] || V.load)(); }, down(x, y) { drag = { y, off: scroll }; moved = 0; }, move(x, y) { if (drag) { moved = Math.max(moved, Math.abs(y - drag.y)); scroll = cl(drag.off + y - drag.y, most, 0); } }, drop() { drag = null; },
     up(x, y) { const d = drag; drag = null; if (d && moved < 6 && view === 'list' && y > 75 && y < G.H - 72) { const h = hits.find(q => y >= q[0] && y < q[0] + q[1]); if (h) { S().tap(); play(h[2]); } } }, get state() { return { view, H, play, last, markOf }; } };
 };
 })();

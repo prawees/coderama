@@ -13,21 +13,21 @@ for (const l of `
 1|6|Acute coronary syndrome~Acute coronary|c_stemi k_rv stemi
 2|7|Cardiac tamponade|k_tamp tampon
 3|1|Cardiopulmonary arrest~Cardiac arrest|vf drown zap vt bob
-4|3|Malignant hypertension~Malignant HT|d_ape c_diss
+4|3|Malignant hypertension~Malignant HT|d_ape f_gn c_diss
 5|2|Pulmonary edema|d_ape
 6|5|Aortic dissection, aneurysm~Aortic dissection|c_diss
-7|4|Shock|k_deng k_rv d_ana k_ect k_tamp sepsis dengue pelvis anaph
+7|4|Shock|k_deng k_rv d_ana f_ana k_ect k_tamp sepsis dengue pelvis anaph
 # หายใจ
-8|8|Anoxic spell|
-9|9|Acute respiratory failure~Respiratory failure|w_krait w_bot w_ttx d_ape s_fen
-10|10|Airway obstruction|choke infant
+8|8|Anoxic spell|y_tet
+9|9|Acute respiratory failure~Respiratory failure|w_krait w_bot w_ttx d_ape y_rsv s_fen
+10|10|Airway obstruction|f_lud y_croup f_acei y_fb choke infant
 11|11|Asthma, COPD exacerbation~Asthma, COPD|d_asth asthma
 12|0|Pulmonary embolism|c_pe
-13|13|SVC obstruction|
+13|13|SVC obstruction|f_svc
 14|12|Tension pneumothorax|d_ptx tpx
 # เกลือแร่ น้ำตาล
 15|29|Hyperkalemia, hypokalemia~K สูง K ต่ำ|w_hyk w_tpp hyperk
-16|14|Hyperglycemic crisis|d_dka dka
+16|14|Hyperglycemic crisis|d_dka y_dka dka
 17|15|Hypoglycemia|s_hypo z_sugar hypo
 # เลือด
 18|17|Acute hemolytic crisis|u_g6pd u_mal
@@ -40,10 +40,10 @@ for (const l of `
 24|22|Suicide attempt|
 25|19|Violence, delirium|z_alc
 # ตา
-26|25|Corneal abrasion, ulcer~Corneal ulcer|
-27|26|Acute glaucoma|
+26|25|Corneal abrasion, ulcer~Corneal ulcer|e_ulcer e_chem
+27|26|Acute glaucoma|e_glau
 # ไต
-28|27|Anuria, oliguria|u_rhab u_lep
+28|27|Anuria, oliguria|f_gn u_rhab u_lep
 29|28|Acute urinary retention~Urinary retention|retent g_cord
 # สูติ
 30|30|Obstructed labor|l_rupt
@@ -66,9 +66,9 @@ for (const l of `
 44|42|Massive bleeding|l_prev l_abr k_ect pph cut nose pelvis
 45|44|Bites and stings|w_krait viper snake jelly dog
 46|43|Acute poisoning|t_para t_pq t_h2s t_meth t_mush s_op s_fen s_co w_bot w_ttx op opioid meth co
-47|45|Life-threatening injury|g_comp z_sdh pelvis tpx burn knife mci zap finger
-48|4|Sepsis|k_sep s_suis g_nf u_lep sepsis
-49|0|SJS, TEN|
+47|45|Life-threatening injury|g_comp z_sdh e_open pelvis tpx burn knife mci zap finger
+48|4|Sepsis|k_sep s_suis g_nf u_lep f_lud sepsis
+49|0|SJS, TEN|e_sjs
 50|0|Necrotizing fasciitis|g_nf
 `.trim().split('\n')) { if (l[0] === '#') { g = l.slice(2); GROUP.push({ n: g, L: [] }); continue; } const [no, old, n, ids] = l.split('|'), [full, s] = n.split('~'), t = { no: +no, old: +old, n: full, s: s || full, ids: ids.split(' ').filter(id => id && (CR.DX[id] || CR.CASE[id])) }; LIST.push(t); GROUP[GROUP.length - 1].L.push(t); }
 const out = [24, 34];

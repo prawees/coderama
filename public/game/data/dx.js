@@ -24,6 +24,7 @@ const BY = {
   son: { n: 'ลูกชาย', bg: '#9fd6cb', l: look('2 short black', 'polo #4a8fd6', 'jeans #3d5690', 'flip') }, daughter: { n: 'ลูกสาว', bg: '#ffd0a8', l: look('1 pony black F', 'tee #ff9a3d', 'jeans #3d5690', 'flip') },
   wife: { n: 'ภรรยา', bg: '#ffc2d6', l: look('1 bob dark F', 'floral #e8596a flower #ffe2c4', 'pants #4b4a63', 'flip') }, husband: { n: 'สามี', bg: '#b8c4e0', l: look('2 part black', 'tee #4fd0a8', 'jeans #3d5690', 'flip') },
   friend: { n: 'เพื่อน', bg: '#ffe3a8', l: look('1 messy brown', 'tee #a06bd6 num #fff', 'jeans #3d5690', '#ffffff') }, mate: { n: 'รูมเมท', bg: '#d9b8f0', l: look('0 long brown F', 'tee #ffcf4a heart #e8344e', 'shorts #4b5a8f', '#ffffff') },
+  dad: { n: 'พ่อ', bg: '#b8e0c8', l: look('2 part black', 'polo #2a9a7c', 'jeans #3d5690', 'flip') }, gran: { n: 'ยาย', bg: '#e8d5f5', l: look('1 perm white F', 'floral #d98ad0 flower #fff', 'sarong #4b5a8f', 'flip', { age: 'old' }) },
   mum: { n: 'แม่', bg: '#ffd0a8', l: look('1 perm dark F', 'floral #4fa0d6 flower #fff', 'pants #4b4a63', 'flip', { fat: .4 }) }, grand: { n: 'หลาน', bg: '#c4efe5', l: look('1 twin black F', 'school #ffffff', 'skirt #2f3f7a', '#2b2b40') },
   crew: { n: 'เพื่อนร่วมงาน', bg: '#ffc27c', l: look('3 short black', 'jacket #ff9a3d', 'pants #4b4a63', '#2b2b40', { hat: 'helmet', hatc: '#ffcf4a' }) }, self: { n: 'คนไข้' },
 };
