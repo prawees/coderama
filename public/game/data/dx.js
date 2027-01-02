@@ -32,7 +32,7 @@ const BY = {
 
 CR.DXBY = BY;
 /** whoever treats somebody poisoned may ask at any hour. The number stands on rama.mahidol.ac.th/poisoncenter, read on 2 January 2027 */
-const TOX = /^(t_\w+|s_op|s_fen|s_co|w_krait|w_bot|w_ttx|op|opioid|meth|co|viper|snake|jelly)$/; CR.toxLine = id => TOX.test(id) ? 'ปรึกษาเคสพิษ: ศูนย์พิษวิทยารามาธิบดี โทร 1367 ตลอด 24 ชั่วโมง' : '';
+const TOX = /^(t_\w+|s_op|s_fen|s_co|a_dat|a_meth|a_ser|a_nms|w_krait|w_bot|w_ttx|op|opioid|meth|co|viper|snake|jelly)$/; CR.toxLine = id => TOX.test(id) ? 'ปรึกษาเคสพิษ: ศูนย์พิษวิทยารามาธิบดี โทร 1367 ตลอด 24 ชั่วโมง' : '';
 /** how an ill person looks, for patients that a teacher wrote (js/own.js): [name, st] */
 CR.DXST = { out: ['หลับ ปลุกไม่ตื่น', { face: OUT, tint: 'pale', q: .4 }], sick: ['เพลีย เวียนหัว', { face: SICK, sweat: 1 }], pant: ['หอบ', { face: PANT, rr: 32, sweat: 1 }], blue: ['เขียว หายใจไม่พอ', { face: { eyes: 'half', mouth: 'gasp' }, tint: 'blue', q: .6 }], hurt: ['ปวดมาก', { face: HURT, sweat: 1 }], fit: ['ชักอยู่', { face: FIT, shake: 1.1, tint: 'blue', q: .25 }], pale: ['ซีด ช็อก', { face: { eyes: 'half', mouth: 'gasp' }, tint: 'pale', q: .8, sweat: 1 }], hot: ['ไข้ ตัวแดง', { face: { eyes: 'half', mouth: 'wavy' }, tint: 'red', q: .45, sweat: 1 }], ok: ['ดูปกติ', { face: { eyes: 'open', mouth: 'flat' } }] };
 

@@ -38,7 +38,7 @@ for (const l of `
 22|20|Hyperventilation syndrome~Hyperventilation|panic
 23|23|Panic attack|panic
 24|22|Suicide attempt|
-25|19|Violence, delirium|z_alc
+25|19|Violence, delirium|a_dt a_dat a_meth a_ser a_nms z_alc
 # ตา
 26|25|Corneal abrasion, ulcer~Corneal ulcer|e_ulcer e_chem
 27|26|Acute glaucoma|e_glau
@@ -65,7 +65,7 @@ for (const l of `
 43|41|Acute abdomen|k_ect c_boer ectopic
 44|42|Massive bleeding|l_prev l_abr k_ect pph cut nose pelvis
 45|44|Bites and stings|w_krait viper snake jelly dog
-46|43|Acute poisoning|t_para t_pq t_h2s t_meth t_mush s_op s_fen s_co w_bot w_ttx op opioid meth co
+46|43|Acute poisoning|t_para t_pq t_h2s t_meth t_mush s_op s_fen s_co w_bot w_ttx a_dat a_meth a_ser op opioid meth co
 47|45|Life-threatening injury|g_comp z_sdh e_open pelvis tpx burn knife mci zap finger
 48|4|Sepsis|k_sep s_suis g_nf u_lep f_lud sepsis
 49|0|SJS, TEN|e_sjs

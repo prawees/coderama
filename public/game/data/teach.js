@@ -17,6 +17,7 @@ l_cord ob,er preg|l_tach ob preg|l_rupt ob,er preg|l_abr ob,er preg,bleed,belly|
 e_glau eent,er eye|e_ulcer eent,er eye|e_chem eent,er eye,hurt|e_sjs med,eent,er eye,fever|e_open eent,er eye,hurt
 y_tet ped,er breath|y_croup ped,eent,er breath,fever|y_fb ped,eent,er breath|y_rsv ped,er breath|y_dka ped,er breath,belly
 f_svc med,er swell,breath|f_acei er,eent,med swell,breath|f_lud eent,surg,er swell,fever,breath|f_gn ped,med,er swell,urine|f_ana er,med swell,breath,shock
+a_dat tox,er,med drowsy,fever|a_meth tox,er,med drowsy,fever|a_ser tox,med,neuro drowsy,fever|a_nms tox,neuro,med drowsy,fever|a_dt med,er,tox drowsy,fever
 w_krait tox,er,neuro weak,bite|w_bot tox,neuro weak|w_ttx tox,neuro,er weak,breath|w_tpp med,neuro weak|w_hyk med,er weak
 vf er,heart arrest|choke er breath|seize neuro,er seize|burn surg,er hurt|nose other,er bleed|drown er,ped arrest,breath|zap er arrest|heat er,med drowsy,fever|snake tox,er bite|jelly tox,er bite|faint er,med shock|bone other,er hurt|cut surg,er hurt,bleed|stroke neuro,er weak|knife surg,er hurt|panic other,er,med breath|finger surg,er hurt,bleed|dog er,med bite|infant ped,er breath
 anaph er,med breath|hypo med,er drowsy|status neuro,er seize|svt heart,med,er chest|ade heart,med,er chest|stemi heart,med,er chest|asthma ped,med,er breath|tpx surg,er breath,hurt|brady heart,med,er shock|hyperk med,er weak|dengue med,er fever,shock|retent surg,other belly|op tox,er,med drowsy,breath|viper tox,med,er bite,bleed
