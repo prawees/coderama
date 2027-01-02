@@ -4,7 +4,10 @@ const { K } = CR, G = CR.G, C = G.C, cl = G.cl;
 /* ---------- rhythms. t in seconds, answer -1..1 (up is positive) ---------- */
 const hump = (p, c, w, a) => a * Math.exp(-(((p - c) / w) ** 2));
 const fr = v => v - Math.floor(v);
+/** atrial fibrillation: how far into which beat, in beats of ordinary length. The gaps are never the same twice in a row and average one */
+const GAP = [.78, 1.34, .92, 1.16, .7, 1.22, .88], beatOf = (t, hr) => { let u = (fr(t * hr / 60 / 7)) * 7, i = 0; while (i < 6 && u > GAP[i]) u -= GAP[i++]; return u; }, fib = t => Math.sin(t * 38) * .03 + Math.sin(t * 51 + 1) * .028 + Math.sin(t * 29 + 2) * .024; CR.beatOf = beatOf; CR.fib = fib;
 const ECG = {
+  af: (t, hr) => { const p = beatOf(t, hr), s = Math.min(1.6, hr / 75); return fib(t) + hump(p, .12, .009 * s, -.1) + hump(p, .145, .012 * s, 1) + hump(p, .172, .012 * s, -.26) + hump(p, .38, .055 * s, .22); },
   nsr: (t, hr, o) => { const p = fr(t * hr / 60), s = Math.min(1.6, hr / 75); return hump(p, .18, .032 * s, .16) + hump(p, .3, .009 * s, -.14) + hump(p, .325, .012 * s, 1) + hump(p, .352, .012 * s, -.26) + hump(p, .56, .055 * s, .26 + (o.t || 0)) + (o.st ? hump(p, .44, .07 * s, .42 * o.st) : 0); },
   svt: (t, hr) => { const p = fr(t * hr / 60); return hump(p, .4, .035, .95) + hump(p, .49, .035, -.3) + hump(p, .8, .1, .2); },
   vf: t => Math.sin(t * 27 + Math.sin(t * 5.1) * 2) * .42 + Math.sin(t * 41 + 1.3) * .27 * Math.sin(t * 2.3) + Math.sin(t * 17.3) * .3,

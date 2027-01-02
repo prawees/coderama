@@ -103,7 +103,7 @@ function glued(para) {
   for (const q of GLUE) for (let i = para.indexOf(q); i >= 0; i = para.indexOf(q, i + 1)) at.push([i, i + q.length]);
   /* a word the segmenter cut open also hides where it really starts and ends: แสบก|ลาง|อก is แสบ|กลางอก */
   for (const [i, e] of at.filter(([i, e]) => { for (let j = i + 1; j < e; j++) if (cut.has(j)) return true; return false; })) { if (i) cut.add(i); cut.add(e); }
-  para.replace(/\d[\d.,\/:-]*(?=\s(?:[\u0e00-\u0e7f%x]|cm|mm|mg|mL|mA|g\b|J\b|kg|L\b|mmHg|AED|mmol))/g, (m, i) => { const e = i + m.length, z = para.slice(e + 1); for (let j = i + 1; j < e; j++) cut.delete(j); if (UNIT.test(z) || /^(cm|mm|mg|mL|mA|g\b|J\b|kg|L\b|mmHg|mmol)/.test(z)) { cut.delete(e); cut.delete(e + 1); } return m; });
+  para.replace(/\d[\d.,\/:-]*(?=\s(?:[\u0e00-\u0e7f%x]|cm|mm|mg|mL|mA|ms\b|mcg|mEq|g\b|J\b|kg|L\b|U\b|LPM|mmHg|AED|mmol))/g, (m, i) => { const e = i + m.length, z = para.slice(e + 1); for (let j = i + 1; j < e; j++) cut.delete(j); if (UNIT.test(z) || /^(cm|mm|mg|mL|mA|ms\b|mcg|mEq|g\b|J\b|kg|L\b|U\b|LPM|mmHg|mmol)/.test(z)) { cut.delete(e); cut.delete(e + 1); } return m; });
   for (const [i, e] of at) for (let j = i + 1; j < e; j++) cut.delete(j);
   const out = []; let a = 0; for (const c of [...cut].sort((x, y) => x - y)) { out.push(para.slice(a, c)); a = c; } return out;
 }

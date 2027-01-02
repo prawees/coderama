@@ -23,7 +23,7 @@ const F = new Set(['long', 'bob', 'pony', 'bun', 'twin', 'perm']);
 /** a saved look {n, s, h, c, k, t, o, p} to a doll's look */
 CR.lookOf = m => { const c2 = m.t === '#f7f9ff' ? '#7fb7e8' : '#ffffff', on = m.o || '', r = { skin: m.s, hair: m.h, hc: m.c, top: { k: m.k, c: m.k === 'coat' ? '#f7f9ff' : m.t, c2: m.k === 'coat' ? m.t : c2, p: { floral: 'flower', jersey: 'num', tank: 'stripe' }[m.k] }, low: { k: m.k === 'scrubs' ? 'pants' : 'jeans', c: m.k === 'scrubs' ? CR.mix(m.t, '#1a1030', .15) : '#3d5690' }, shoe: '#ffffff' }; if (F.has(m.h)) r.sex = 'F'; if (on === 'glasses') r.glasses = 1; else if (on === 'shades') r.shades = 1; else if (on) { r.hat = on; r.hatc = '#e8344e'; } return r; };
 /** text that no filter on the way takes for something else. CR.b64 also carries what a phone has to say in a room */
-const b64 = CR.b64 = s => btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), un64 = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)));
+const b64 = CR.b64 = s => btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), un64 = CR.un64 = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)));
 /* only what a name needs: letters, marks, digits, spaces and a few signs. Everything else in a link is dropped */
 CR.cleanName = s => [...String(s || '').replace(/[^\p{L}\p{M}\p{N} ._'-]/gu, '').replace(/\s+/g, ' ').trim()].slice(0, 16).join('');
 CR.packMe = m => b64(CR.cleanName(m.n) || 'เพื่อน') + '.' + [m.s, HAIRS.indexOf(m.h), HC.indexOf(m.c), TOP.indexOf(m.k), TC.indexOf(m.t), ON.indexOf(m.o || ''), AT.indexOf(m.p || 'moo')].map(v => Math.max(0, v).toString(36)).join('');
@@ -61,6 +61,9 @@ const ask = document.getElementById('ask');
 /** CR.askText({label, was, max, ok, long, quit, clean}, fn): one line, or a few when long. fn gets '' when nothing was written, and nothing at all after ยกเลิก */
 CR.askText = (o, fn) => { const [ok, no] = ask.querySelectorAll('button'), one = ask.querySelector('input'), few = ask.querySelector('textarea'), i = o.long && few ? few : one, lb = ask.querySelector('label'); if (few) { few.hidden = i !== few; one.hidden = i !== one; } if (lb) { lb.textContent = o.label; lb.htmlFor = i.id; } i.maxLength = o.max || 16; i.value = o.was || ''; ok.textContent = o.ok; if (no) { no.hidden = !o.quit; no.onclick = () => { ask.hidden = true; i.blur(); scrollTo(0, 0); }; } ask.hidden = false; const fin = () => { ask.hidden = true; i.blur(); scrollTo(0, 0); fn(o.clean ? o.clean(i.value) : i.value.replace(/\s+/g, ' ').trim()); }; ok.onclick = fin; i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); fin(); } if (e.key === 'Escape') { ask.hidden = true; } }; setTimeout(() => { i.focus(); i.select(); }, 30); };
 CR.askName = (was, fn) => CR.askText({ label: 'เพื่อนเรียกคุณว่าอะไร', was, ok: 'ชื่อนี้แหละ', clean: CR.cleanName }, fn);
+/** a student's number. room.php keeps the same signs: digits, letters, - and / */
+CR.cleanSid = s => String(s || '').replace(/[^0-9A-Za-z/-]/g, '').slice(0, 20);
+CR.askSid = (was, fn) => CR.askText({ label: 'รหัสนักศึกษา อาจารย์เห็นคนเดียว', was, max: 20, ok: 'รหัสนี้', clean: CR.cleanSid }, fn);
 
 /* ---------- what the cards have in common: IG covers the top 14% and the bottom 14%, so nothing that matters goes there ---------- */
 CR.cardSky = (hz, o = {}) => { CR.front(hz, { dawn: !o.night, still: 1 }); };

@@ -13,22 +13,24 @@ const again = () => { const q = x().re; return q && H.s.ph === 'look' && q.k ===
 /* ---------- coming in, and what has happened so far ---------- */
 /** o.alone = with pretend students */
 const enter = (r, o = {}) => {
-  H = { r: r.r, key: r.key, remote: !!r.remote, at: 0, v: 0, s: null, ids: [], P: new Map(), A: [], S: [], V: [], V2: [], OK: [], Q: [], W: {}, open: {}, kept: {}, calls: {}, bot: new Set(), bad: 0, fresh: true }; shown = ''; wide = {};
+  H = { r: r.r, key: r.key, remote: !!r.remote, at: 0, v: 0, s: null, ids: [], P: new Map(), A: [], S: [], V: [], V2: [], OK: [], Q: [], W: {}, open: {}, kept: {}, calls: {}, bot: new Set(), rate: [{}, {}], told: [], t0: 0, t1: 0, bad: 0, fresh: true }; T.inClass = true; shown = ''; wide = {};
   page = el('div.page'); over = el('div.overs'); app.hidden = true; hall.hidden = false; hall.className = ''; hall.replaceChildren(page, over); page.append(el('p.load', {}, 'กำลังเข้าห้อง')); history.replaceState(null, '', '#' + r.r); if (store.get('teach.mute') && CR.A.on) CR.A.toggle();
   const b = store.get('teach.bots'); if (b && b.r === r.r && !H.remote) { B.L = b.L; b.L.forEach(p => H.bot.add(p.p)); } else B.L = []; B.busy = ''; pull(); stay(); if (o.alone) B.come(12);
 };
-const quit = () => { clearTimeout(pullT); H = null; arts = []; shown = ''; hall.hidden = true; hall.replaceChildren(); app.hidden = false; CR.A.music(null); history.replaceState(null, '', location.pathname); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); T.browse(); scrollTo(0, 0); };
+const quit = () => { clearTimeout(pullT); H = null; T.inClass = false; arts = []; shown = ''; hall.hidden = true; hall.replaceChildren(); app.hidden = false; CR.A.music(null); history.replaceState(null, '', location.pathname); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); T.browse(); scrollTo(0, 0); };
 const stay = async () => { try { if (navigator.wakeLock) await navigator.wakeLock.request('screen'); } catch (_) {} }; document.addEventListener('visibilitychange', () => { if (!document.hidden && H) { stay(); pull(); } });
+/** an own patient that was deleted since leaves a gap nobody can play, but the numbers of the others must stay */
+const known = id => { if (!any(id)) CR.DX[id] = Object.assign({}, CR.DX.warm_bob, { id, name: 'คนไข้ที่ถูกลบ', dx: 'ไม่มีแล้ว' }); return true; };
 /** read the room's log on from where we were */
 const pull = async () => {
   clearTimeout(pullT); if (!H) return; const me = H;
-  try { const a = await CR.roomCall({ a: 'log', r: H.r, key: H.key, at: H.at }, 1); if (H !== me) return; H.bad = 0; H.jam = false; H.at = a.at; H.ids = a.ids; for (const e of a.L) happen(e); H.fresh = false; if (a.v >= H.v) { H.v = a.v; H.s = a.s; } render(); }
+  try { const a = await CR.roomCall({ a: 'log', r: H.r, key: H.key, at: H.at }, 1); if (H !== me) return; H.bad = 0; H.jam = false; if (a.own) CR.ownIn(a.own); H.at = a.at; H.ids = a.ids.filter(known); H.noted = a.notes || {}; for (const e of a.L) happen(e); H.fresh = false; if (a.v >= H.v) { H.v = a.v; H.s = a.s; } render(); }
   catch (e) { if (H !== me) return; if (e.code === 'room' || e.code === 'key') { store.set('teach.room', null); hall.replaceChildren(el('div', { style: 'padding:48px' }, el('p.l', {}, 'ห้องนี้ปิดไปแล้ว'), el('p', { style: 'margin:12px 0 24px' }, 'ห้องอยู่ได้ 24 ชั่วโมงหลังเปิด'), el('button.go', { type: 'button', onclick: quit }, 'กลับไปเลือกคนไข้'))); H = null; return; } H.bad++; H.jam = e.code === 'jam'; lost(); }
   pullT = setTimeout(pull, H.jam ? 8000 : H.bad ? 1500 : 1000);
 };
 const happen = e => {
   const p = H.P.get(e.p), t = performance.now(), at = (L, k) => L[k] = L[k] || {};
-  if (e.e === 'join') { const look = CR.lookOf(CR.unpackMe('eA.' + e.me) || CR.anyMe()); if (p) Object.assign(p, { n: e.n, look }); else { H.P.set(e.p, { p: e.p, n: e.n, look, born: H.fresh ? 0 : t, hop: 0, i: H.P.size }); if (!H.fresh && H.P.size < 120) X().pop(); } }
+  if (e.e === 'join') { const look = CR.lookOf(CR.unpackMe('eA.' + e.me) || CR.anyMe()); if (p) Object.assign(p, { n: e.n, look, sid: e.i || p.sid }); else { H.t0 = H.t0 || e.t; H.P.set(e.p, { p: e.p, n: e.n, sid: e.i || '', look, born: H.fresh ? 0 : t, hop: 0, i: H.P.size }); if (!H.fresh && H.P.size < 120) X().pop(); } }
   else if (e.e === 'hop') { if (p && !H.fresh) p.hop = t; }
   else if (e.e === 'bye') { H.P.delete(e.p); H.bot.delete(e.p); H.sum = null; }
   else if (e.e === 'ans') { const A = at(H.A, e.k); if (!A[e.p]) { A[e.p] = { x: e.x, t: e.t, at: H.fresh ? 0 : t }; H.sum = null; } }
@@ -36,6 +38,8 @@ const happen = e => {
   else if (e.e === 'ok') at(H.OK, e.k)[e.p] = e.x;
   else if (e.e === 'say') { const W = at(H.W, e.n), L = W[e.p] = (W[e.p] || []).filter(q => q !== e.x); L.push(e.x); if (L.length > 3) L.shift(); }
   else if (e.e === 'ask') { H.Q.push({ k: e.k, x: e.x, i: H.Q.length }); if (!H.fresh) X().pop(); }
+  else if (e.e === 'rate') { if (H.rate[e.q]) H.rate[e.q][e.x] = (H.rate[e.q][e.x] || 0) + 1; }
+  else if (e.e === 'note') { H.told.push(e.x); if (!H.fresh) X().pop(); }
   else if (e.e === 'go' && e.ph === 'play') { H.S[e.k] = e.secs; H.sum = null; }
 };
 const folk = () => [...H.P.values()], real = () => folk().filter(p => !H.bot.has(p.p)), done = k => folk().filter(p => H.A[k] && H.A[k][p.p]).length;
@@ -84,7 +88,7 @@ const go = async (ph, k, o) => { if (busy || !H) return; busy = true; const b = 
 const soon = () => performance.now() - turned < 700;
 /** the one big button, the space bar and the clicker all do this. What lies in front is put away first */
 const next = () => {
-  if (!H || !H.s || soon()) return; if (H.sheet) { H.sheet = false; return render(); } if (over.firstChild) return shut(); const { ph, k } = H.s, q = x().ask;
+  if (!H || !H.s || soon()) return; if (H.sheet || H.cmp) { H.sheet = H.cmp = false; return render(); } if (over.firstChild) return shut(); const { ph, k } = H.s, q = x().ask;
   if (q && ph !== 'play') { turned = performance.now(); return put({ ask: q.open ? null : Object.assign({}, q, { open: 1 }) }); } if (talking()) return put({ re: { k, till: now() - 1 } });
   if (ph === 'lobby') { if (H.P.size) go('play', H.S.filter(Boolean).length); } else if (ph === 'play') go('look', k); else if (ph === 'look') go('show', k, { rank: rankRows(k) }); else if (ph === 'show') lastOne() ? finish() : go('rank', k, { rank: rankRows(k) }); else if (ph === 'rank') go('play', k + 1);
 };
@@ -98,7 +102,7 @@ const lost = () => { let q = hall.querySelector('.lost'); const t = !H || H.bad 
 /** a canvas that fills its box. want = about how many game pixels high */
 const art = (want, draw, o = {}) => { const c = el('canvas'), box = el('div.art' + (o.cls ? '.' + o.cls : ''), {}, c); arts.push({ box, c, x: c.getContext('2d'), want, draw }); if (o.click) c.onclick = e => { const r = c.getBoundingClientRect(), a = arts.find(q => q.c === c); o.click((e.clientX - r.left) / r.width * a.W, (e.clientY - r.top) / r.height * a.H, e); }; return box; };
 let last = 0; const frame = t => {
-  requestAnimationFrame(frame); if (!H || t - last < 30) return; last = t; G.t = t / 1000; G.beat = CR.A.beat ? CR.A.beat() : G.t * CR.BPM / 60; clock(); if (!H) return;
+  requestAnimationFrame(frame); if (!H && !T.moving || t - last < 30) return; last = t; G.t = t / 1000; G.beat = CR.A.beat ? CR.A.beat() : G.t * CR.BPM / 60; if (H) { clock(); if (!H) return; }
   for (const a of arts) { if (!a.box.isConnected) continue; const w = a.box.clientWidth, h = a.box.clientHeight; if (!w || !h) continue; const z = Math.max(1, Math.round(h * dpr / (typeof a.want === 'function' ? a.want(a.box) : a.want))), W = Math.ceil(w * dpr / z), Hh = Math.ceil(h * dpr / z); if (a.W !== W || a.H !== Hh || a.z !== z) { Object.assign(a, { W, H: Hh, z }); a.c.width = W * z; a.c.height = Hh * z; a.c.style.width = W * z / dpr + 'px'; a.c.style.height = Hh * z / dpr + 'px'; } a.x.setTransform(z, 0, 0, z, 0, 0); a.x.imageSmoothingEnabled = false; G.onto(a.x, W, Hh, () => a.draw(W, Hh), z); }
 };
 const cutName = (n, w) => { let s = n; while (s.length > 1 && G.tw(s, true, G.sm) > w) s = [...s].slice(0, -1).join(''); return s.replace(/[เแโใไ]$/, ''); }, jump = p => { const t = (performance.now() - p.hop) / 520; return t < 1 ? Math.sin(t * Math.PI) * 15 : 0; };
@@ -132,9 +136,9 @@ const talkArt = (W, Hh) => {
   }
   for (const [a, b] of late) { G.disc(a, b, 5, K); G.disc(a, b, 4, '#4cc86a'); G.rect(a - 2, b, 1, 1, '#fff'); G.rect(a - 1, b + 1, 1, 1, '#fff'); G.rect(a, b, 1, 1, '#fff'); G.rect(a + 1, b - 1, 1, 1, '#fff'); G.rect(a + 2, b - 2, 1, 1, '#fff'); }
 };
-/** the patient, as large as fits */
-const bedArt = id => (W, Hh) => {
-  const c = any(id), s = clone(c.st), k = Math.max(.6, Math.min(1.9, Math.round((Hh - 6) / 128 * 20) / 20)), L = { W, H: Hh, k, top: 0, bot: Hh, th: 0, cx: Math.round(W * .5), hz: Math.round(Hh / 2 - 65 * k + 26 * k), neck: Math.round(Hh / 2 - 64 * k + 44 * k) }; CR.place(c.at, L.hz, G.t, .5); if (c.on) s.on = CR.extras[c.on]; const C2 = { C: c, s, L };
+/** the patient, as large as fits. look = how they are now, when that has changed */
+const bedArt = (id, look) => (W, Hh) => {
+  const c = any(id), s = clone(look ? look() : c.st), k = Math.max(.6, Math.min(1.9, Math.round((Hh - 6) / 128 * 20) / 20)), L = { W, H: Hh, k, top: 0, bot: Hh, th: 0, cx: Math.round(W * .5), hz: Math.round(Hh / 2 - 65 * k + 26 * k), neck: Math.round(Hh / 2 - 64 * k + 44 * k) }; CR.place(c.at, L.hz, G.t, .5); if (c.on) s.on = CR.extras[c.on]; const C2 = { C: c, s, L };
   try { if (c.back) CR.extras[c.back](C2, L, 0, 0, G.t); if (c.draw) CR.extras[c.draw](C2, L, 0, 0, G.t, 'pick'); else CR.patient(L, isDx(id) ? { look: c.look, at: 'resus', bed: { korat: '#c98f3a', lovely: '#b98ad1', labor: '#d9708f' }[c.at] } : c, isDx(id) ? Object.assign({ lie: 'bed' }, s) : s, G.t); if (c.front) CR.extras[c.front](C2, L, 0, 0, G.t, 'pick'); } catch (_) { CR.patient(L, { look: c.look, at: 'resus' }, { lie: 'bed' }, G.t); }
 };
 /** the first three up there, and everybody else in front of them. Whoever taps the phone jumps */
@@ -160,7 +164,12 @@ const ballots = (v, { open, mark, max = 6 }) => {
 };
 
 /* ---------- the pages of a class ---------- */
+/** the patients that went worst, three at most: fewer than 70% got everything, or named it */
+const weak = ks => ks.map(k => { const M = Object.values(marksOf(k)).filter(m => m && !m.none), v = poll(k), a = M.length ? pct(saved(k), M.length) : 100; return [v && v.n ? (a + pct(v.hit, v.n)) / 2 : a, H.ids[k]]; }).filter(q => q[0] < 70).sort((a, b) => a[0] - b[0]).slice(0, 3).map(q => q[1]);
 const SUM = ['คนไข้', 'รักษาครบ', 'ทายโรคถูก', 'เฉลี่ย', 'พลาดบ่อยสุด'];
+/** what gives patient c away, as a picture of z screen pixels per game pixel, and in words */
+const tell = (c, k) => CR.DXEX[k] ? CR.dxEx(c, k)[1] : k === 'dtx' ? `DTX ${CR.dxLab(c, 'dtx').t}` : CR.dxLab(c, k).r || CR.dxLab(c, k).t;
+const shot = (c, k, z) => k === 'ask' ? pic(66, 60, z, () => { G.rect(0, 0, 66, 60, c.by && c.by.bg || '#fff'); CR.bust(G.g, (c.by && c.by.l) || c.look, { face: { eyes: 'open', mouth: 'o' } }, 0, 0, 66, 60, 1.1); }) : CR.DXEX[k] ? pic(66, 60, z, () => CR.lens(c, k, 0, 0, 66, 60, 2.2, 0)) : k === 'dtx' ? pic(124, 118, z * 60 / 118, () => CR.doc(c, k, -28, 0, 180, 118, 9, 1)) : pic(180, 118, z * 60 / 118, () => CR.doc(c, k, 0, 0, 180, 118, 9, 1));
 const PAGE = {
   lobby() {
     const px = Math.min(innerWidth * (innerWidth < 760 ? .34 : .3), innerHeight * (innerWidth < 760 ? .24 : .46)); parts.n = el('span', {}, ''); music('title', 2); hall.className = 'lob'; const b = el('span.bots', { hidden: !H.bot.size }, 'มีนักศึกษาจำลอง ', btn('เอาออก', () => B.leave()));
@@ -188,11 +197,10 @@ const PAGE = {
     return [el('div.body', {}, el('div.in', {}, el('div', {}, el('p.l', {}, 'คุยกับคนที่ตอบไม่เหมือนเรา'), el('p.m', { style: 'margin-top:14px' }, 'ถามเขาว่าตรวจเจออะไร ถึงคิดแบบนั้น แล้วโหวตใหม่ในมือถือ')), el('div', {}, parts.clock, parts.n, el('div.prog', {}, parts.fill))), art(near, talkArt)), bar('พอแล้ว ดูผล')];
   },
   show() {
-    const t = tally(H.s.k), c = t.c, v = poll(H.s.k); hall.className = 'two'; X().stamp(); music('calm', 1); const head = el('div.head', {}, el('p.l.red', {}, said(c)), el('p.m', {}, c.th || `${c.name} ${c.age || ''}`), el('p.said.m', {}, c.tip)), more = bar(lastOne() ? 'ประกาศผล' : 'ดูอันดับ');
+    const t = tally(H.s.k), c = t.c, v = poll(H.s.k); hall.className = 'two'; X().stamp(); music('calm', 1); const head = el('div.head', {}, el('p.l.red', {}, said(c)), el('p.m', {}, c.th || `${c.name} ${c.age || ''}`), el('p.said.m', {}, c.tip), H.s.note ? el('p.mynote', {}, el('b', {}, 'โน้ต '), H.s.note) : ''), more = bar(lastOne() ? 'ประกาศผล' : 'ดูอันดับ');
     if (!isDx(t.id)) return [el('div.body', {}, head, t.steps.map((S, i) => el('div.col', {}, el('h3', {}, t.steps.length > 1 ? `ขั้นที่ ${i + 1}` : 'ทำอะไรก่อน'), bars(S.map(q => ({ n: q.n, c: q.c, cls: q.ok ? '' : 'off', why: q.ok || !q.c ? '' : q.why })), t.n, { why: 1, id: 's' + i }))), el('div.col.wide', {}, el('p.dim', {}, 'อ้างอิง: ' + c.ref))), more];
-    const wrong = Object.entries(t.ever).map(([k, n]) => ({ k, n, t: CR.dxTx(c, k) })).filter(q => q.t.cls === 'h').sort((a, b) => b.n - a.n).slice(0, t.steps.length > 3 ? 1 : 2), tell = k => CR.DXEX[k] ? CR.dxEx(c, k)[1] : k === 'dtx' ? `DTX ${CR.dxLab(c, 'dtx').t}` : CR.dxLab(c, k).r || CR.dxLab(c, k).t, z = innerWidth > 1700 ? 3 : innerWidth > 900 ? 2 : 1.4;
-    const shot = k => k === 'ask' ? pic(66, 60, z, () => { G.rect(0, 0, 66, 60, c.by && c.by.bg || '#fff'); CR.bust(G.g, (c.by && c.by.l) || c.look, { face: { eyes: 'open', mouth: 'o' } }, 0, 0, 66, 60, 1.1); }) : CR.DXEX[k] ? pic(66, 60, z, () => CR.lens(c, k, 0, 0, 66, 60, 2.2, 0)) : k === 'dtx' ? pic(124, 118, z * 60 / 118, () => CR.doc(c, k, -28, 0, 180, 118, 9, 1)) : pic(180, 118, z * 60 / 118, () => CR.doc(c, k, 0, 0, 180, 118, 9, 1));
-    const clue = q => { const im = shot(q.id); return el('figure', { style: `--w:${im.style.width}` }, im, el('figcaption', {}, tell(q.id), el('b', {}, el('span.m', {}, pct(q.c, t.n) + '%'), ' ตรวจเจอ'))); };
+    const wrong = Object.entries(t.ever).map(([k, n]) => ({ k, n, t: CR.dxTx(c, k) })).filter(q => q.t.cls === 'h').sort((a, b) => b.n - a.n).slice(0, t.steps.length > 3 ? 1 : 2), z = innerWidth > 1700 ? 3 : innerWidth > 900 ? 2 : 1.4;
+    const clue = q => { const im = shot(c, q.id, z); return el('figure', { style: `--w:${im.style.width}` }, im, el('figcaption', {}, tell(c, q.id), el('b', {}, el('span.m', {}, pct(q.c, t.n) + '%'), ' ตรวจเจอ'))); };
     return [el('div.body', {}, head, el('div.col', {}, el('h3', {}, 'สิ่งที่ชี้'), el('div.clues', {}, t.keys.map(clue)), v && v.n ? [el('h3.ends', { style: 'margin-top:10px' }, 'คิดว่าเป็นอะไร', el('span', {}, v.m ? 'ก่อนคุย → หลังคุย' : v.sure ? `มั่นใจ แต่ไม่ใช่ ${v.sure} คน` : '')), ballots(v, { open: 1, mark: 1, max: innerWidth < 760 ? 5 : innerHeight > 880 ? 4 : 3 })] : [el('h3', { style: 'margin-top:10px' }, 'ให้อะไรเป็นอย่างแรก'), bars(t.first.slice(0, innerWidth < 760 ? 5 : innerHeight > 880 ? 4 : 3).map(q => ({ n: q.n, c: q.c, cls: q.t.cls === 'n' ? '' : q.t.cls === 'h' ? 'bad' : 'off' })), t.n, { id: 'f' })]),
       el('div.col', {}, el('h3.ends', {}, 'ลำดับรักษา', el('span', {}, 'ทำถูก')), el('ol.steps.pc', {}, t.steps.map(q => el('li', {}, el('div', {}, el('b', {}, t.steps.length > 3 ? t.T[q.k].n : q.n), el('span', {}, q.do)), el('b.num', {}, pct(q.c, t.n) + '%')))), wrong.map(w => el('p.red', { style: 'margin-top:8px' }, `${t.T[w.k].n} ${w.n} คน: ${w.t.say}`)))), more];
   },
@@ -204,17 +212,21 @@ const PAGE = {
   },
   end() {
     const k = H.s.k, L = table(k), [a, b] = beds(k), rest = H.ids.length - H.S.filter(Boolean).length, top = honours(k).top.slice(0, innerHeight > 600 ? 6 : 4), tall = innerHeight > 950; hall.className = 'pod'; parts.t0 = performance.now() / 1000; music('dawn', 3); X().fan(); setTimeout(() => X().cheer && X().cheer(), 1700); const C2 = ['#e8344e', '#ffcf4a', '#ffffff', '#4cc86a', '#4a8fd6'], r = CR.rng(7); parts.bits = Array.from({ length: 90 }, () => ({ x: r(), v: 50 + r() * 50, d: r() * 3, c: r.pick(C2) }));
-    return [el('div.body', {}, art(innerWidth < 760 ? 250 : 300, podArt), el('div.in', {}, el('p.l', {}, `ช่วยได้ ${a} จาก ${b} เตียง`), el('p', {}, `${L.length} คน คนไข้ ${k + 1} คน ฉายาของทุกคนอยู่ในมือถือ`), el('ol', {}, top.map(q => el('li', {}, pic(34, 40, tall ? 2 : 1.3, () => CR.stand(q.look, 17, 39, { face: { eyes: 'happy', mouth: 'laugh' } })), el('div', {}, el('b.m', {}, CR.TITLES[q.t][0]), el('span', {}, q.n)), el('span.dim', {}, CR.TITLES[q.t][1](q.a, q.b))))))), bar(H.remote ? '' : rest ? btn(`เล่นต่อ เหลืออีก ${rest} คน`, () => { if (!soon()) go('lobby', k); }, '.go') : btn('เพิ่มคนไข้', () => { if (soon()) return; const q = store.get('teach.room') || { r: H.r, key: H.key, at: Date.now() }; clearTimeout(pullT); H = null; arts = []; hall.hidden = true; app.hidden = false; CR.A.music(null); T.more(q); }, '.go'), btn('สรุปให้อาจารย์', () => { H.sheet = true; render(); }), btn('ออกจากห้อง', () => { if (!soon()) quit(); }))];
+    return [el('div.body', {}, art(innerWidth < 760 ? 250 : 300, podArt), el('div.in', {}, el('p.l', {}, `ช่วยได้ ${a} จาก ${b} เตียง`), el('p', {}, `${L.length} คน คนไข้ ${k + 1} คน ฉายาของทุกคนอยู่ในมือถือ`), el('ol', {}, top.map(q => el('li', {}, pic(34, 40, tall ? 2 : 1.3, () => CR.stand(q.look, 17, 39, { face: { eyes: 'happy', mouth: 'laugh' } })), el('div', {}, el('b.m', {}, CR.TITLES[q.t][0]), el('span', {}, q.n)), el('span.dim', {}, CR.TITLES[q.t][1](q.a, q.b))))))), bar(H.remote ? '' : rest ? btn(`เล่นต่อ เหลืออีก ${rest} คน`, () => { if (!soon()) go('lobby', k); }, '.go') : btn('เพิ่มคนไข้', () => { if (soon()) return; const q = store.get('teach.room') || { r: H.r, key: H.key, at: Date.now() }; clearTimeout(pullT); H = null; arts = []; hall.hidden = true; app.hidden = false; CR.A.music(null); T.more(q); }, '.go'), T.groups(H.ids.slice(0, k + 1)).length ? btn('ตารางเทียบ', () => { H.cmp = true; render(); }) : '', btn('รายงานคาบ', () => { H.sheet = true; render(); }), btn('ออกจากห้อง', () => { if (!soon()) quit(); }))];
   },
-  /** what the class got and what it did not, one line per patient */
+  /** the patients of this class side by side, as far as their answers are out */
+  cmp() { hall.className = 'two desk2'; const G2 = T.groups(H.ids.slice(0, H.s.k + 1)); return [el('div.body.one', {}, G2.flatMap(g => [el('div.head', {}, el('p.l', {}, `${g.s.n} เหมือนกัน ต่างกันตรงไหน`)), el('div.col.wide', {}, T.grid(g.ids, { z: Math.min(2, innerHeight / 600) }))])), bar('กลับ')]; },
+  /** the report: what the class got and what it did not, what it thought of it, what it asked. For the teacher, and to keep */
   sheet() {
-    hall.className = 'sum'; const ks = H.S.map((_, i) => i).filter(i => H.S[i]), Q = H.Q;
-    return [el('div.body', {}, el('p.l', {}, `สรุปห้อง ${H.r}`), el('table', {}, el('thead', {}, el('tr', {}, SUM.map((t, i) => el('th' + (i && i < 4 ? '.num' : ''), {}, t)))), el('tbody', {}, ks.map(k => { const id = H.ids[k], c = any(id), M = Object.values(marksOf(k)).filter(m => m && !m.none), v = poll(k), w = worst(k); return el('tr', {}, el('td', {}, el('b', {}, said(c)), el('span', {}, `${c.name} มาด้วย${came(c)}`)), el('td.num', { 'data-t': SUM[1] }, `${saved(k)} จาก ${M.length}`), el('td.num', { 'data-t': SUM[2] }, v && v.n ? pct(v.hit, v.n) + '%' + (v.m ? ` → ${pct(v.hit2, v.m)}%` : '') : ''), el('td.num', { 'data-t': SUM[3] }, M.length ? num(M.reduce((a, m) => a + m.base, 0) / M.length) : ''), el('td', { 'data-t': SUM[4] }, w && w[0] ? `${w[1]} ${w[0]}%` : '')); }))),
-      Q.length ? [el('h3', { style: 'margin:28px 0 6px' }, 'คำถามจากห้อง'), el('ul', {}, Q.map(q => el('li', {}, q.x, el('span.dim', {}, ' ' + said(any(H.ids[q.k]))))))] : ''), bar('กลับ', btn('ดาวน์โหลดคะแนน', csv), btn('พิมพ์', () => print()))];
+    hall.className = 'sum'; const ks = H.S.map((_, i) => i).filter(i => H.S[i]), Q = H.Q, n = folk().length, day = new Date(H.t0 || Date.now()).toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }), [U, D] = H.rate, sum = o => Object.values(o).reduce((a, v) => a + v, 0), nu = sum(U), nd = sum(D), bad = weak(ks);
+    return [el('div.body', {}, el('p.l', {}, `รายงานคาบ: ${T.nameOf(ks.map(k => H.ids[k]))}`), el('p.dim', {}, `${day} ห้อง ${H.r} นักศึกษา ${n} คน${H.bot.size ? ` (จำลอง ${H.bot.size})` : ''}`), el('table', {}, el('thead', {}, el('tr', {}, SUM.map((t, i) => el('th' + (i && i < 4 ? '.num' : ''), {}, t)))), el('tbody', {}, ks.map(k => { const id = H.ids[k], c = any(id), M = Object.values(marksOf(k)).filter(m => m && !m.none), v = poll(k), w = worst(k); return el('tr', {}, el('td', {}, el('b', {}, said(c)), el('span', {}, `${c.name} มาด้วย${came(c)}`)), el('td.num', { 'data-t': SUM[1] }, `${saved(k)} จาก ${M.length}`), el('td.num', { 'data-t': SUM[2] }, v && v.n ? pct(v.hit, v.n) + '%' + (v.m ? ` → ${pct(v.hit2, v.m)}%` : '') : ''), el('td.num', { 'data-t': SUM[3] }, M.length ? num(M.reduce((a, m) => a + m.base, 0) / M.length) : ''), el('td', { 'data-t': SUM[4] }, w && w[0] ? `${w[1]} ${w[0]}%` : '')); }))), ks.some(k => (poll(k) || {}).m) ? el('p.dim', { style: 'margin-top:8px' }, 'ลูกศรคือก่อนและหลังคุยกัน') : '',
+      nu || nd ? [el('h3', { style: 'margin:28px 0 6px' }, 'ความเห็นท้ายคาบ'), nu ? el('p', {}, `ช่วยให้เข้าใจขึ้น ${(Object.entries(U).reduce((a, [v, m]) => a + v * m, 0) / nu).toFixed(1)} จาก 5 (ตอบ ${nu} คน)`) : '', nd ? el('p', {}, `ความยาก: ${['ง่ายไป', 'กำลังดี', 'ยากไป'].map((t, i) => `${t} ${D[i + 1] || 0}`).join(', ')}`) : ''] : '', H.told.length ? el('ul', {}, H.told.map(t => el('li', {}, t))) : '',
+      Q.length ? [el('h3', { style: 'margin:28px 0 6px' }, 'คำถามจากห้อง'), el('ul', {}, Q.map(q => el('li', {}, q.x, el('span.dim', {}, ' ' + said(any(H.ids[q.k]))))))] : '', H.s.sid && !H.remote ? T.rollBox(sids(), 'ไม่ได้เข้าห้อง', () => { shown = ''; render(); }) : '', bad.length && !H.remote ? el('p.noprint', { style: 'margin-top:28px' }, btn(`ให้ทำ ${bad.length} คนที่พลาดมากสุดเป็นการบ้าน`, () => { const ids = bad.slice(); quit(); T.assign(ids); }, '.do')) : ''), bar('กลับ', btn('ดาวน์โหลดคะแนน', csv), btn('พิมพ์ หรือบันทึกเป็น PDF', () => print()))];
   },
   ask() {
     const q = x().ask; hall.className = 'askp'; X().siren(1, .08); music('calm', 1); parts.n = el('p.m', {}, ''); parts.live = el('div.live'); parts.sig = '';
-    return [el('div.body', {}, el('div.in', {}, el('p.l', {}, q.q || (q.open ? 'ห้องนี้ตอบว่า' : 'ฟังคำถามจากอาจารย์')), parts.n, parts.live), q.open ? '' : art(innerWidth < 760 ? 64 : 72, raceArt(p => (H.W[q.n] || {})[p.p], 'q' + q.n), { cls: 'strip' })), bar(q.open ? 'กลับไปที่คนไข้' : 'เปิดผล', q.open ? '' : btn('ยกเลิก', () => put({ ask: null })))];
+    const ans = H.s.id && (CR.asksOf(H.s.id) || []).find(z => z[0] === q.q), told = ans && ans[1] && q.open ? el('p.m.said', { hidden: true }, ans[1]) : '', tell2 = told ? btn('ดูคำตอบของเคสนี้', () => { told.hidden = false; tell2.hidden = true; }, '.do') : '';
+    return [el('div.body', {}, el('div.in', {}, el('p.l', {}, q.q || (q.open ? 'ห้องนี้ตอบว่า' : 'ฟังคำถามจากอาจารย์')), parts.n, parts.live, tell2, told), q.open ? '' : art(innerWidth < 760 ? 64 : 72, raceArt(p => (H.W[q.n] || {})[p.p], 'q' + q.n), { cls: 'strip' })), bar(q.open ? 'กลับไปที่คนไข้' : 'เปิดผล', q.open ? '' : btn('ยกเลิก', () => put({ ask: null })))];
   },
 };
 /** what the room has said to question q, once the teacher opens it */
@@ -229,13 +241,17 @@ const shut = () => { const q = x(), k = over.dataset.x; over.replaceChildren(); 
 const box = (cls, ...kids) => { const b = el('div.over.' + cls, { role: 'dialog' }, ...kids); over.replaceChildren(b); delete over.dataset.x; return b; };
 const tools = () => {
   if (over.querySelector('.tools')) return shut(); const s = H.s, n = open().length, idle = s.ph !== 'play';
-  box('tools', idle && H.P.size ? [btn('ถามห้อง', asking), btn('สุ่มเรียกชื่อ', callOne)] : '', H.Q.length ? btn(`คำถามจากห้อง ${n || ''}`, questions) : '', ['look', 'show', 'rank'].includes(s.ph) && !lastOne() ? btn('จบคาบเลย ประกาศผล', () => { shut(); finish(); }) : '', s.ph === 'lobby' ? '' : btn('QR ให้คนมาสาย', qrBox), copyBtn('คัดลอกลิงก์เข้าห้อง', `${HOST}${H.r}`), H.remote ? '' : btn('ใช้มือถือเป็นรีโมต', lend), H.bot.size && !H.remote ? btn('เอานักศึกษาจำลองออก', () => { shut(); B.leave(); }) : !H.remote && !real().length ? btn('เพิ่มนักศึกษาจำลอง', () => { shut(); B.come(12); }) : '', s.ph === 'lobby' ? '' : full(), H.remote ? '' : sound(), btn(H.remote ? 'เลิกใช้เป็นรีโมต' : 'ออกจากห้อง', quit));
+  const asks = s.ph === 'show' || s.ph === 'rank' ? CR.asksOf(H.ids[s.k]) : [], done2 = s.ph === 'show' || s.ph === 'rank' || s.ph === 'end' ? H.ids.slice(0, s.k + 1) : [];
+  box('tools', asks.length && H.P.size ? btn('ถามต่อจากเคสนี้', () => box('askb', el('p.m', {}, 'ถามต่อจากเคสนี้'), el('p.dim', {}, 'ทุกคนพิมพ์ตอบสั้นๆ แล้วค่อยเปิดผล'), asks.map(([q]) => btn(q, start('text', q))), btn('ปิด', shut))) : '', T.groups(done2).length && !H.remote ? btn('ตารางเทียบ', () => { shut(); H.cmp = true; render(); }) : '', idle && H.P.size ? [btn('ถามห้อง', asking), btn('สุ่มเรียกชื่อ', callOne)] : '', H.Q.length ? btn(`คำถามจากห้อง ${n || ''}`, questions) : '', ['look', 'show', 'rank'].includes(s.ph) && !lastOne() ? btn('จบคาบเลย ประกาศผล', () => { shut(); finish(); }) : '', s.ph === 'lobby' ? '' : btn('QR ให้คนมาสาย', qrBox), copyBtn('คัดลอกลิงก์เข้าห้อง', `${HOST}${H.r}`), H.remote ? '' : btn('ใช้มือถือเป็นรีโมต', lend), H.bot.size && !H.remote ? btn('เอานักศึกษาจำลองออก', () => { shut(); B.leave(); }) : !H.remote && !real().length ? btn('เพิ่มนักศึกษาจำลอง', () => { shut(); B.come(12); }) : '', s.ph === 'lobby' ? '' : full(), H.remote ? '' : sound(), btn(H.remote ? 'เลิกใช้เป็นรีโมต' : 'ออกจากห้อง', quit));
 };
 const qrBox = () => { if (over.querySelector('.qr')) return shut(); const b = box('qr', el('p.m', {}, 'สแกนเข้าห้องได้ตลอด'), qr(Math.min(innerHeight * .5, innerWidth * .6)), el('p', {}, `หรือเข้า ${SITE}/${H.r}`), el('p.l.num', {}, H.r)); b.onclick = shut; };
 /** put something to the room. The words are optional: most of the time the teacher simply says it */
+const start = (kind, q) => () => { const w = typeof q === 'function' ? q() : q; shut(); turned = performance.now(); put({ ask: { n: Math.max(0, ...Object.keys(H.W).map(Number), H.asked || 0) + 1, kind, q: w }, call: null, q: null }).then(() => { H.asked = (x().ask || {}).n || H.asked; }); };
+/** beside a question on the remote: onto the phones with it */
+T.askRoom = q => H && H.remote && ['show', 'rank'].includes(H.s.ph) ? btn('ถามห้อง', start('text', q)) : '';
 const asking = () => {
-  const t = el('input', { type: 'text', maxlength: 120, placeholder: 'พิมพ์คำถามขึ้นจอ เว้นไว้ก็ได้ ถามปากเปล่า', 'aria-label': 'คำถาม' }), start = (kind, q) => () => { shut(); turned = performance.now(); put({ ask: { n: Math.max(0, ...Object.keys(H.W).map(Number), H.asked || 0) + 1, kind, q: q || t.value.trim() }, call: null, q: null }).then(() => { H.asked = (x().ask || {}).n || H.asked; }); };
-  box('askb', el('p.m', {}, 'ถามห้อง'), t, el('div.kinds', {}, btn('ใช่ / ไม่ใช่', start('yn'), '.go'), btn('ก ข ค ง', start('abcd'), '.go'), btn('พิมพ์ตอบ', start('text'), '.go')), btn('ถามปิดท้าย: วันนี้จำอะไรได้ 1 อย่าง', start('text', 'วันนี้จำอะไรได้ 1 อย่าง')), btn('ปิด', shut)); if (innerWidth > 760) t.focus();
+  const t = el('input', { type: 'text', maxlength: 120, placeholder: 'พิมพ์คำถามขึ้นจอ เว้นไว้ก็ได้ ถามปากเปล่า', 'aria-label': 'คำถาม' }), say = () => t.value.trim();
+  box('askb', el('p.m', {}, 'ถามห้อง'), t, el('div.kinds', {}, btn('ใช่ / ไม่ใช่', start('yn', say), '.go'), btn('ก ข ค ง', start('abcd', say), '.go'), btn('พิมพ์ตอบ', start('text', say), '.go')), btn('ถามปิดท้าย: วันนี้จำอะไรได้ 1 อย่าง', start('text', 'วันนี้จำอะไรได้ 1 อย่าง')), btn('ปิด', shut)); if (innerWidth > 760) t.focus();
 };
 /** a name out of the hat, somebody who has not been called yet if there is one */
 const callOne = () => { const L = folk(), q = L.filter(p => !H.calls[p.p]), p = (q.length ? q : L)[Math.floor(Math.random() * (q.length || L.length))]; if (!p) return; if (!q.length) H.calls = {}; H.calls[p.p] = 1; put({ call: { p: p.p, n: (H.callN = Math.max(H.callN || 0, (x().call || {}).n || 0) + 1) } }); };
@@ -253,11 +269,11 @@ const front = () => {
 
 /* ---------- the teacher's phone as a remote ---------- */
 /** what the next press of the big button does, in the words of the big screen */
-const NEXT = () => { const { ph, k } = H.s, q = x().ask; return H.sheet ? 'กลับ' : q && ph !== 'play' ? q.open ? 'กลับไปที่คนไข้' : 'เปิดผล' : talking() ? 'พอแล้ว ดูผล' : ph === 'lobby' ? H.S.length ? 'เริ่มต่อ' : 'เริ่ม' : ph === 'play' ? 'จบรอบนี้' : ph === 'look' ? 'เฉลย' : ph === 'show' ? lastOne() ? 'ประกาศผล' : 'ดูอันดับ' : ph === 'rank' ? `คนไข้คนที่ ${k + 2}` : ''; };
+const NEXT = () => { const { ph, k } = H.s, q = x().ask; return H.sheet || H.cmp ? 'กลับ' : q && ph !== 'play' ? q.open ? 'กลับไปที่คนไข้' : 'เปิดผล' : talking() ? 'พอแล้ว ดูผล' : ph === 'lobby' ? H.S.length ? 'เริ่มต่อ' : 'เริ่ม' : ph === 'play' ? 'จบรอบนี้' : ph === 'look' ? 'เฉลย' : ph === 'show' ? lastOne() ? 'ประกาศผล' : 'ดูอันดับ' : ph === 'rank' ? `คนไข้คนที่ ${k + 2}` : ''; };
 const remote = () => {
   hall.className = 'rem'; const { ph, k } = H.s, at = ph === 'lobby' ? H.S.filter(Boolean).length : ph === 'rank' ? k + 1 : k, id = H.ids[at], main = NEXT(), v = ph === 'look' || ph === 'show' ? poll(k) : null; parts.clock = el('b.num', {}, ''); parts.n = el('p', {}, ''); parts.live = null;
   const line = el('p', { hidden: true }); if (v) { parts.draw = () => { const q = poll(k), hit = pct(q.hit, q.n); line.hidden = !q.n; line.textContent = `ทายโรคถูก ${hit}%${q.m ? ` หลังคุย ${pct(q.hit2, q.m)}%` : ''}${q.sure ? ` มั่นใจแต่ไม่ใช่ ${q.sure} คน` : ''}${!again() && ph === 'look' ? hit >= 30 && hit <= 80 ? ' กำลังดีให้คุยกันก่อนเฉลย' : hit < 30 ? ' น่าจะต้องใบ้เพิ่มก่อนให้คุยกัน' : ' เฉลยได้เลย' : ''}`; }; parts.draw(); }
-  return [el('div.body', {}, el('div.top', {}, el('p.m', {}, { lobby: 'รอเริ่ม', play: 'กำลังเล่น ', look: talking() ? 'กำลังคุยกัน ' : 'ดูว่าห้องทำอะไร', show: 'เฉลยอยู่', rank: 'อันดับ', end: 'จบคาบ' }[ph], parts.clock), parts.n, line, el('div.acts', {}, ph === 'play' ? btn('เพิ่ม 30 วินาที', () => { H.kept[k] = 1; ask({ a: 'more', secs: 30 }).catch(trouble); }) : '', ph === 'look' && v && !again() ? btn('ให้คุยกัน 1 นาที', talk) : '', ph !== 'play' ? btn('ถามห้อง', asking) : '', ph !== 'play' && H.P.size ? btn('สุ่มเรียกชื่อ', callOne) : '', parts.fb = el('button.txt.fb', { type: 'button', hidden: true, onclick: questions }), btn('เครื่องมือ', tools)), parts.ok = el('p.ok', { hidden: true })), id ? H.notes && H.notes.id === id ? H.notes.e : (H.notes = { id, e: el('div.notes', {}, el('p.l', {}, `${at + 1}. ${said(any(id))}`), answer(id)) }).e : ''), main ? el('div.bar', {}, btn(main, next, '.go')) : ''];
+  return [el('div.body', {}, el('div.top', {}, el('p.m', {}, { lobby: 'รอเริ่ม', play: 'กำลังเล่น ', look: talking() ? 'กำลังคุยกัน ' : 'ดูว่าห้องทำอะไร', show: 'เฉลยอยู่', rank: 'อันดับ', end: 'จบคาบ' }[ph], parts.clock), parts.n, line, el('div.acts', {}, ph === 'play' ? btn('เพิ่ม 30 วินาที', () => { H.kept[k] = 1; ask({ a: 'more', secs: 30 }).catch(trouble); }) : '', ph === 'look' && v && !again() ? btn('ให้คุยกัน 1 นาที', talk) : '', ph !== 'play' ? btn('ถามห้อง', asking) : '', ph !== 'play' && H.P.size ? btn('สุ่มเรียกชื่อ', callOne) : '', parts.fb = el('button.txt.fb', { type: 'button', hidden: true, onclick: questions }), btn('เครื่องมือ', tools)), parts.ok = el('p.ok', { hidden: true })), id ? H.notes && H.notes.id === id && H.notes.ph === (ph === 'show') ? H.notes.e : (H.notes = { id, ph: ph === 'show', e: el('div.notes', {}, el('p.l', {}, `${at + 1}. ${said(any(id))}`), answer(id)) }).e : ''), main ? el('div.bar', {}, btn(main, next, '.go')) : ''];
 };
 /** (the notes under it stay the same piece of the page, so that a new vote does not throw the reader back to the top)
     on the phone: ask for six digits and wait until they have been typed on the big screen */
@@ -279,12 +295,13 @@ const B = {
     if (s.ph === 'lobby') for (let i = 0; i < 6; i++) wait(4000 + i * 2600 + Math.random() * 1500, () => B.tell(one(B.L), ['hop']));
     if (s.ph === 'play') B.L.forEach(p => { if (H.A[k] && H.A[k][p.p]) return; const t = Math.max(0, s.t0 - now()) + 4000 + Math.random() * 17000; wait(t, () => CR.roomCall({ a: 'send', r: H.r, p: p.p, t: p.t, k, x: Z.answer(pid, s.secs, p.s) }).catch(() => {})); wait(t + 1200 + Math.random() * 2500, () => { if (H.s.k === k && ['play', 'look'].includes(H.s.ph)) vote(p); }, false); });
     if (s.ph === 'look') B.L.forEach(p => { if (talking()) wait(2500 + Math.random() * 14000, () => vote(p, 1)); else if (!(H.V[k] || {})[p.p]) wait(400 + Math.random() * 3500, () => vote(p)); });
+    if (s.ph === 'end') B.L.forEach((p, i) => wait(2500 + Math.random() * 9000, () => B.tell(p, ['rate', 0, Math.random() < .6 ? 5 : 4], ['rate', 1, Math.random() < .75 ? 2 : 3], ...(i % 5 === 1 ? [['note', Z.told[i % Z.told.length]]] : []))));
     if (s.ph === 'show') { B.L.forEach(p => { if (Math.random() < .8) wait(1500 + Math.random() * 8000, () => B.tell(p, ['ok', k, Math.random() < .35 + p.s * .6 ? 1 : 0])); }); wait(3500, () => B.tell(B.L[k % B.L.length], ['ask', Z.asks[k % Z.asks.length]])); }
   },
 };
 
 /* ---------- what changes while a page stays ---------- */
-const pageId = () => { const s = H.s, q = x().ask; return H.sheet ? 'sheet' : q && s.ph !== 'play' ? `ask${q.n}${q.open ? 'o' : ''}` : s.ph + s.k + (again() ? talking() ? 't' : 'r' : ''); };
+const pageId = () => { const s = H.s, q = x().ask; return H.cmp ? 'cmp' : H.sheet ? 'sheet' : q && s.ph !== 'play' ? `ask${q.n}${q.open ? 'o' : ''}` : s.ph + s.k + (again() ? talking() ? 't' : 'r' : ''); };
 /** only when it says something else: in Safari a button whose text is written anew under the finger loses the click */
 const word = (e, t) => { if (e.textContent !== t) e.textContent = t; };
 const clock = () => {
@@ -306,21 +323,26 @@ const clock = () => {
 };
 const render = () => {
   lost(); if (!H || !H.s) return; const id = pageId(); if (shown === id) return; const fresh = parts.key !== id; if (fresh) { turned = performance.now(); if (parts.key && parts.key.replace(/[rto]$/, '') !== id.replace(/[rto]$/, '')) wide = {}; } shown = id; arts = []; const old = parts; parts = { key: id, t0: fresh ? 0 : old.t0 };
-  const t0 = parts.t0, kids = H.remote && !H.sheet ? remote() : (H.sheet ? PAGE.sheet : x().ask && H.s.ph !== 'play' ? PAGE.ask : talking() ? PAGE.talk : PAGE[H.s.ph])(); if (t0) parts.t0 = t0; page.replaceChildren(...kids.flat().filter(Boolean)); if (fresh && over.querySelector('.tools')) over.replaceChildren(); front(); if (fresh) B.act(id); if (!over.contains(document.activeElement) && document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+  const t0 = parts.t0, kids = H.remote && !H.sheet && !H.cmp ? remote() : (H.cmp ? PAGE.cmp : H.sheet ? PAGE.sheet : x().ask && H.s.ph !== 'play' ? PAGE.ask : talking() ? PAGE.talk : PAGE[H.s.ph])(); if (t0) parts.t0 = t0; page.replaceChildren(...kids.flat().filter(Boolean)); if (fresh && over.querySelector('.tools')) over.replaceChildren(); front(); if (fresh) B.act(id); if (!over.contains(document.activeElement) && document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
 };
 /** take a name off the board: that phone is asked for another one */
 const boot = (X0, y, e) => { const p = folk().map(q => [Math.hypot(q.x - X0, q.y - 16 - y), q]).sort((a, b) => a[0] - b[0])[0]; if (!p || p[0] > 26) return shut(); const b = box('out', el('b', {}, p[1].n), ' ', btn('เอาออก ให้ตั้งชื่อใหม่', async () => { b.remove(); try { await ask({ a: 'out', p: p[1].p }); H.P.delete(p[1].p); H.bot.delete(p[1].p); } catch (_) {} })); b.style.left = Math.min(innerWidth - 280, e.clientX) + 'px'; b.style.top = Math.min(innerHeight - 90, e.clientY) + 'px'; setTimeout(() => b.remove(), 6000); };
+/** a file that a spreadsheet opens. Nothing in it may start a formula there */
+const saveCsv = T.saveCsv = (name, rows) => { const q = v => `"${String(v === undefined || v === null ? '' : v).replace(/^([=+@\t\r-])(?!\d+(\.\d+)?$)/, "'$1").replace(/"/g, '""')}"`, a = el('a', { href: URL.createObjectURL(new Blob(['\ufeff' + rows.map(r => r.map(q).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' })), download: name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000); };
+const sids = () => real().map(p => p.sid).filter(Boolean);
 const csv = () => {
-  const L = table(H.s.k), q = v => `"${String(v).replace(/"/g, '""')}"`, head = ['อันดับ', 'ชื่อ', 'รวม', ...H.ids.flatMap(id => [said(any(id)) + ' คะแนน', 'วินาที', 'อย่างแรกที่ให้', 'ทายว่า', 'มั่นใจ'])];
-  const rows = L.map(r => [r.place, r.n, r.total, ...H.ids.flatMap((id, k) => { const m = marksOf(k)[r.p]; if (!m) return ['', '', '', '', '']; const v = m.vote ? [m.vote.n, CR.SURE[m.vote.c][0]] : ['', '']; return m.none ? [m.pts, '', '', ...v] : [m.pts, m.used, isDx(id) ? m.first ? CR.dxSet(CR.DX[id]).tx[m.first].n : '' : (m.steps[0].pick < 0 ? '' : [CR.CASE[id].steps[0].ok, ...CR.CASE[id].steps[0].no][m.steps[0].pick][1]), ...v]; })]);
-  const a = el('a', { href: URL.createObjectURL(new Blob(['\ufeff' + [head, ...rows].map(r => r.map(q).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' })), download: `coderama-${H.r}.csv` }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000);
+  const L = table(H.s.k), withId = L.some(r => (H.P.get(r.p) || {}).sid), gone = H.s.sid ? T.rollGone(sids()) : [], head = ['อันดับ', ...(withId ? ['รหัส'] : []), 'ชื่อ', 'รวม', ...H.ids.flatMap(id => [said(any(id)) + ' คะแนน', 'วินาที', 'อย่างแรกที่ให้', 'ทายว่า', 'มั่นใจ'])];
+  const rows = L.map(r => [r.place, ...(withId ? [(H.P.get(r.p) || {}).sid] : []), T.rollName((H.P.get(r.p) || {}).sid) || r.n, r.total, ...H.ids.flatMap((id, k) => { const m = marksOf(k)[r.p]; if (!m) return ['', '', '', '', '']; const v = m.vote ? [m.vote.n, CR.SURE[m.vote.c][0]] : ['', '']; return m.none ? [m.pts, '', '', ...v] : [m.pts, m.used, isDx(id) ? m.first ? CR.dxSet(CR.DX[id]).tx[m.first].n : '' : (m.steps[0].pick < 0 ? '' : [CR.CASE[id].steps[0].ok, ...CR.CASE[id].steps[0].no][m.steps[0].pick][1]), ...v]; })]);
+  saveCsv(`coderama-${H.r}.csv`, [head, ...rows, ...gone.map(([i, n]) => ['ไม่ได้เข้า', i, n])]);
 };
 addEventListener('keydown', e => { if (!H || e.repeat || e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return; if (e.key === 'Escape' && over.firstChild) return shut(); if ([' ', 'Enter', 'PageDown', 'ArrowRight'].includes(e.key)) { const a = document.activeElement; if (a.matches && a.matches('button') && !a.matches('.bar .go') && (e.key === ' ' || e.key === 'Enter')) return; e.preventDefault(); if (H.s && (H.s.ph !== 'end' || over.firstChild || H.sheet || x().ask)) next(); } else if (e.key === 'f' || e.key === 'F') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); } });
 addEventListener('resize', () => { if (H && H.s && H.s.ph === 'lobby' && !H.remote) { shown = ''; render(); } });
-Object.assign(T, { enter, pair }); window.TEACH = { get H() { return H; }, next, table, tally, poll, honours, go, put, talk, callOne, bots: B };
+Object.assign(T, { enter, pair, art, bedArt, shot, tell, btn, sound, full, fresh: () => { arts = []; }, moving: false }); window.TEACH = { get H() { return H; }, next, table, tally, poll, honours, go, put, talk, callOne, bots: B };
 
-(async () => {
+/** the page starts once all its files are there (teach.html) */
+T.begin = async () => {
   try { await Promise.all([document.fonts.load("14px 'Rama Pixel'", 'กA'), document.fonts.load("bold 14px 'Rama Pixel'", 'กA'), document.fonts.load("600 40px 'Chakra Petch'", 'กA')]); } catch (_) {}
-  T.fromLink(); T.browse(); requestAnimationFrame(frame); const r = store.get('teach.room'); if (r && location.hash === '#' + r.r) enter(r); document.body.classList.add('ready');
-})();
+  requestAnimationFrame(frame); const hw = /^#hw=([a-z0-9]{6})(?:\.([a-f0-9]{24}))?$/.exec(location.hash), inbox = /^#inbox=([a-f0-9]{24})$/.exec(location.hash); T.readers();
+  if (await T.fromLink() !== 'check') T.browse(); if (hw) T.home(hw[1], hw[2]); else if (inbox) T.inbox(inbox[1]); const r = store.get('teach.room'); if (r && location.hash === '#' + r.r) enter(r); document.body.classList.add('ready');
+};
 })();

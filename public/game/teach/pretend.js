@@ -9,14 +9,15 @@ CR.pretend = {
   /** what a phone would have sent for patient id */
   answer(id, secs, skill) {
     const c = CR.DX[id]; if (!c) { const S = []; CR.CASE[id].steps.forEach((s, i) => { if (rnd() > skill) S.push([i, 1 + Math.floor(rnd() * Math.min(2, s.no.length))]); S.push([i, 0]); }); return { S, u: Math.round(6 + rnd() * 25), d: 1 }; }
-    const set = CR.DXSET.find(s => s.id === c.set), need = Object.keys(c.tx).filter(k => !Array.isArray(c.tx[k])).sort((a, b) => (c.tx[a].n || (c.tx[a].sup ? .5 : 9)) - (c.tx[b].n || (c.tx[b].sup ? .5 : 9))), keys = c.key.map(k => k.split('>')[0]), bad = set.order.filter(k => !need.includes(k)), L = []; let t = 3;
+    const set = c.S || CR.DXSET.find(s => s.id === c.set), need = Object.keys(c.tx).filter(k => !Array.isArray(c.tx[k])).sort((a, b) => (c.tx[a].n || (c.tx[a].sup ? .5 : 9)) - (c.tx[b].n || (c.tx[b].sup ? .5 : 9))), keys = c.key.map(k => k.split('>')[0]), bad = set.order.filter(k => !need.includes(k)), L = []; let t = 3;
     const add = k => { if (!L.find(q => q[0] === k)) { t += 1.5 + rnd() * 5; L.push([k, Math.round(t)]); } };
     for (const k of EX) if (rnd() < .3 + skill * .55 || keys.includes(k) && rnd() < skill) add(k); for (const k of LAB) if (rnd() < (k === 'dtx' ? .8 : .25) || keys.includes(k) && rnd() < skill) add(k);
     if (rnd() > skill) add(pick(bad)); for (const k of need) { if (rnd() > skill + .15) add(pick(bad)); add(k); } if (rnd() > skill + .3) L.length = Math.max(2, Math.floor(L.length * .6)); return { L, u: Math.min(secs, Math.round(t)) };
   },
   /** [which one, how sure] among the names of the set. talked = after the discussion, when more of them are right. Whoever is wrong is mostly wrong the same way */
-  vote(id, skill, talked) { const c = CR.DX[id], D = c && CR.DXSET.find(s => s.id === c.set).dd; if (!D) return null; const right = D.findIndex(d => d.id === id), ok = rnd() < Math.min(.95, skill * .85 + (talked ? .3 : 0)), trap = (right * 7 + 3) % D.length, x = ok ? right : rnd() < .5 && trap !== right ? trap : Math.floor(rnd() * D.length); return [x, ok ? rnd() < skill ? 2 : 1 : rnd() < .25 ? 2 : Math.floor(rnd() * 2)]; },
+  vote(id, skill, talked) { const c = CR.DX[id], D = c && (c.S || CR.DXSET.find(s => s.id === c.set)).dd; if (!D) return null; const right = D.findIndex(d => d.id === id), ok = rnd() < Math.min(.95, skill * .85 + (talked ? .3 : 0)), trap = (right * 7 + 3) % D.length, x = ok ? right : rnd() < .5 && trap !== right ? trap : Math.floor(rnd() * D.length); return [x, ok ? rnd() < skill ? 2 : 1 : rnd() < .25 ? 2 : Math.floor(rnd() * 2)]; },
   asks: ['ถ้าคนไข้ท้องอยู่ ให้เหมือนกันไหม', 'ถ้า lab ยังไม่ออก ให้ก่อนได้เลยไหม', 'ให้แล้วไม่ดีขึ้น รอกี่นาทีถึงให้ซ้ำ', 'โรงพยาบาลชุมชนไม่มีตัวนี้ ใช้อะไรแทนได้', 'ต้อง admit ทุกคนไหม'],
+  told: ['สนุกกว่าฟังบรรยาย', 'อยากได้เวลาเพิ่มอีกนิด', 'ชอบตอนคุยกันแล้วโหวตใหม่'],
   words: ['ดูม่านตา', 'ดูม่านตา', 'DTX ก่อน', 'DTX ก่อน', 'DTX ก่อน', 'ถามประวัติ', 'ถามประวัติ', 'ABC', 'ดมกลิ่นปาก', 'EKG', 'ตรวจก่อนรักษา', 'ลำดับสำคัญ'],
 };
 })();

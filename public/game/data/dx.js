@@ -28,6 +28,10 @@ const BY = {
   crew: { n: 'เพื่อนร่วมงาน', bg: '#ffc27c', l: look('3 short black', 'jacket #ff9a3d', 'pants #4b4a63', '#2b2b40', { hat: 'helmet', hatc: '#ffcf4a' }) }, self: { n: 'คนไข้' },
 };
 
+CR.DXBY = BY;
+/** how an ill person looks, for patients that a teacher wrote (js/own.js): [name, st] */
+CR.DXST = { out: ['หลับ ปลุกไม่ตื่น', { face: OUT, tint: 'pale', q: .4 }], sick: ['เพลีย เวียนหัว', { face: SICK, sweat: 1 }], pant: ['หอบ', { face: PANT, rr: 32, sweat: 1 }], blue: ['เขียว หายใจไม่พอ', { face: { eyes: 'half', mouth: 'gasp' }, tint: 'blue', q: .6 }], hurt: ['ปวดมาก', { face: HURT, sweat: 1 }], fit: ['ชักอยู่', { face: FIT, shake: 1.1, tint: 'blue', q: .25 }], pale: ['ซีด ช็อก', { face: { eyes: 'half', mouth: 'gasp' }, tint: 'pale', q: .8, sweat: 1 }], hot: ['ไข้ ตัวแดง', { face: { eyes: 'half', mouth: 'wavy' }, tint: 'red', q: .45, sweat: 1 }], ok: ['ดูปกติ', { face: { eyes: 'open', mouth: 'flat' } }] };
+
 const pool = L => Object.fromEntries(L.map(([k, n, tool, c, say, mon, full]) => [k, { k, n, tool, c, say, mon, full: full || n }]));
 const set = (id, n, sub, by, tx) => { SET.push({ id, n, sub, by, tx: pool(tx), order: tx.map(q => q[0]), ids: [] }); };
 const add = (s, id, o) => { const S = SET.find(q => q.id === s); S.ids.push(id); D[id] = Object.assign({ id, set: s, at: 'resus', who: 'ann', kg: 60 }, o, { by: BY[o.by] || o.by }); };
@@ -192,7 +196,7 @@ add('poison', 't_para', {
   look: look('0 bob brown F', 'polo #ffffff stripe #7fb7e8', 'pants #33406f', '#2b2b40'), vit: { hr: 104, spo2: 99, bp: '110/70', rr: 18, t: 37.1 }, st: { tint: 'pale', q: .5, face: SICK },
   dx: 'Paracetamol overdose (กินเกินขนาดซ้ำหลายวัน)', th: 'ตับอักเสบจากพาราเซตามอล กินเกินโดยไม่ตั้งใจ',
   ex: { ask: ['กินพารา', 'ปวดฟัน กินพาราทุก 3 ชั่วโมงมา 4 วัน ยาแก้หวัดสูตรผสมด้วยค่ะ'], eyes: ['3 mm', 'pupil 3 mm เท่ากัน ตาขาวยังไม่เหลือง', { p: [3, 3] }], mouth: ['ฟันผุ', 'ฟันกรามล่างผุ เหงือกบวม', { tooth: 1 }], belly: ['เจ็บ RUQ', 'กดเจ็บชายโครงขวา ไม่มี guarding', { tender: 'ruq' }], limb: ['แรงดี', 'แรงดี ไม่มี asterixis', {}] },
-  lab: { dtx: 92, ekg: { t: 'rate 104', r: 'sinus tachycardia' }, lab: { v: { AST: '2,140', ALT: '2,380', HCO3: '21' }, x: [['INR', '1.7'], ['Paracetamol', '24 mcg/mL']], r: 'ตับอักเสบหนัก และยังมียาเหลือในเลือด' }, us: { t: 'ตับปกติ ไม่มีนิ่วในถุงน้ำดี', p: 'ok' } },
+  lab: { dtx: 92, ekg: { t: 'rate 104', r: 'sinus tachycardia' }, lab: { v: { AST: '2,140', ALT: '2,380', HCO3: '21' }, x: [['INR', '1.7'], ['Paracetamol', '24 mcg/mL']], r: 'ตับอักเสบหนัก และยังมียาเหลือในเลือด' }, us: { t: 'ตับปกติ ไม่มีนิ่วในถุงน้ำดี', p: 'liver' } },
   key: ['ask', 'lab'],
   tx: { nac: { n: 1, do: 'อย่างน้อย 300 mg/kg IV ใน 20-24 ชั่วโมงแรก', say: 'เริ่ม drip แล้วค่ะ อาเจียนน้อยลง', st: { tint: '', q: 0, face: { eyes: 'half', mouth: 'flat' } } }, char: ['u', 'กินมา 4 วันแล้วค่ะ ไม่มียาค้างในท้องให้จับ'], hd: ['u', 'nephro ว่ายังไม่ถึงเกณฑ์ค่ะ มี NAC ก็ให้ NAC'], etoh: ['h', 'ตับแย่อยู่แล้วค่ะ! ยิ่งซึม', { rr: -4 }] },
   bye: 'จบเรื่องนี้หนูไปหาหมอฟันแน่นอนค่ะ', after: 'NAC ต่อจนระดับยาต่ำกว่า 10, INR ต่ำกว่า 2 และ AST/ALT ลงชัด INR แย่ลงให้คุยศูนย์ปลูกถ่ายตับ',
@@ -459,11 +463,11 @@ add('weak', 'w_hyk', {
   ex: { ask: ['ขาดฟอกไต', 'ขาดฟอกไตไป 2 รอบ เมื่อวานกินทุเรียนครึ่งลูกครับ'], heart: ['ช้ามาก', 'HR 42 เสียงหัวใจห่างๆ JVP โป่งเล็กน้อย', { jvp: 1 }], lung: ['crep ล่าง', 'crepitation ชายปอดสองข้าง', { s: 'base' }], skin: ['ซีด บวม', 'ผิวซีดเหลือง บวมกดบุ๋ม', { edema: 1 }], limb: ['เส้นฟอก', 'ขา grade 3 แขนซ้ายมีเส้นฟอกไต คลำ thrill ได้', { fist: 1 }] },
   lab: { dtx: 128, ekg: { t: 'rate 42', r: 'T สูงแหลม QRS กว้าง ไม่เห็น P', hyper: 1 }, lab: { v: { K: '8.1', HCO3: '12', BUN: '142', Cr: '14.6', pH: '7.18', Hb: '8.9' }, r: 'K 8.1 กับเลือดเป็นกรดจากไตวาย' } },
   key: ['ekg', 'ask'],
-  tx: { ca: { n: 1, do: '10% calcium gluconate 30 mL IV ใน 5-10 นาที ดู EKG ไปด้วย', say: 'QRS แคบลงแล้วค่ะ HR 66', mon: { hr: 66, ecg: 'nsr', o: { t: .35 } }, st: { q: .2 } }, ins: { n: 2, do: 'Insulin 10 unit กับ glucose 25 g เจาะ DTX ทุก 30 นาที', say: 'K 6.9 แล้วค่ะ' }, hd: { n: 3, do: 'เอา K ออกจากตัวจริงๆ', say: 'nephro ว่า "ต่อเครื่องเลย" ค่ะ', st: { tint: '', q: 0, face: { eyes: 'half', mouth: 'smile' } } },
+  tx: { ca: { n: 1, do: '10% calcium gluconate 30 mL IV ใน 10 นาที ดู EKG ไปด้วย', say: 'QRS แคบลงแล้วค่ะ HR 66', mon: { hr: 66, ecg: 'nsr', o: { t: .35 } }, st: { q: .2 } }, ins: { n: 2, do: 'Insulin 10 unit กับ glucose 25 g เจาะ DTX ทุก 30 นาที', say: 'K 6.9 แล้วค่ะ' }, hd: { n: 3, do: 'เอา K ออกจากตัวจริงๆ', say: 'nephro ว่า "ต่อเครื่องเลย" ค่ะ', st: { tint: '', q: 0, face: { eyes: 'half', mouth: 'smile' } } },
     kcl: ['h', 'EKG กลายเป็นลูกคลื่นแล้วค่ะ!!', { hr: -10 }], prop: ['h', 'HR เหลือ 26 ค่ะ!!', { hr: -16 }], tube: ['u', 'แรงหายใจยังพอค่ะ ระวัง K ขึ้นตอนใส่ท่อด้วย'] },
   bye: 'ทุเรียนอีกครึ่งลูก ยกให้หมอเลย', after: 'ฟอกจน K ปกติ ทบทวนอาหารและยา หาเหตุที่ขาดนัด เช่น ค่ารถหรือไม่มีคนมาส่ง',
   tip: 'โรคไต อ่อนแรง HR ช้า: ทำ EKG แล้วให้ calcium ก่อนผล lab', more: 'Calcium ไม่ลด K แต่ป้องกันหัวใจได้ราว 30-60 นาที EKG ไม่ดีขึ้นให้ซ้ำ. Insulin และ salbutamol แค่ย้าย K เข้าเซลล์. Hypokalemia กับ hyperkalemia อ่อนแรงเหมือนกัน EKG แยกได้ในนาทีเดียว',
-  ref: [['UK Kidney Association: Hyperkalaemia 2023', 'https://ukkidney.org']] });
+  ref: [['UK Kidney Association: Hyperkalaemia 2023', 'https://www.renal.org/sites/renal.org/files/FINAL%20VERSION%20-%20UKKA%20CLINICAL%20PRACTICE%20GUIDELINE%20-%20MANAGEMENT%20OF%20HYPERKALAEMIA%20IN%20ADULTS%20-%20191223.pdf']] });
 
 /* What a class can vote for after a round: the five of the set, and five that look like them but are none of them. 'id name' or '- name', with ~ where a long word may part. In the order of
    the alphabet, so the place on the list tells nothing. The place is what a phone sends, so new ones go in only between two terms */
