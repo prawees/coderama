@@ -76,6 +76,11 @@ the phone and typed on the wall, so a class that reads them gains nothing: only 
 of it, the scores as a CSV, and three homeworks that can follow: the two patients that went worst, new patients with the same complaint, the whole set for whoever was not there.
 Classes that were taught stay listed in that browser (`past.js`, numbers only), and from two classes and 20 students on a patient says how other classes did (`pop()` in `room.php`).
 
+**Without a net in the middle of a class** a red line says so, and after a few seconds offers สอนต่อแบบจอเดียว: the same patients from where the class was, on this one screen. The room waits, the first page leads back into it.
+
+**A network that blocks coderama.online.** Some hospitals block addresses that are only weeks old. `coderama.prawees.com/teach` is the same page and the same rooms; the code on the wall then names that address, and phones
+that can reach the new one are sent on to it (`public/moved.html`). The how-to on the page says so.
+
 The teacher's page may be closed or reloaded in the middle: it builds everything again from the room's log. The key of the room is in that browser only.
 
 ### Why it works like this
@@ -98,6 +103,8 @@ side. It works on a tablet and on a phone held sideways, and it never asks the s
 การบ้าน in the side panel (`teach/home.js`, students `js/hw.js`, server `hnew hget hsend hlog hset`). A link `/?hw=k3m9x2`, open for 3 to 30 days. Students play when they like and as often as they
 like; the teacher sees who has done it, the first try and the best, and where most went wrong. With student numbers the page says who of the class has not done it yet.
 
+- Whoever has never worked out a patient on that phone is offered the practice patient first (`fresh()` in `hw.js`). He is not counted. Otherwise the first try would measure who knows the buttons, and a
+  class would look better afterwards than it was.
 - **Before and after** (`half`, `cut`, `CR.hwPart`): the set is cut in two halves of equal length, by the last digit of the student number one gets this half before the class and the other half after it.
   So nobody meets the same patient twice, and the page compares everybody with themselves: mean difference with its 95 percent interval (paired t), and a file without names or numbers.
 - **Each patient as a question** (`items` in `home.js`): share that saved it, and how well it separates those who did well on the rest from those who did not. Only with three patients or more and from 15 students who did all of them on.
@@ -106,6 +113,7 @@ like; the teacher sees who has done it, the first try and the best, and where mo
 
 ## What a teacher can add
 
+- **Sets that are kept**: เก็บชุดนี้ in the side panel, with a name, in this browser (`teach.sets`). They stand first among the ready-made ones.
 - **A note** under an answer, for the own hospital ("here we start atropine at 2.4 mg"). It is shown on the wall and on the phones of that room or homework.
 - **Own pictures** (`teach/pics.js`): a real EKG or film, shown on the wall once the answer is out and in the one-screen mode. They are kept in the browser (IndexedDB), drawn anew so that nothing a camera wrote
   into the file is left, and never sent anywhere. That is on purpose: most of them are of real patients.
@@ -153,7 +161,8 @@ folder that a deploy replaces. The comment at the top of `room.php` lists the fi
   `js/room.js` and `hear()` in `room.php`, so a class that votes knocks no more often than one that waits.
   It is base64, so that no filter in front of the server stumbles over a word in a question, and a message that is refused all the same is left out of every other
   question and dropped after eight tries: one odd word must not cut a phone off from its class.
-- For the same reason the packed site has one script and one stylesheet per page (`scripts/stamp-game.mjs`): a phone asks for 6 things, not 31.
+- For the same reason the packed site has one script and one stylesheet per page (`scripts/stamp-game.mjs`): a phone asks for 6 things, not 31. Both lie there a second time as `.br`, packed when the site is built, and
+  `.htaccess` hands those out: 270 KB for a phone that joins, where the host's own compression made 550.
 - When it happens anyway the phone says เน็ตนี้แน่น ปิด Wi-Fi ใช้เน็ตมือถือ and waits longer and longer between questions. The answer is not lost.
 - `end` and `t0` are on the server's clock and every answer says what time it is there, so a phone with a wrong clock still stops with
   the others.
