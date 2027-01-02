@@ -47,6 +47,7 @@ button:disabled { color: var(--dim); cursor: default; }
 @media (hover: hover) { .how summary:hover { color: var(--red); } }
 .how .steps { margin-top: 6px; }
 .how .steps span { color: var(--dim); }
+.also { list-style: none; margin: 20px 0 0; max-width: 68ch; } .also li { display: grid; grid-template-columns: 15em minmax(0, 1fr); gap: 0 20px; padding: 6px 0; } .also b { font-weight: 600; } .also span { color: var(--dim); }
 .list { padding: 24px 48px 96px var(--edge); min-width: 0; }
 .find { display: flex; border-bottom: 2px solid #000; }
 .find input { flex: 1; min-width: 0; font-size: var(--m); padding: 6px 0; outline: none; }
@@ -519,6 +520,7 @@ button.thumb:hover canvas { outline: 2px solid var(--red); }
   .row .what { margin-top: 0; }
   .grid th, .grid td { min-width: 7.5em; }
   .desk2 .grid { font-size: var(--s); }
+  .also li { grid-template-columns: 1fr; }
   .mkcols { grid-template-columns: minmax(0, 1fr); gap: 40px 0; } .row3, .dds, .pairs { grid-template-columns: 1fr; } .row5 { grid-template-columns: repeat(3, 1fr); } .pt2 { grid-template-columns: 1fr; } .mkside { position: static; } .ex, .ex.doc { grid-template-columns: 1fr; gap: 10px 0; } .hd { flex-wrap: wrap; gap: 6px 14px; } .tx .hd select { flex: 1 1 100%; } .pair { grid-template-columns: 1fr; }
   .paper article, .hwp { padding-left: var(--edge); padding-right: var(--edge); }
   .paper .cols { grid-template-columns: 1fr; }
