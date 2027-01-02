@@ -34,21 +34,19 @@ button:disabled { color: var(--dim); cursor: default; }
 
 /* ---------- choosing patients ---------- */
 #app { display: grid; grid-template-columns: minmax(0, 1fr) 372px; align-items: start; }
-.back { grid-column: 1 / -1; margin: 20px var(--edge) 0; background: #000; color: #fff; padding: 12px 20px; display: flex; flex-wrap: wrap; gap: 4px 24px; align-items: center; }
+.back { grid-column: 1; margin: 20px 32px 0 var(--edge); background: #000; color: #fff; padding: 12px 20px; display: flex; flex-wrap: wrap; gap: 4px 24px; align-items: center; }
 .back .txt { color: #fff; }
 .back.hws { background: #fff; color: #000; border: 1px solid #000; padding: 8px 20px; } .back.hws .txt { color: #000; } .back.hws span { color: var(--dim); } .back.hws .last { margin-left: auto; }
 .side .kept { margin: -8px 0 12px; line-height: 1.35; }
-.intro { grid-column: 1 / -1; padding: 28px 32px 30px calc(var(--edge) - 10px); display: grid; grid-template-columns: 94px minmax(0, 1fr) 308px; align-items: end; border-bottom: 1px solid var(--line); }
+.intro { grid-column: 1; padding: 28px 32px 30px calc(var(--edge) - 10px); display: grid; grid-template-columns: 94px minmax(0, 1fr); align-items: end; border-bottom: 1px solid var(--line); }
 .intro > a { align-self: start; }
 .intro > a canvas { width: 74px !important; height: auto !important; image-rendering: auto; margin: 5px 0 0 5px; }
 .intro p { margin-top: 8px; }
-.intro .rule { margin: 0; }
 .how { margin-top: 6px; }
 .how summary { cursor: pointer; text-decoration: underline; text-underline-offset: 4px; padding: 6px 0; width: max-content; }
 @media (hover: hover) { .how summary:hover { color: var(--red); } }
 .how .steps { margin-top: 6px; }
 .how .steps span { color: var(--dim); }
-.intro .rule a { display: block; margin-bottom: 14px; }
 .list { padding: 24px 48px 96px var(--edge); min-width: 0; }
 .find { display: flex; border-bottom: 2px solid #000; }
 .find input { flex: 1; min-width: 0; font-size: var(--m); padding: 6px 0; outline: none; }
@@ -123,7 +121,8 @@ button:disabled { color: var(--dim); cursor: default; }
 .asks dd { padding-bottom: 10px; color: var(--dim); }
 
 /* the room being put together */
-.side { position: sticky; top: 0; height: 100vh; height: 100dvh; border-left: 1px solid var(--line); padding: 24px 32px 16px; overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
+/* beside everything from the very top, so that what was chosen and the big button fit on a laptop from the start */
+.side { grid-column: 2; grid-row: 1 / span 9; position: sticky; top: 0; height: 100vh; height: 100dvh; border-left: 1px solid var(--line); padding: 24px 32px 16px; overflow: hidden auto; display: flex; flex-direction: column; min-width: 0; }
 .side ol { list-style: none; margin: 10px 0 8px; min-height: 84px; overflow-y: auto; flex: 0 1 auto; border-top: 1px solid #000; }
 .side li { display: grid; grid-template-columns: 22px 36px 1fr auto; gap: 10px; align-items: center; border-bottom: 1px solid var(--line); line-height: 1.35; min-height: 41px; }
 .side li .grab { font-weight: 600; align-self: stretch; cursor: grab; touch-action: none; } .side li.held { background: var(--line); } .side li.held .grab { cursor: grabbing; }
@@ -485,8 +484,6 @@ button.thumb:hover canvas { outline: 2px solid var(--red); }
 
 @media (max-width: 1080px) {
   #app { grid-template-columns: minmax(0, 1fr) 316px; }
-  .intro { grid-template-columns: 94px minmax(0, 1fr); }
-  .intro .rule { grid-column: 2; margin-top: 10px; }
   .side { padding: 24px; }
   .list { padding-right: 32px; }
   .row { grid-template-columns: 64px minmax(0, 1fr) 52px; }
