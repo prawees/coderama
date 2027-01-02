@@ -17,7 +17,7 @@
 
    Times are milliseconds on this server's clock. Every answer carries now, so a phone with a wrong clock still starts and stops with the others. */
 
-const DAY = 86400, MAX_PLAYERS = 300, MAX_LOG = 6000000;
+const DAY = 86400, KEEP_HW = 60 * DAY, MAX_PLAYERS = 300, MAX_LOG = 6000000;
 header('Content-Type: application/json; charset=utf-8'); header('Cache-Control: no-store'); header('X-Robots-Tag: noindex');
 
 function now() { return (int) floor(microtime(true) * 1000); }
@@ -57,6 +57,22 @@ function extra($N, $ids) { $o = []; foreach (is_array($N) ? $N : [] as $k => $t)
 function ids($L) { return array_values(array_filter(array_map('id', is_array($L) ? $L : []), fn($i) => $i && (!str_starts_with($i, 'u_') || is_file(root() . "/own/$i.json")))); }
 /** the teachers' own patients among them, packed so that nobody reads the answer over somebody's shoulder */
 function own($ids) { $o = []; foreach (array_unique($ids) as $i) if (str_starts_with($i, 'u_') && ($q = get(root() . "/own/$i.json"))) { $o[] = $q['c'] + ['id' => $i]; @touch(root() . "/own/$i.json"); } return $o ? rtrim(strtr(base64_encode(json_encode($o, JSON_UNESCAPED_UNICODE)), '+/', '-_'), '=') : null; }
+/** what other classes made of a patient: [classes, students, points on average, percent of diagnoses right], once two classes and 20 students have met it. Counted again only
+    when a class has ended since */
+function pop() {
+  $f = root() . '/stats.jsonl'; $c = root() . '/pop.json'; if (!is_file($f)) return []; if (is_file($c) && filemtime($c) > filemtime($f)) return get($c) ?: []; $C = []; $o = [];
+  foreach (@file($f) ?: [] as $l) if ($q = json_decode($l, true)) foreach ($q['c'] ?? [] as $p) { $w = $C[$p['id']] ?? [0, 0, 0, 0]; $C[$p['id']] = [$w[0] + 1, $w[1] + $p['n'], $w[2] + $p['n'] * $p['avg'], $w[3] + $p['n'] * ($p['dx'] ?? 0)]; }
+  foreach ($C as $i => $w) if ($w[0] >= 2 && $w[1] >= 20) $o[$i] = [$w[0], $w[1], (int) round($w[2] / $w[1]), (int) round($w[3] / $w[1])]; put($c, $o ?: new stdClass); return $o;
+}
+/** Throws away what has had its time: rooms after a day, homework 60 days after it was due, a teacher's patient that nobody has used for 400 days, the small files of often() and
+    pair. Whoever opens /teach, a room or a homework sets it off, once an hour at most. What the page /privacy promises is kept here */
+function sweep() {
+  $R = root(); if (@filemtime("$R/swept") > time() - 3600) return; @touch("$R/swept"); $left = 200;
+  foreach (@scandir("$R/r") ?: [] as $f) if ($f[0] !== '.' && $left && (int) (@filemtime("$R/r/$f/room.json") ?: @filemtime("$R/r/$f")) < time() - DAY) { wipe("$R/r/$f"); $left--; }
+  foreach (array_merge(glob("$R/ip/*") ?: [], glob("$R/pair/*") ?: []) as $f) if (filemtime($f) < time() - 7200) @unlink($f);
+  foreach (glob("$R/hw/*/set.json") ?: [] as $f) if (($o = get($f)) && $o['due'] / 1000 < time() - KEEP_HW) wipe(dirname($f));
+  foreach (glob("$R/own/*.json") ?: [] as $f) if (filemtime($f) < time() - 400 * DAY) @unlink($f);
+}
 /** whoever reads the corrections: the key is in notes.key on the host */
 function mine($q) { $k = root() . '/notes.key'; if (!is_file($k)) put($k, bin2hex(random_bytes(12))); if (!hash_equals(trim(file_get_contents($k)), (string) ($q['key'] ?? ''))) no('key', 403); }
 
@@ -80,13 +96,12 @@ function hear($d, $pub, $p, $L) {
 
 $in = []; if ($_SERVER['REQUEST_METHOD'] === 'POST') { $raw = file_get_contents('php://input', false, null, 0, 65537); if (strlen($raw) > 65536) no('big', 413); $in = json_decode($raw, true); if (!is_array($in)) no('json'); }
 $q = $in + $_GET; $do = $q['a'] ?? ''; $post = $_SERVER['REQUEST_METHOD'] === 'POST';
+if (in_array($do, ['new', 'seen', 'hnew', 'hget', 'hlog'], true)) sweep();
 
 /* ---------- without a room ---------- */
 if ($do === 'new' && $post) {
   $ids = ids($in['ids'] ?? null); if (!$ids || count($ids) > 20) no('ids'); if (often('new', 60)) no('often', 429);
-  $R = root() . '/r'; $left = 40; foreach (scandir($R) as $f) if ($f[0] !== '.' && $left && @filemtime("$R/$f/room.json") < time() - DAY) { wipe("$R/$f"); $left--; }
-  foreach (array_merge(glob(root() . '/ip/*') ?: [], glob(root() . '/pair/*') ?: []) as $f) if (filemtime($f) < time() - 7200) @unlink($f);
-  for ($i = 0; $i < 60; $i++) { $r = (string) random_int(1000, 9999); if (@mkdir("$R/$r", 0700)) break; $r = ''; } if (!$r) no('full', 503);
+  $R = root() . '/r'; for ($i = 0; $i < 60; $i++) { $r = (string) random_int(1000, 9999); if (@mkdir("$R/$r", 0700)) break; $r = ''; } if (!$r) no('full', 503);
   $key = bin2hex(random_bytes(12)); $secs = max(30, min(600, (int) ($in['secs'] ?? 90))); $d = "$R/$r"; touch("$d/log.jsonl"); touch("$d/joined"); put("$d/rank.json", '{}');
   put("$d/pub.json", ['v' => 1, 'ph' => 'lobby', 'k' => 0, 'n' => count($ids), 'secs' => $secs, 'out' => []] + (empty($in['sid']) ? [] : ['sid' => 1]));
   put("$d/room.json", ['key' => hash('sha256', $key), 'secret' => bin2hex(random_bytes(16)), 'ids' => $ids, 'secs' => $secs, 'notes' => extra($in['notes'] ?? null, $ids), 'made' => time()]); say(['r' => $r, 'key' => $key, 'now' => now()]);
@@ -95,7 +110,7 @@ if ($do === 'note' && $post) {   // a correction, or ok = somebody has read this
   $t = trim(preg_replace('/[^\P{C}\n]/u', '', (string) ($in['t'] ?? '')) ?? ''); $ok = !empty($in['ok']); if ($t === '' && !$ok || !id($in['id'] ?? '')) no('empty'); if (often('note', 120)) no('often', 429); if (size(root() . '/notes.jsonl') > 3000000) no('full', 503);
   add(root() . '/notes.jsonl', json_encode(['d' => gmdate('c'), 'id' => $in['id'], 'by' => words($in['by'] ?? '', 80), 't' => implode('', array_slice(preg_split('//u', $t, -1, PREG_SPLIT_NO_EMPTY), 0, 2000))] + ($ok ? ['ok' => 1, 'show' => empty($in['show']) ? 0 : 1] : []) + ['h' => substr(preg_replace('/[^0-9a-z]/', '', (string) ($in['h'] ?? '')), 0, 12)], JSON_UNESCAPED_UNICODE) . "\n"); say(['ok' => 1]);
 }
-if ($do === 'seen') { header('Cache-Control: public, max-age=300'); say(['seen' => (object) (get(root() . '/seen.json') ?: [])]); }
+if ($do === 'seen') { header('Cache-Control: public, max-age=300'); say(['seen' => (object) (get(root() . '/seen.json') ?: []), 'pop' => (object) pop()]); }
 /* the author's own page (/teach#inbox=key). The older address with a=notes leads there */
 if ($do === 'notes') { mine($q); if (str_contains($_SERVER['HTTP_ACCEPT'] ?? '', 'text/html')) { header('Location: /teach#inbox=' . $q['key'], true, 302); exit; } header('Content-Type: text/plain; charset=utf-8'); foreach (@file(root() . '/notes.jsonl') ?: [] as $l) { $o = json_decode($l, true); echo substr($o['d'], 0, 16), 'Z  ', $o['id'], $o['by'] ? '  ' . $o['by'] : '', "\n", empty($o['ok']) ? '' : "(OK)\n", $o['t'], "\n\n"; } exit; }
 if ($do === 'inbox') {
@@ -126,17 +141,17 @@ function patient($c) {
 if ($do === 'keep' && $post) {   // write one, or change it: whoever made it has its key
   $c = patient($in['c'] ?? null); if (!$c) no('what'); $O = root() . '/own'; @mkdir($O, 0700); $i = id($in['id'] ?? ''); $old = $i ? get("$O/$i.json") : null;
   if ($old && hash_equals($old['key'], hash('sha256', (string) ($in['key'] ?? '')))) { $old['c'] = $c; $old['at'] = time(); put("$O/$i.json", $old); say(['id' => $i, 'key' => $in['key'], 'c' => $c]); }
-  if (often('keep', 40)) no('often', 429); $L = glob("$O/*.json") ?: []; foreach ($L as $f) if (filemtime($f) < time() - 400 * DAY) @unlink($f); if (count($L) > 4000) no('full', 503); do $i = 'u_' . substr(bin2hex(random_bytes(4)), 0, 8); while (is_file("$O/$i.json")); $k = bin2hex(random_bytes(12)); put("$O/$i.json", ['key' => hash('sha256', $k), 'c' => $c, 'made' => time(), 'at' => time()]); say(['id' => $i, 'key' => $k, 'c' => $c]);
+  if (often('keep', 40)) no('often', 429); $L = glob("$O/*.json") ?: []; if (count($L) > 4000) no('full', 503); do $i = 'u_' . substr(bin2hex(random_bytes(4)), 0, 8); while (is_file("$O/$i.json")); $k = bin2hex(random_bytes(12)); put("$O/$i.json", ['key' => hash('sha256', $k), 'c' => $c, 'made' => time(), 'at' => time()]); say(['id' => $i, 'key' => $k, 'c' => $c]);
 }
 if ($do === 'case') { $w = own(ids(explode(',', (string) ($q['ids'] ?? '')))); if (!$w) no('ids', 404); say(['own' => $w]); }
 if ($do === 'drop' && $post) { $i = id($in['id'] ?? ''); $o = $i && str_starts_with($i, 'u_') ? get(root() . "/own/$i.json") : null; if (!$o || !hash_equals($o['key'], hash('sha256', (string) ($in['key'] ?? '')))) no('key', 403); @unlink(root() . "/own/$i.json"); say(['ok' => 1]); }
 
 /* ---------- a set to do at home ---------- */
-const KEEP_HW = 60 * DAY;
 if ($do === 'hnew' && $post) {
-  $ids = ids($in['ids'] ?? null); if (!$ids || count($ids) > 20) no('ids'); if (often('hnew', 40)) no('often', 429); $R = root() . '/hw'; @mkdir($R, 0700); foreach (glob("$R/*/set.json") ?: [] as $f) if (($o = get($f)) && $o['due'] / 1000 < time() - KEEP_HW) wipe(dirname($f));
+  $ids = ids($in['ids'] ?? null); if (!$ids || count($ids) > 20) no('ids'); if (often('hnew', 40)) no('often', 429); $R = root() . '/hw'; @mkdir($R, 0700);
   $abc = 'abcdefghjkmnpqrstuvwxyz23456789'; do { $h = ''; for ($i = 0; $i < 6; $i++) $h .= $abc[random_int(0, strlen($abc) - 1)]; } while (!@mkdir("$R/$h", 0700)); $key = bin2hex(random_bytes(12)); $d = "$R/$h"; touch("$d/log.jsonl"); touch("$d/joined");
-  put("$d/set.json", ['key' => hash('sha256', $key), 't' => words($in['t'] ?? '', 60), 'by' => words($in['by'] ?? '', 60), 'ids' => $ids, 'secs' => max(0, min(600, (int) ($in['secs'] ?? 0))), 'due' => now() + max(1, min(60, (int) ($in['days'] ?? 7))) * DAY * 1000, 'sid' => empty($in['sid']) ? 0 : 1, 'notes' => extra($in['notes'] ?? null, $ids), 'made' => now()]); say(['h' => $h, 'key' => $key, 'now' => now()]);
+  $half = (int) ($in['half'] ?? 0); $cut = (int) ($in['cut'] ?? 0); $pair = in_array($half, [1, 2], true) && $cut > 0 && $cut < count($ids) ? ['half' => $half, 'cut' => $cut] : [];   // before (1) and after (2) a class: who gets which part is in js/hw.js
+  put("$d/set.json", $pair + ['key' => hash('sha256', $key), 't' => words($in['t'] ?? '', 60), 'by' => words($in['by'] ?? '', 60), 'ids' => $ids, 'secs' => max(0, min(600, (int) ($in['secs'] ?? 0))), 'due' => now() + max(1, min(60, (int) ($in['days'] ?? 7))) * DAY * 1000, 'sid' => empty($in['sid']) && !$pair ? 0 : 1, 'notes' => extra($in['notes'] ?? null, $ids), 'made' => now()]); say(['h' => $h, 'key' => $key, 'now' => now()]);
 }
 if (in_array($do, ['hget', 'hsend', 'hlog', 'hset'], true)) {
   $h = (string) ($q['h'] ?? ''); $d = root() . "/hw/$h"; $set = preg_match('/^[a-z0-9]{6}$/', $h) ? get("$d/set.json") : null; if (!$set) no('room', 404); $seen = $set; unset($seen['key']);
@@ -160,7 +175,7 @@ if ($do === 'pair' && $post) {
 }
 
 /* ---------- in a room ---------- */
-$r = (string) ($q['r'] ?? ''); if (!preg_match('/^[0-9]{4}$/', $r)) no('room', 404); $d = root() . "/r/$r"; $pub = get("$d/pub.json"); if (!$pub) no('room', 404);
+$r = (string) ($q['r'] ?? ''); if (!preg_match('/^[0-9]{4}$/', $r)) no('room', 404); $d = root() . "/r/$r"; $pub = get("$d/pub.json"); if (!$pub) no('room', 404); if ((int) @filemtime("$d/room.json") < time() - DAY) { wipe($d); no('room', 404); }
 
 /* a phone asks this all the time, so it touches as little as it can: one small file, two sizes */
 if ($do === 'poll') {

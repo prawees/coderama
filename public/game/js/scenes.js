@@ -170,14 +170,14 @@ CR.scenes.book = arg => {
 };
 /* ---------- who made this, where it comes from, and what it is not ---------- */
 CR.scenes.about = () => {
-  const T = [['b', 'เกมจาก Rama G7 Club'], ['', 'พัฒนาโดย Prawees'], ['', 'ไอเดียโดย Porames'], ['gap'], ['b', 'ลำดับการรักษาอิงจาก'], ['s', 'AHA 2025, ATLS 11, WHO 2025, SSC 2026, ACC/AHA, ESC, ADA, GINA, WAO, AES, EAU, ACOG'], ['s', 'ศูนย์พิษวิทยารามาฯ และกรมควบคุมโรค'], ['s', 'แหล่งของแต่ละเคสอยู่ในสมุดคนไข้'], ['gap'], ['b', 'ทำขึ้นเพื่อการเรียนรู้'], ['s', 'เวลาในเกมเร็วกว่าของจริงมาก ขนาดยาเป็นของผู้ใหญ่ ใช้แทนการตัดสินใจของแพทย์ไม่ได้ คนไข้ทุกคนเป็นตัวละครสมมติ'], ['gap'], ['g', 'เหตุฉุกเฉินจริง โทร 1669'], ['', 'โดนสารพิษ โทร 1367']]; CR.A.music('story', 2);
+  const T = [['b', 'เกมจาก Rama G7 Club'], ['', 'พัฒนาโดย Prawees'], ['', 'ไอเดียโดย Porames'], ['gap'], ['b', 'ลำดับการรักษาอิงจาก'], ['s', 'AHA 2025, ATLS 11, WHO 2025, SSC 2026, ACC/AHA, ESC, ADA, GINA, WAO, AES, EAU, ACOG'], ['s', 'ศูนย์พิษวิทยารามาฯ และกรมควบคุมโรค'], ['s', 'แหล่งของแต่ละเคสอยู่ในสมุดคนไข้'], ['gap'], ['b', 'ทำขึ้นเพื่อการเรียนรู้'], ['s', 'เวลาในเกมเร็วกว่าของจริงมาก ขนาดยาเป็นของผู้ใหญ่ เคสเด็กคิดตามน้ำหนัก ใช้แทนการตัดสินใจของแพทย์ไม่ได้ คนไข้ทุกคนเป็นตัวละครสมมติ'], ['gap'], ['g', 'เหตุฉุกเฉินจริง โทร 1669'], ['', 'โดนสารพิษ โทร 1367']]; CR.A.music('story', 2);
   return {
     title: 'เกี่ยวกับเกม',
     draw() {
       const W = G.W, H = G.H, small = H < 370; G.rect(0, 0, W, H, '#232a5c'); for (let y = 30; y < H; y += 20) for (let x = (y / 20 & 1) * 10; x < W; x += 20) G.rect(x, y, 2, 2, '#2b336c'); G.rect(0, 0, W, 26, '#171a3a'); G.rect(0, 26, W, 1, K);
       G.ibtn('home', 'back', 5, 4, () => CR.go('book')); G.muteBtn(W - 26, 4); G.txt('เกี่ยวกับเกม', W / 2, 18, { al: 'c', b: true, c: C.gold }); let y = small ? 43 : 54;
       for (const [k, t] of T) { if (k === 'gap') { y += small ? 7 : 11; continue; } const bold = k === 'b' || k === 'g', z = k === 's' ? G.sm : 1, L = G.wrap(t, W - 14, bold, z), lh = z < 1 ? (small ? 11 : 12) : small ? 15 : 17; G.lines(L, W / 2, y, lh, { al: 'c', b: bold, s: z, c: k === 'b' ? '#fff' : k === 'g' ? '#8ff0a8' : '#c9d3ff' }); y += L.length * lh; }
-      if (H - y > 62) CR.cat(W / 2, H - 14, { nap: 1, s: 1.34 });
+      if (H - y > 62) CR.cat(W / 2, H - 14, { nap: 1, s: 1.34 }); if (H - y > 24) G.btn('priv', 7, H - 25, 52, 18, 'ข้อมูลที่เก็บ', () => { location.href = '/privacy'; }, { skin: 'dark', b: false, s: G.sm });
     }
   };
 };

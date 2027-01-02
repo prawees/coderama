@@ -111,6 +111,7 @@ const edit = (q, id, key, clean) => {
 /** it is kept: use it, hand it on */
 const kept = id => {
   const c = CR.DX[id]; M = null; page(el('div.hwp', {}, el('div.tools', {}, btn('กลับหน้าอาจารย์', close)), el('h1', {}, `บันทึกแล้ว: ${said(c)}`), el('p', { style: 'margin-top:8px' }, 'เคสนี้อยู่ในหน้าอาจารย์ของเครื่องนี้ หัวข้อ "เคสของเรา" ใช้สอนทั้งห้อง จอเดียว หรือเป็นการบ้านได้เหมือนเคสอื่น'), el('div.acts', {}, el('button.go', { type: 'button', onclick: () => { close(); T.assign([id], 'live'); } }, 'เลือกเข้าคาบ'), btn('แก้ต่อ', () => T.make(id)), copyBtn('คัดลอกลิงก์ ส่งให้อาจารย์ท่านอื่นใช้', `${HOST}teach#set=${id}`), el('a.txt', { href: '/?dx=' + id, target: '_blank', rel: 'noopener' }, 'เล่นเอง')),
+    own.get(id) && own.get(id).key ? [el('h2', {}, 'แก้จากเครื่องอื่น'), el('p', {}, 'ใครมีลิงก์นี้แก้และลบเคสนี้ได้ เก็บไว้เองหรือส่งให้คนที่เขียนด้วยกัน'), el('p', { style: 'margin-top:8px' }, copyBtn('คัดลอกลิงก์สำหรับแก้', `${HOST}teach#mine=${id}.${own.get(id).key}`)), T.lose('เก็บลิงก์สำหรับแก้ไว้ด้วย')] : '',
     el('h2', {}, 'ให้ทุกคนใช้ได้'), el('p', {}, 'ถ้าอยากให้เคสนี้อยู่ในคลังกลาง ส่งให้ผู้ทำเกมตรวจรูปแบบแล้วใส่ชื่ออาจารย์ไว้'), el('p', { style: 'margin-top:12px' }, btn('เสนอเข้าคลังกลาง', async e => { const b = e.target; b.disabled = true; try { await CR.roomCall({ a: 'note', id, by: c.by_t || store.get('teach.by') || '', t: `เสนอเข้าคลังกลาง: ${c.dx}` }); b.textContent = 'ส่งแล้ว ขอบคุณมากครับอาจารย์'; } catch (_) { b.disabled = false; b.textContent = 'ส่งไม่ไป ลองอีกที'; } }, '.do'))));
 };
 

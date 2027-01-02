@@ -44,6 +44,9 @@ ErrorDocument 404 /404.html
     Header set Cache-Control "no-cache"
     Header merge Vary Cookie
   </FilesMatch>
+  <FilesMatch "^sw\.js$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
   <FilesMatch "\.(js|css|jpg)$">
     Header set Cache-Control "public, max-age=31536000, immutable" env=KEEP
   </FilesMatch>

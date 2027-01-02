@@ -108,6 +108,13 @@ button:disabled { color: var(--dim); cursor: default; }
 .note input { width: 100%; border: 0; border-bottom: 1px solid #000; padding: 8px 0; margin: 8px 0 14px; }
 
 /* what a teacher adds to an answer, and questions to go on with */
+.own-pics .mypics { display: flex; flex-wrap: wrap; gap: 20px 24px; margin-bottom: 8px; } .own-pics .mypics:empty { display: none; }
+.own-pics figure { width: 180px; } .own-pics figure > button:first-child { display: block; width: 180px; height: 120px; background: #000; cursor: zoom-in; } .own-pics img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.own-pics input[type=text] { width: 100%; border-bottom: 1px solid #000; padding: 6px 0; } .own-pics label { display: inline-block; cursor: pointer; } .own-pics input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; } .own-pics label:focus-within { outline: 3px solid var(--red); outline-offset: 2px; }
+/* a picture of the teacher's over the whole screen */
+.picview { position: fixed; inset: 0; z-index: 60; background: #000; color: #fff; display: grid; grid-template-rows: minmax(0, 1fr) auto; }
+.picview .pane { overflow: hidden; cursor: zoom-in; min-height: 0; } .picview img { display: block; width: 100%; height: 100%; object-fit: contain; user-select: none; -webkit-user-drag: none; } .picview .big { cursor: zoom-out; } .picview .big img { transform: scale(2.6); }
+.picview .pbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 28px; padding: 12px 32px calc(12px + env(safe-area-inset-bottom)); } .picview .pbar p { flex: 1 1 200px; font-size: var(--m); } .picview .go { background: #fff; color: #000; }
 .own-note textarea { width: 100%; max-width: 560px; border: 1px solid #000; padding: 8px 10px; resize: vertical; display: block; }
 .asks { max-width: 76ch; }
 .asks dt { font-weight: 600; padding-top: 10px; border-top: 1px solid var(--line); display: flex; gap: 4px 24px; justify-content: space-between; align-items: baseline; }
@@ -119,7 +126,8 @@ button:disabled { color: var(--dim); cursor: default; }
 .side { position: sticky; top: 0; height: 100vh; height: 100dvh; border-left: 1px solid var(--line); padding: 24px 32px 16px; overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
 .side ol { list-style: none; margin: 10px 0 8px; min-height: 84px; overflow-y: auto; flex: 0 1 auto; border-top: 1px solid #000; }
 .side li { display: grid; grid-template-columns: 22px 36px 1fr auto; gap: 10px; align-items: center; border-bottom: 1px solid var(--line); line-height: 1.35; min-height: 41px; }
-.side li > b { font-variant-numeric: tabular-nums; }
+.side li .grab { font-weight: 600; align-self: stretch; cursor: grab; touch-action: none; } .side li.held { background: var(--line); } .side li.held .grab { cursor: grabbing; }
+@media (hover: hover) { .side li .grab:hover { color: var(--red); } }
 .side li div span { color: var(--dim); margin-left: .5em; }
 .side li .pic { height: 40px; overflow: hidden; }
 .side li .pic canvas { width: 36px !important; height: auto !important; }
@@ -222,6 +230,9 @@ button:disabled { color: var(--dim); cursor: default; }
 .hwp td:last-child, .hwp th:last-child { padding-right: 0; }
 .hwp td b { display: inline; }
 .hwp td:first-child b { display: block; }
+.hwp .twin { margin-top: 44px; border-top: 2px solid #000; padding-top: 14px; } .hwp .twin h2 { margin-top: 0; }
+.hwp .twin .both { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 16px 48px; align-items: start; margin: 12px 0; } .hwp .slopes { width: 100%; height: auto; display: block; font-family: inherit; }
+.hwp .items { margin-top: 20px; } .hwp .items table { margin-top: 8px; } .hwp .items p { margin-top: 8px; }
 .who td b, .who td:first-child b, .who td:first-child span { display: inline; }
 .who td:first-child span { margin-left: 12px; }
 .hwp .who td { padding-top: 6px; padding-bottom: 6px; }
@@ -427,6 +438,10 @@ button.thumb:hover canvas { outline: 2px solid var(--red); }
 .sum td span { color: var(--dim); }
 .sum ul { list-style: none; max-width: 68ch; }
 .sum li { padding: 6px 0; border-top: 1px solid var(--line); }
+.sum .onward { max-width: 720px; border-bottom: 1px solid var(--line); }
+.sum .onward button { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 32px; width: 100%; padding: 12px 0; border-top: 1px solid var(--line); text-align: left; }
+.sum .onward span { color: var(--dim); }
+@media (hover: hover) { .sum .onward button:hover b { text-decoration: underline; text-underline-offset: 4px; } }
 .lost { position: absolute; left: 0; right: 0; top: 0; background: var(--red); color: #fff; padding: 6px 32px; z-index: 5; }
 /* what lies in front of a page: white, a black line around it, hanging from the left edge like everything else */
 .over { position: absolute; background: #fff; border: 2px solid #000; z-index: 4; padding: 20px 28px; max-width: calc(100vw - 40px); }
@@ -513,6 +528,7 @@ button.thumb:hover canvas { outline: 2px solid var(--red); }
   .over.askb .go { padding: 10px 14px; }
   .over.qs li { flex-wrap: wrap; }
   .askp .in { padding: 20px; }
+  .hwp .twin .both { grid-template-columns: minmax(0, 1fr); }
   .sum .body { padding: 20px; }
   .sum thead { display: none; }
   .sum table, .sum tbody, .sum tr { display: block; }
@@ -555,7 +571,7 @@ button.thumb:hover canvas { outline: 2px solid var(--red); }
 @media print {
   @page { size: A4; margin: 16mm 15mm; }
   html, body { background: #fff; }
-  .side, .find, .chips, .acts, .set .txt, .tick, .tools, .noprint, .back, .links, #hall .bar, .own-note, .verdict { display: none !important; }
+  .side, .find, .chips, .acts, .set .txt, .tick, .tools, .noprint, .back, .links, #hall .bar, .own-note, .own-pics, .verdict { display: none !important; }
   #app, .intro { display: block; } .more { padding-left: 0; }
   #hall { position: static; display: block; overflow: visible; --s: 11pt; --m: 14pt; --l: 22pt; font-size: 11pt; line-height: 1.42; }
   #hall .body { display: block; overflow: visible; padding: 0; }

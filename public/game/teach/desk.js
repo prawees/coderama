@@ -23,8 +23,8 @@ const result = () => {
 };
 /** the monitor. A short case may not have all of it */
 const vital = () => el('p.vit.m', {}, Object.entries(TOLD).filter(([k]) => D.mon[k] !== undefined).map(([k, n]) => el('b' + (D.hot[k] ? '.red' : ''), {}, el('span', {}, n + ' '), k === 't' ? (+D.mon.t).toFixed(1) : k === 'bp' ? D.mon.bp : Math.round(D.mon[k]) + (k === 'spo2' ? '%' : ''))));
-const bar = (main, fn, ...more) => el('div.bar', {}, btn('ออก', quit), D.ids.length > 1 ? el('span.num', {}, `คนที่ ${D.k + 1} จาก ${D.ids.length}`) : '', ...more, T.full(), T.sound(), el('button.go', { type: 'button', onclick: fn }, main));
-const same = () => T.groups(D.ids).find(g => g.ids.includes(D.ids[D.k])), last = () => D.k + 1 >= D.ids.length, onward = () => last() ? T.groups(D.ids).length && D.page !== 'table' ? turn('table') : quit() : start(D.k + 1), turn = p => { D.page = p; if (p !== 'play') { CR.A.music('calm', 1); X().stamp(); } draw(); }, next = () => { if (!D) return; if (D.page === 'play') turn('show'); else onward(); };
+const bar = (main, fn, ...more) => el('div.bar', {}, btn('ออก', quit), D.ids.length > 1 ? el('span.num', {}, `คนที่ ${D.k + 1} จาก ${D.ids.length}`) : '', ...more, D.page === 'table' ? '' : T.pics.button(D.ids[D.k]), T.full(), T.sound(), el('button.go', { type: 'button', onclick: fn }, main));
+const same = () => T.groups(D.ids).find(g => g.ids.includes(D.ids[D.k])), last = () => D.k + 1 >= D.ids.length, onward = () => last() ? T.groups(D.ids).length && D.page !== 'table' ? turn('table') : quit() : start(D.k + 1), turn = p => { D.page = p; T.pics.shut(); if (p !== 'play') { CR.A.music('calm', 1); X().stamp(); } draw(); }, next = () => { if (!D) return; if (D.page === 'play') turn('show'); else onward(); };
 const PAGE = {
   play() {
     const id = D.ids[D.k], c = any(id); if (!isDx(id)) return quick(c, id); const S = CR.dxSet(c), V = CR.dxVotes(c) || [], short = k => did(k) ? k === 'dtx' ? String(CR.dxLab(c, 'dtx').t) : mmol(k) ? 'ดูผล' : CR.dxEx(c, k)[0] : '';

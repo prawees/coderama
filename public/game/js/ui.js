@@ -3,6 +3,9 @@
 const { K } = CR, G = CR.G, C = G.C;
 CR.SITE = { name: 'coderama.online', url: 'https://coderama.online/' };
 CR.link = q => CR.SITE.url + (q || '');
+/** the page (index or teach) opens again without a net once it has been opened with one: public/sw.js. Some seconds later, so that it is in nobody's way, and not on a phone in a class.
+    On a computer that develops the game only after localStorage 'coderama.sw' has been set */
+CR.keepAway = name => { let dev = false; try { dev = !!localStorage.getItem('coderama.sw'); } catch (_) {} if (!('serviceWorker' in navigator) || !dev && (location.protocol !== 'https:' || /^(localhost|127\.)/.test(location.hostname))) return; setTimeout(async () => { if (CR.room && CR.room.on) return; try { await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }); const r = await navigator.serviceWorker.ready; if (r.active) r.active.postMessage({ keep: name }); } catch (_) {} }, dev ? 300 : 5000); };
 /** things that come in one after the other: at(d) is how far the thing that starts d seconds in has come, 0 to 1 */
 CR.steps = since => (d, len = .28) => G.calm ? 1 : G.cl((G.t - since - d) / len);
 CR.rise = (q, fn, up = 26) => { if (q <= 0) return; if (q >= 1) fn(); else G.shift(0, (1 - G.ease.back(q)) * up, fn); };
