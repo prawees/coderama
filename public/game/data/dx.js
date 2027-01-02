@@ -33,7 +33,7 @@ CR.DXBY = BY;
 CR.DXST = { out: ['หลับ ปลุกไม่ตื่น', { face: OUT, tint: 'pale', q: .4 }], sick: ['เพลีย เวียนหัว', { face: SICK, sweat: 1 }], pant: ['หอบ', { face: PANT, rr: 32, sweat: 1 }], blue: ['เขียว หายใจไม่พอ', { face: { eyes: 'half', mouth: 'gasp' }, tint: 'blue', q: .6 }], hurt: ['ปวดมาก', { face: HURT, sweat: 1 }], fit: ['ชักอยู่', { face: FIT, shake: 1.1, tint: 'blue', q: .25 }], pale: ['ซีด ช็อก', { face: { eyes: 'half', mouth: 'gasp' }, tint: 'pale', q: .8, sweat: 1 }], hot: ['ไข้ ตัวแดง', { face: { eyes: 'half', mouth: 'wavy' }, tint: 'red', q: .45, sweat: 1 }], ok: ['ดูปกติ', { face: { eyes: 'open', mouth: 'flat' } }] };
 
 const pool = L => Object.fromEntries(L.map(([k, n, tool, c, say, mon, full]) => [k, { k, n, tool, c, say, mon, full: full || n }]));
-const set = (id, n, sub, by, tx) => { SET.push({ id, n, sub, by, tx: pool(tx), order: tx.map(q => q[0]), ids: [] }); };
+const set = (id, n, sub, by, tx, more) => { SET.push(Object.assign({ id, n, sub, by, tx: pool(tx), order: tx.map(q => q[0]), ids: [] }, more)); };
 const add = (s, id, o) => { const S = SET.find(q => q.id === s); S.ids.push(id); D[id] = Object.assign({ id, set: s, at: 'resus', who: 'ann', kg: 60 }, o, { by: BY[o.by] || o.by }); };
 
 /* ================= ซึม ================= */
@@ -471,14 +471,15 @@ add('weak', 'w_hyk', {
 
 /* What a class can vote for after a round: the five of the set, and five that look like them but are none of them. 'id name' or '- name', with ~ where a long word may part. In the order of
    the alphabet, so the place on the list tells nothing. The place is what a phone sends, so new ones go in only between two terms */
-for (const [id, t] of Object.entries({
+const votes = o => { for (const [id, t] of Object.entries(o)) SET.find(q => q.id === id).dd = t.split('|').map(q => { const i = q.indexOf(' '), n = q.slice(i + 1); return { id: q[0] === '-' ? '' : q.slice(0, i), n: n.replace('~', ''), cut: n.includes('~') ? n.replace('~', '-~').split('~') : undefined }; }).sort((a, b) => a.n < b.n ? -1 : 1); };
+votes({
   drowsy: 's_op Organo~phosphate|s_fen Opioid|s_co CO|s_hypo Hypoglycemia|s_suis Meningitis|- Stroke|- Benzo~diazepine|- DKA|- Hepatic enceph.|- Uremia',
   seizing: 'z_miss ขาดยากันชัก|z_sdh Subdural|z_sugar Hypoglycemia|z_preg Eclampsia|z_alc Alcohol withdrawal|- Meningitis|- Stroke|- Hyponatremia|- Brain tumor|- PNES',
   poison: 't_para Paracetamol|t_pq Paraquat|t_h2s H2S|t_meth Methanol|t_mush เห็ดพิษ amatoxin|- Organo~phosphate|- Cyanide|- Salicylate|- Viral hepatitis|- Gastroenteritis',
   breath: 'd_asth Asthma|d_ana Anaphylaxis|d_ptx Tension PTX|d_dka DKA|d_ape Pulmonary edema|- Pneumonia|- Pulm. embolism|- COPD|- Panic attack|- สำลักของ',
   shock: 'k_sep Septic shock|k_deng Dengue shock|k_ect Ectopic แตก|k_tamp Tamponade|k_rv RV infarct|- UGIB|- Anaphylaxis|- Adrenal crisis|- Pulm. embolism|- Tension PTX',
   weak: 'w_krait งูพิษประสาท|w_bot Botulism|w_ttx Tetrodotoxin|w_tpp TPP|w_hyk Hyperkalemia|- Stroke|- Myasthenia gravis|- GBS|- Organo~phosphate|- Cord compression',
-})) SET.find(q => q.id === id).dd = t.split('|').map(q => { const i = q.indexOf(' '), n = q.slice(i + 1); return { id: q[0] === '-' ? '' : q.slice(0, i), n: n.replace('~', ''), cut: n.includes('~') ? n.replace('~', '-~').split('~') : undefined }; }).sort((a, b) => a.n < b.n ? -1 : 1);
+});
 
 /* Somebody to practise on while the class comes in: no points, no disease, and on no list. It shows the labels, the tests, that harm shows, and that order counts */
 CR.DXWARM = { id: 'warm', n: 'ซ้อม', sub: 'ซ้อมมือก่อนเจอคนไข้จริง', by: [], ids: ['warm_bob'], tx: pool([
@@ -492,7 +493,8 @@ D.warm_bob = { id: 'warm_bob', set: 'warm', at: 'resus', who: 'ann', kg: 60, nam
   key: ['ask', 'belly'], tx: { quilt: { n: 1, do: 'ให้นอนก่อน 20 นาที', say: 'กรนดังกว่าเดิม แต่หน้าดูมีความสุขค่ะ' }, rice: { n: 2, do: 'ไข่ดาวไม่สุก เผ็ดน้อย', say: 'ได้กลิ่นกะเพรา ลืมตาแล้วค่ะ!', st: { zz: 0, face: { eyes: 'half', mouth: 'smile' } } } },
   stamp: 'ตื่นแล้ว!', bye: 'พี่ไม่ได้หลับนะ แค่พักสายตา', dx: 'อดนอน + หิวข้าว', th: 'เวร 30 ชั่วโมง กาแฟ 4 แก้ว ข้าว 0 มื้อ', tip: 'ตรวจก่อนรักษาเสมอ ถึงคนไข้จะกรนอยู่ก็ตาม', after: 'กินหมดจานแล้วเดินไปดูเคสที่ 12', more: 'ซ้อมมือเฉยๆ ไม่มีคะแนน', ref: [['พี่บ๊อบขอไม่เปิดเผย']] };
 
-CR.DXORDER = SET.flatMap(s => s.ids);
+/** the sets go on in data/dx2.js, which is made with the same tools */
+CR.dxMake = { set, add, votes, BY, face: { OUT, SICK, PANT, HURT, FIT }, done() { CR.DXORDER = SET.flatMap(s => s.ids); } }; CR.dxMake.done();
 /** what the examination `id` finds on patient c, and what test `id` says */
 CR.dxEx = (c, id) => (c.ex && c.ex[id]) || CR.DXEX[id];
 CR.dxLab = (c, id) => { const q = c.lab && c.lab[id], d = CR.DXLAB[id]; return id === 'dtx' ? { t: q || d } : Object.assign({}, d, id === 'ekg' ? { t: 'rate ' + c.vit.hr } : null, q); };

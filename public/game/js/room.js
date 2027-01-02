@@ -66,7 +66,7 @@ CR.roomMark = (id, raw, secs, v) => { const q = raw && !raw.none ? CR.roomScore(
 /** what somebody still has to learn from patient id: [[kind, words]], empty when all was well. m = CR.roomMark of it */
 CR.missed = (id, m) => {
   const c = CR.DX[id], out = [], add = (k, t, L) => { if (L.length) out.push([k, `${t} ${L.join(', ')}`]); }; if (!m) return [['none', 'ไม่ได้เล่นคนนี้']]; if (m.none) out.push(['none', 'ไม่ได้ส่งการรักษา']);
-  else if (c) { const T = CR.dxSet(c).tx, n = k => T[k].n; add('key', 'ไม่ได้ดูก่อนรักษา:', m.keys.filter(q => !q.ok).map(q => CR.DXN[q.id])); add('tx', 'ยังไม่ได้ให้:', m.steps.filter(q => !q.got).map(q => n(q.k))); add('order', 'ให้เร็วไป:', m.steps.filter(q => q.got && !q.ok).map(q => n(q.k))); add('harm', 'ทำให้แย่ลง:', m.harm.map(n)); }
+  else if (c) { const T = CR.dxSet(c).tx, n = k => T[k].n; add('key', 'ไม่ได้ดูก่อนรักษา:', m.keys.filter(q => !q.ok).map(q => CR.dxName(c, q.id))); add('tx', 'ยังไม่ได้ให้:', m.steps.filter(q => !q.got).map(q => n(q.k))); add('order', 'ให้เร็วไป:', m.steps.filter(q => q.got && !q.ok).map(q => n(q.k))); add('harm', 'ทำให้แย่ลง:', m.harm.map(n)); }
   else add('tx', 'ไม่ถูกตั้งแต่ครั้งแรก:', m.steps.map((q, i) => q.ok ? '' : CR.CASE[id].steps[i].ok[1]).filter(Boolean)); if (m.vote && !m.vote.ok) out.push(['dx', `ทายว่า ${m.vote.n}`]); return out;
 };
 CR.roomScore = (id, raw, secs) => CR.DX[id] ? CR.dxScore(CR.DX[id], CR.dxLog(raw.L || []), raw.u, secs) : CR.quickScore(CR.CASE[id], raw, secs);

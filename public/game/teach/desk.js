@@ -17,8 +17,8 @@ const treat = id => { const c = any(D.ids[D.k]), q = CR.dxTx(c, id); if (!did(id
 /** what lies on the right. The picture is drawn once the page stands, as large as there is room for (fill) */
 const result = () => {
   const c = any(D.ids[D.k]), n = D.now, box = el('div.res'), put = (w, h, fn) => { box.fill = () => { const z = Math.max(1, Math.min(box.clientWidth * (w > 100 ? .58 : .42) / w, (box.clientHeight - 40) / h)); box.prepend(fn(z)); }; }; if (!n) return el('div.res', {}, el('div', {}, el('p.l', {}, came(c)), el('p.m', {}, c.say), el('p.dim', {}, 'ใครอยากตรวจอะไรก่อน')));
-  if (n.k === 'say') box.append(el('div', {}, el('p.m', {}, n.t))); else if (n.k === 'ex') { put(66, 60, z => T.shot(c, n.id, z)); box.append(el('div', {}, el('p.m', {}, CR.DXN[n.id]), el('p.say', {}, CR.dxEx(c, n.id)[1]))); }
-  else if (n.k === 'lab') { const r = CR.dxLab(c, n.id), read = n.id === 'dtx' ? '' : r.r || ''; put(180, 118, z => pic(180, 118, z, () => CR.doc(c, n.id, 0, 0, 180, 118, 9))); box.append(el('div', {}, el('p.m', {}, CR.DXN[n.id]), n.slow ? el('p.red', {}, n.slow) : '', r.t && n.id !== 'dtx' && n.id !== 'lab' ? el('p.say', {}, r.t) : '', read ? D.open[n.id] ? el('p', {}, read) : btn('เปิดคำแปลผล', () => { D.open[n.id] = 1; draw(); }) : '')); }
+  if (n.k === 'say') box.append(el('div', {}, el('p.m', {}, n.t))); else if (n.k === 'ex') { put(66, 60, z => T.shot(c, n.id, z)); box.append(el('div', {}, el('p.m', {}, CR.dxName(c, n.id)), el('p.say', {}, CR.dxEx(c, n.id)[1]))); }
+  else if (n.k === 'lab') { const r = CR.dxLab(c, n.id), read = n.id === 'dtx' ? '' : r.r || ''; put(180, 118, z => pic(180, 118, z, () => CR.doc(c, n.id, 0, 0, 180, 118, 9))); box.append(el('div', {}, el('p.m', {}, CR.dxName(c, n.id)), n.slow ? el('p.red', {}, n.slow) : '', r.t && n.id !== 'dtx' && n.id !== 'lab' ? el('p.say', {}, r.t) : '', read ? D.open[n.id] ? el('p', {}, read) : btn('เปิดคำแปลผล', () => { D.open[n.id] = 1; draw(); }) : '')); }
   else { const q = CR.dxTx(c, n.id), p = CR.dxSet(c).tx[n.id]; box.append(pic(30, 30, Math.min(5, innerHeight * .18 / 30), () => G.img(CR.tool(p.tool), 0, 0)), el('div', {}, el('p.m' + (n.bad ? '.red' : ''), {}, p.full), el('p.say', {}, q.say))); } return box;
 };
 /** the monitor. A short case may not have all of it */
@@ -29,7 +29,7 @@ const PAGE = {
   play() {
     const id = D.ids[D.k], c = any(id); if (!isDx(id)) return quick(c, id); const S = CR.dxSet(c), V = CR.dxVotes(c) || [], short = k => did(k) ? k === 'dtx' ? String(CR.dxLab(c, 'dtx').t) : mmol(k) ? 'ดูผล' : CR.dxEx(c, k)[0] : '';
     return [el('div.body', {}, el('div.top' + (D.now ? '.has' : ''), {}, el('div.left', {}, T.art(150, T.bedArt(id, () => D.st)), vital()), result()), el('div.lists', {},
-      el('div.col', {}, el('h3', {}, 'ตรวจ'), CR.DXKEYS.map(k => line(CR.DXN[k], short(k), did(k), () => look(k)))), el('div.col', {}, el('h3', {}, 'ส่งตรวจ'), CR.DXTESTS.map(k => line(CR.DXN[k], short(k), did(k), () => order(k)))),
+      el('div.col', {}, el('h3', {}, 'ตรวจ'), CR.DXKEYS.map(k => line(CR.dxName(c, k), short(k), did(k), () => look(k)))), el('div.col', {}, el('h3', {}, 'ส่งตรวจ'), CR.DXTESTS.map(k => line(CR.dxName(c, k), short(k), did(k), () => order(k)))),
       el('div.col.names', {}, el('h3', {}, 'คิดถึงอะไร', el('span.dim', {}, 'แตะเพื่อตัดออก')), V.map((d, i) => line(d.n, '', D.out.has(i), () => { D.out.has(i) ? D.out.delete(i) : D.out.add(i); X().click(); draw(); }))), el('div.col.txs', {}, el('h3', {}, 'รักษา'), S.order.map(k => line(S.tx[k].n, did(k) ? String(D.log.filter(q => q.k === 'tx').findIndex(q => q.id === k) + 1) : '', did(k), () => treat(k)))))), bar('เฉลย', next)];
   },
   show() {
