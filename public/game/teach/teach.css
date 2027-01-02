@@ -250,6 +250,8 @@ button:disabled { color: var(--dim); cursor: default; }
 .hwh .chips { margin: 0; }
 .who .no { color: #b5b5b5; }
 .who .low { color: var(--red); }
+.who td button { color: inherit; text-decoration: underline; text-decoration-color: #b5b5b5; text-underline-offset: 4px; padding: 2px 0; } .who td button[aria-expanded=true] { font-weight: 600; text-decoration-color: currentColor; }
+.hwp .who .way td { padding: 2px 0 18px; border-top: 0; text-align: left; } .path > div { padding-top: 10px; max-width: 900px; } .path p { max-width: none; } .path .did { display: flex; flex-wrap: wrap; gap: 0 24px; } .hwp .who .path .did span { color: #000; margin: 0; } .path .did i { font-style: normal; color: var(--dim); margin-right: 7px; } .path .did b { display: inline; }
 .ck { border-top: 2px solid #000; margin-top: 56px; padding-top: 20px; }
 .ck .more { padding-left: 0; border: 0; }
 .verdict { border: 2px solid #000; padding: 18px 22px; max-width: 76ch; }

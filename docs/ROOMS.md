@@ -102,6 +102,7 @@ side. It works on a tablet and on a phone held sideways, and it never asks the s
 
 การบ้าน in the side panel (`teach/home.js`, students `js/hw.js`, server `hnew hget hsend hlog hset`). A link `/?hw=k3m9x2`, open for 3 to 30 days. Students play when they like and as often as they
 like; the teacher sees who has done it, the first try and the best, and where most went wrong. With student numbers the page says who of the class has not done it yet.
+  A press on somebody's score shows their way through that patient, try after try: what was looked at, sent and given, after how many seconds (`path()` in `home.js`).
 
 - Whoever has never worked out a patient on that phone is offered the practice patient first (`fresh()` in `hw.js`). He is not counted. Otherwise the first try would measure who knows the buttons, and a
   class would look better afterwards than it was.
