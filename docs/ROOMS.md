@@ -1,6 +1,6 @@
 # Patients you work out yourself, and teaching with them
 
-Begun on 29 December 2026, the class part grown on the 30th, made ready for real teaching on 2 January 2027. What belongs together here: 65 patients in 13 sets whose
+Begun on 29 December 2026, the class part grown on the 30th, made ready for real teaching on 2 January 2027. What belongs together here: 70 patients in 14 sets whose
 diagnosis nobody tells you (116 with the short ones), a room in which a whole class treats the same patient at the same moment, one screen for a small group, homework, and what a
 teacher needs around all that: a plan on paper, own notes, own pictures, own patients, results.
 
@@ -131,7 +131,7 @@ patient that was changed afterwards says so. The poison centre's number (1367) s
 
 ## Where things live
 
-- `public/game/data/dx.js`, `dx2.js`, `dx3.js` the 65 patients, 13 sets of five. The comment at the top of each explains every field. A set shares one complaint and
+- `public/game/data/dx.js`, `dx2.js`, `dx3.js`, `dx4.js` the 70 patients, 14 sets of five. The comment at the top of each explains every field. A set shares one complaint and
   the same ten treatments, so the buttons give nothing away.
 - `public/game/js/look.js`, `look2.js`, `look3.js` what a finding looks like up close (`CR.lens`) and what a test looks like (`CR.doc`).
 - `public/game/js/dx.js` playing one, the points, the page at the end, the list. `js/exam.js` with `data/nl.js` the exam, `js/hw.js` homework, `js/own.js` teachers' own patients.
@@ -181,7 +181,7 @@ their consent.
 
 - The rooms need PHP: `CODERAMA_ROOMS=/tmp/rooms PHP_CLI_SERVER_WORKERS=8 php -S localhost:8771 -t public scripts/siren/router.php`. The rest of the game
   runs from `serve.js` as before.
-- `dxcheck.js` (needs `serve.js`) every text of the 65 and of the practice patient fits on a 360 pixel phone and everything they point at exists. Run it after any text change.
+- `dxcheck.js` (needs `serve.js`) every text of the 70 and of the practice patient fits on a 360 pixel phone and everything they point at exists. Run it after any text change.
 - `dxsoak.js` (needs `serve.js`) plays all of them carefully, by guessing, harmfully and not at all, and prints the points.
 - `api.js` (needs the PHP host) the server by itself: rooms, teams, homework, halves, own patients, notes, the inbox, what is deleted when. `NOTES_KEY=` the key in `notes.key` of the rooms folder for the
   inbox, `ROOMS=` that folder for the part about deleting. Without `ROOMS` it may meet the limit of 40 new homeworks an hour when it is run twice.
