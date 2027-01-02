@@ -53,10 +53,12 @@ function words($s, $n) { $s = trim(preg_replace('/\s+/u', ' ', preg_replace('/[^
 function sid($s) { return substr(preg_replace('~[^0-9A-Za-z/-]~', '', is_scalar($s) ? (string) $s : '') ?? '', 0, 20); }
 /** what the teacher wants to add to an answer, by patient */
 function extra($N, $ids) { $o = []; foreach (is_array($N) ? $N : [] as $k => $t) if (in_array($k, $ids, true) && ($t = words($t, 240)) !== '') $o[$k] = $t; return $o; }
+/** is this one that a teacher wrote? Exactly u_ and eight hex digits: u_g6pd and its set belong to the game */
+function theirs($i) { return (bool) preg_match('/^u_[0-9a-f]{8}$/', (string) $i); }
 /** the patients that somebody asks for, without those that do not exist */
-function ids($L) { return array_values(array_filter(array_map('id', is_array($L) ? $L : []), fn($i) => $i && (!str_starts_with($i, 'u_') || is_file(root() . "/own/$i.json")))); }
+function ids($L) { return array_values(array_filter(array_map('id', is_array($L) ? $L : []), fn($i) => $i && (!theirs($i) || is_file(root() . "/own/$i.json")))); }
 /** the teachers' own patients among them, packed so that nobody reads the answer over somebody's shoulder */
-function own($ids) { $o = []; foreach (array_unique($ids) as $i) if (str_starts_with($i, 'u_') && ($q = get(root() . "/own/$i.json"))) { $o[] = $q['c'] + ['id' => $i]; @touch(root() . "/own/$i.json"); } return $o ? rtrim(strtr(base64_encode(json_encode($o, JSON_UNESCAPED_UNICODE)), '+/', '-_'), '=') : null; }
+function own($ids) { $o = []; foreach (array_unique($ids) as $i) if (theirs($i) && ($q = get(root() . "/own/$i.json"))) { $o[] = $q['c'] + ['id' => $i]; @touch(root() . "/own/$i.json"); } return $o ? rtrim(strtr(base64_encode(json_encode($o, JSON_UNESCAPED_UNICODE)), '+/', '-_'), '=') : null; }
 /** what other classes made of a patient: [classes, students, points on average, percent of diagnoses right], once two classes and 20 students have met it. Counted again only
     when a class has ended since */
 function pop() {
@@ -144,7 +146,7 @@ if ($do === 'keep' && $post) {   // write one, or change it: whoever made it has
   if (often('keep', 40)) no('often', 429); $L = glob("$O/*.json") ?: []; if (count($L) > 4000) no('full', 503); do $i = 'u_' . substr(bin2hex(random_bytes(4)), 0, 8); while (is_file("$O/$i.json")); $k = bin2hex(random_bytes(12)); put("$O/$i.json", ['key' => hash('sha256', $k), 'c' => $c, 'made' => time(), 'at' => time()]); say(['id' => $i, 'key' => $k, 'c' => $c]);
 }
 if ($do === 'case') { $w = own(ids(explode(',', (string) ($q['ids'] ?? '')))); if (!$w) no('ids', 404); say(['own' => $w]); }
-if ($do === 'drop' && $post) { $i = id($in['id'] ?? ''); $o = $i && str_starts_with($i, 'u_') ? get(root() . "/own/$i.json") : null; if (!$o || !hash_equals($o['key'], hash('sha256', (string) ($in['key'] ?? '')))) no('key', 403); @unlink(root() . "/own/$i.json"); say(['ok' => 1]); }
+if ($do === 'drop' && $post) { $i = id($in['id'] ?? ''); $o = theirs($i) ? get(root() . "/own/$i.json") : null; if (!$o || !hash_equals($o['key'], hash('sha256', (string) ($in['key'] ?? '')))) no('key', 403); @unlink(root() . "/own/$i.json"); say(['ok' => 1]); }
 
 /* ---------- a set to do at home ---------- */
 if ($do === 'hnew' && $post) {

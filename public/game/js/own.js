@@ -6,7 +6,7 @@
    base: the patient whose face and clothes it borrows, face: how ill that person looks (CR.DXST), at, by} */
 (() => {
 const CR = window.CR, G = CR.G, EX = ['ask', 'eyes', 'mouth', 'lung', 'heart', 'belly', 'skin', 'limb'], clone = o => JSON.parse(JSON.stringify(o || {}));
-CR.isOwn = id => /^u_[a-z0-9]+$/.test(id);
+CR.isOwn = id => /^u_([0-9a-f]{8}|draft)$/.test(id);   // strict: u_g6pd and its set belong to the game (data/dx2.js)
 const make = q => {
   if (!q || !CR.isOwn(q.id || '') || !q.name || !Array.isArray(q.tx) || !Array.isArray(q.key)) return null; const b = CR.DX[q.base] || CR.DX.s_op, tx = {}, pool = {}, order = [], F = (b.look || {}).sex === 'F', st = CR.DXST[q.face] ? CR.DXST[q.face][1] : b.st;
   q.tx.forEach((t, i) => { const k = 't' + i; order.push(k); pool[k] = { k, n: t.n, full: t.full || t.n, tool: CR.toolHas(t.tool) ? t.tool : 'iv', c: t.cls === 'n' ? 'u' : t.cls, say: t.say || (t.cls === 'n' ? 'ให้แล้ว ดีขึ้นค่ะ' : 'ให้แล้วค่ะ'), mon: t.mon }; if (t.cls === 'n') { tx[k] = { n: t.o || 0, do: t.do || t.full || t.n, say: pool[k].say, mon: t.mon }; if (t.sup) tx[k].sup = 1; } });
